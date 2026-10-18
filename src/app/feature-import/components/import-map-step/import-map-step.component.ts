@@ -9,11 +9,10 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { merge } from 'rxjs';
 import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
   SIGN_CONVENTIONS,
-  SUPPORTED_DATE_FORMATS,
-  SUPPORTED_ENCODINGS,
   type CsvEncoding,
   type DateFormat,
   type MappingProfile,
@@ -22,9 +21,10 @@ import {
 } from '@/core/data-access';
 import {
   CsvImportService,
-  guessDelimiter,
+  guessReadingOptions,
   type DuplicateHandling,
   type ParsedRowResult,
+  type ReadingOptions,
 } from '@/core/import';
 import { EMPTY_DUPLICATE_SCAN, type DuplicateScanVm } from '../../duplicate-scan';
 import {
@@ -33,7 +33,6 @@ import {
   DividerComponent,
   FieldsetComponent,
   FlexComponent,
-  InputComponent,
   LabelComponent,
   SelectComponent,
   TableComponent,
@@ -67,6 +66,21 @@ import {
 import { ColumnMapCounterpartyFieldComponent } from '../column-map-counterparty-field/column-map-counterparty-field.component';
 import { ColumnMapSummaryStepComponent } from '../column-map-summary-step/column-map-summary-step.component';
 import { ImportPreviewStepComponent } from '../import-preview-step/import-preview-step.component';
+import { ImportReadingSectionComponent } from '../import-reading-section/import-reading-section.component';
+import {
+  RECOGNISED_CONFIDENCE,
+  allSure,
+  readingLines,
+  readingNote,
+  readingSource,
+  readingStatements,
+  readingSummary,
+  splitGuess,
+  type ReadingConfidence,
+  type ReadingControls,
+  type ReadingLineVm,
+  type ReadingStatementVm,
+} from '../../reading-statements';
 
 @Component({
   selector: 'app-import-map-step',
@@ -83,7 +97,7 @@ import { ImportPreviewStepComponent } from '../import-preview-step/import-previe
     FieldsetComponent,
     FlexComponent,
     ImportPreviewStepComponent,
-    InputComponent,
+    ImportReadingSectionComponent,
     LabelComponent,
     SelectComponent,
     TableComponent,
@@ -126,8 +140,6 @@ export class ImportMapStepComponent {
   readonly duplicateScan = input<DuplicateScanVm>(EMPTY_DUPLICATE_SCAN);
   readonly duplicateHandling = model<DuplicateHandling>('skip');
 
-  protected readonly dateFormats = SUPPORTED_DATE_FORMATS;
-  protected readonly encodings = SUPPORTED_ENCODINGS;
   protected readonly signConventionOptions = SIGN_CONVENTIONS.map((value) => ({
     value,
     label: SIGN_CONVENTION_LABELS[value],
@@ -142,6 +154,16 @@ export class ImportMapStepComponent {
   protected readonly previewRows = signal<string[][]>([]);
   protected readonly detectedPreset = signal<MappingProfile | null>(null);
   protected readonly usedSavedProfile = signal(false);
+
+  // "How the file is read" (TICKET-IMP-16). While it is open the columns and previews wait and
+  // `result` stays null, so nothing is parsed with a reading the user has not confirmed yet.
+  protected readonly readingOpen = signal(false);
+  private readonly readingConfidence = signal<ReadingConfidence>(RECOGNISED_CONFIDENCE);
+  private readonly recognisedFrom = signal<string | null>(null);
+  /** The same first lines read with the other encoding — what the encoding options preview. */
+  private readonly otherEncodingRows = signal<string[][]>([]);
+  /** Bumped per re-read, so a slow read never overwrites the lines of a newer setting. */
+  private previewToken = 0;
 
   protected readonly form = this.formBuilder.nonNullable.group({
     name: ['Custom mapping', Validators.required],
@@ -163,6 +185,15 @@ export class ImportMapStepComponent {
     rememberForAccount: [false],
   });
 
+  /** The five reading controls, handed to the section so its radios bind to them directly. */
+  protected readonly readingControls: ReadingControls = {
+    encoding: this.form.controls.encoding,
+    delimiter: this.form.controls.delimiter,
+    headerRows: this.form.controls.headerRows,
+    dateFormat: this.form.controls.dateFormat,
+    decimalSeparator: this.form.controls.decimalSeparator,
+  };
+
   /** Which guided-flow step is expanded for editing right now — never `null`; the flow's terminus
    * is the `'summary'` step rather than an empty active field (TICKET-IMP-09). */
   protected readonly activeStepId = signal<MapperStepId>('date');
@@ -175,6 +206,29 @@ export class ImportMapStepComponent {
   private readonly formValue = toSignal(this.form.valueChanges, {
     initialValue: this.form.getRawValue(),
   });
+
+  protected readonly readingOptions = computed<ReadingOptions>(() => {
+    this.formValue();
+    const { encoding, delimiter, headerRows, dateFormat, decimalSeparator } =
+      this.form.getRawValue();
+    return { encoding, delimiter, headerRows, dateFormat, decimalSeparator };
+  });
+
+  protected readonly readingStatementsVm = computed<ReadingStatementVm[]>(() =>
+    readingStatements({
+      rows: this.previewRows(),
+      otherEncodingRows: this.otherEncodingRows(),
+      options: this.readingOptions(),
+      confidence: this.readingConfidence(),
+    }),
+  );
+  protected readonly readingLinesVm = computed<ReadingLineVm[]>(() =>
+    readingLines(this.previewRows(), this.readingOptions().headerRows),
+  );
+  protected readonly readingSummaryText = computed(() => readingSummary(this.readingOptions()));
+  protected readonly readingNoteText = computed(() =>
+    readingNote(this.readingConfidence(), this.recognisedFrom(), this.readingOpen()),
+  );
 
   /** The active step's live resolved sample(s) — the first data row's value for whichever column is
    * currently selected, per individual form control (TICKET-IMP-07; unchanged by the step regrouping). */
@@ -233,6 +287,12 @@ export class ImportMapStepComponent {
 
   constructor() {
     this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.updateResult());
+    // The section's radios write these controls directly; the three that change how the lines
+    // split or decode re-read them, so the evidence always describes the file as now read.
+    const { delimiter, encoding, headerRows } = this.form.controls;
+    merge(delimiter.valueChanges, encoding.valueChanges, headerRows.valueChanges)
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => void this.refreshPreview());
     effect(() => {
       const file = this.file();
       if (file === this.detectedFile) return;
@@ -244,13 +304,12 @@ export class ImportMapStepComponent {
   private async detectAndPrefill(file: File): Promise<void> {
     this.loading.set(true);
     try {
-      const sampleBuffer = await file.slice(0, 8192).arrayBuffer();
-      const sampleText = new TextDecoder('utf-8').decode(sampleBuffer);
-      const guessedDelimiter = guessDelimiter(sampleText);
+      const { text, utf8Valid } = await this.csvImportService.readSample(file);
+      const guessed = splitGuess(guessReadingOptions(text, utf8Valid));
 
       const preset =
         (await this.mappingProfilesStore.detectTemplateForFile((encoding) =>
-          this.csvImportService.detectHeaders(file, guessedDelimiter, encoding),
+          this.csvImportService.detectHeaders(file, guessed.options.delimiter, encoding),
         )) ?? null;
       const savedProfile = preset
         ? this.mappingProfilesStore.findForBankAndAccount(preset.bankPreset, this.accountId())
@@ -258,6 +317,14 @@ export class ImportMapStepComponent {
 
       this.detectedPreset.set(preset);
       this.usedSavedProfile.set(!!savedProfile);
+
+      // A recognised file takes its reading from its mapping; anything else from the guess, and
+      // only opens the section when the guess is unsure of something.
+      const recognisedFrom = readingSource(savedProfile?.name, preset?.name);
+      const confidence = recognisedFrom ? RECOGNISED_CONFIDENCE : guessed.confidence;
+      this.recognisedFrom.set(recognisedFrom);
+      this.readingConfidence.set(confidence);
+      this.readingOpen.set(!allSure(confidence));
 
       if (savedProfile) {
         this.form.patchValue({
@@ -286,7 +353,7 @@ export class ImportMapStepComponent {
           ...preset.columns,
         });
       } else {
-        this.form.patchValue({ delimiter: guessedDelimiter, name: 'Custom mapping' });
+        this.form.patchValue({ ...guessed.options, name: 'Custom mapping' });
       }
 
       const rawValue = this.form.getRawValue();
@@ -298,16 +365,29 @@ export class ImportMapStepComponent {
     }
   }
 
-  protected async refreshPreview(): Promise<void> {
+  private async refreshPreview(): Promise<void> {
+    const token = ++this.previewToken;
     const { delimiter, encoding, headerRows } = this.form.getRawValue();
-    const rows = await this.csvImportService.previewRawRows(
-      this.file(),
-      delimiter,
-      encoding,
-      headerRows + 20,
+    const otherEncoding = encoding === 'utf-8' ? 'windows-1252' : 'utf-8';
+    const [rows, otherRows] = await Promise.all(
+      [encoding, otherEncoding].map((readAs) =>
+        this.csvImportService.previewRawRows(this.file(), delimiter, readAs, headerRows + 20),
+      ),
     );
+    if (token !== this.previewToken) return;
     this.headers.set(rows[headerRows - 1] ?? []);
     this.previewRows.set(rows);
+    this.otherEncodingRows.set(otherRows);
+  }
+
+  protected confirmReading(): void {
+    this.readingOpen.set(false);
+    this.updateResult();
+  }
+
+  protected changeReading(): void {
+    this.readingOpen.set(true);
+    this.updateResult();
   }
 
   /** Type-safe dynamic control lookup for the template, since `form.controls['x']` doesn't narrow. */
@@ -381,7 +461,7 @@ export class ImportMapStepComponent {
   }
 
   private updateResult(): void {
-    if (this.form.invalid) {
+    if (this.form.invalid || this.readingOpen()) {
       this.result.set(null);
       return;
     }

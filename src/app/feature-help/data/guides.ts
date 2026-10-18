@@ -30,6 +30,11 @@ export const GUIDES: readonly Guide[] = [
           'On the Import page, drag one or more CSV files onto the drop zone, or use "Browse" to pick them. Each file needs an account chosen next to it — if the file\'s IBAN matches an existing account, Money Mosaic picks it automatically and shows an "Auto-detected" badge.',
       },
       {
+        title: 'Check how the file is read',
+        description:
+          'Money Mosaic works out how the file is written — the separator, which line holds the column names, the date format, the decimal mark and the text encoding — and shows the first lines as it reads them, with one sentence of evidence per setting, such as what the first amount or date in the file reads as. When it is sure of all five, or recognises the file, this folds to one line you can reopen with Change. Otherwise it opens with the unsure ones marked "check this": pick the reading that looks right and choose "Read it like this".',
+      },
+      {
         title: 'Check the column mapping',
         description:
           "If the file's format matches a known bank, its preset mapping is applied automatically (or your own saved mapping, if you've imported from this account before). Otherwise, map each column yourself — date, amount (or separate debit/credit), description, counterparty — using the raw file preview on the right to check you picked the right ones.",

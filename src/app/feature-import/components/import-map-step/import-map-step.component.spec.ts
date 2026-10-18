@@ -7,6 +7,7 @@ import { ImportMapStepComponent } from './import-map-step.component';
 import type { ColumnFieldKey, MapperSummaryRow } from '../../column-mapping';
 import type { MapperStepId, MapperStepTrackerItem } from '../../mapper-steps';
 import type { AmountMode } from '../column-map-amount-field/column-map-amount-field.component';
+import type { ReadingStatementVm } from '../../reading-statements';
 
 /** Protected surface we reach into for guided-flow assertions (TICKET-IMP-09). */
 type Internals = {
@@ -25,6 +26,9 @@ type Internals = {
     patchValue: (value: Record<string, unknown>) => void;
   };
 };
+
+/** Reads the test file's own text, the way `CsvImportService.readSample` would for a UTF-8 file. */
+const readSample = vi.fn(async (file: File) => ({ text: await file.text(), utf8Valid: true }));
 
 const csvFile = (): File =>
   new File(['Date;Desc;Amount\n14/07/2026;Coffee;-3.50'], 'a.csv', { type: 'text/csv' });
@@ -66,7 +70,7 @@ describe('ImportMapStepComponent: horizontal mapper stepper (TICKET-IMP-09)', ()
     await TestBed.configureTestingModule({
       imports: [ImportMapStepComponent],
       providers: [
-        { provide: CsvImportService, useValue: { detectHeaders, previewRawRows } },
+        { provide: CsvImportService, useValue: { detectHeaders, previewRawRows, readSample } },
         {
           provide: MappingProfilesStore,
           useValue: { detectTemplateForFile, findForBankAndAccount },
@@ -100,7 +104,7 @@ describe('ImportMapStepComponent: horizontal mapper stepper (TICKET-IMP-09)', ()
     await TestBed.configureTestingModule({
       imports: [ImportMapStepComponent],
       providers: [
-        { provide: CsvImportService, useValue: { detectHeaders, previewRawRows } },
+        { provide: CsvImportService, useValue: { detectHeaders, previewRawRows, readSample } },
         {
           provide: MappingProfilesStore,
           useValue: { detectTemplateForFile, findForBankAndAccount },
@@ -264,7 +268,7 @@ describe('ImportMapStepComponent: horizontal mapper stepper (TICKET-IMP-09)', ()
       await TestBed.configureTestingModule({
         imports: [ImportMapStepComponent],
         providers: [
-          { provide: CsvImportService, useValue: { detectHeaders, previewRawRows } },
+          { provide: CsvImportService, useValue: { detectHeaders, previewRawRows, readSample } },
           {
             provide: MappingProfilesStore,
             useValue: { detectTemplateForFile, findForBankAndAccount },
@@ -390,5 +394,185 @@ describe('ImportMapStepComponent: horizontal mapper stepper (TICKET-IMP-09)', ()
       await setup();
       expect(internals().summaryRows()).toEqual([]);
     });
+  });
+});
+
+type ReadingInternals = {
+  readingOpen: () => boolean;
+  readingStatementsVm: () => ReadingStatementVm[];
+  readingSummaryText: () => string;
+  readingNoteText: () => string;
+  confirmReading: () => void;
+  changeReading: () => void;
+  form: {
+    patchValue: (value: Record<string, unknown>) => void;
+    controls: Record<
+      'delimiter' | 'dateFormat' | 'decimalSeparator',
+      { setValue: (v: string) => void }
+    >;
+  };
+};
+
+describe('ImportMapStepComponent: how the file is read (TICKET-IMP-16)', () => {
+  let fixture: ComponentFixture<ImportMapStepComponent>;
+
+  const detectHeaders = vi.fn().mockResolvedValue([]);
+  const previewRawRows = vi.fn();
+  const detectTemplateForFile = vi.fn();
+  const findForBankAndAccount = vi.fn();
+
+  /** Every date fits both day/month and month/day, so the date format is the one unsure guess. */
+  const AMBIGUOUS_ROWS = [
+    ['Date', 'Desc', 'Amount'],
+    ['01/02/2026', 'Coffee', '-3,50'],
+    ['03/04/2026', 'Tea', '-2,10'],
+  ];
+  const SURE_ROWS = [
+    ['Date', 'Desc', 'Amount'],
+    ['14/07/2026', 'Coffee', '-3,50'],
+  ];
+
+  const mount = async (rows: string[][], profile?: MappingProfile): Promise<void> => {
+    vi.clearAllMocks();
+    previewRawRows.mockResolvedValue(rows);
+    detectTemplateForFile.mockResolvedValue(profile);
+    findForBankAndAccount.mockReturnValue(profile);
+
+    await TestBed.configureTestingModule({
+      imports: [ImportMapStepComponent],
+      providers: [
+        { provide: CsvImportService, useValue: { detectHeaders, previewRawRows, readSample } },
+        {
+          provide: MappingProfilesStore,
+          useValue: { detectTemplateForFile, findForBankAndAccount },
+        },
+      ],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(ImportMapStepComponent);
+    const text = rows.map((row) => row.join(';')).join('\n');
+    fixture.componentRef.setInput('file', new File([text], 'bank.csv', { type: 'text/csv' }));
+    fixture.componentRef.setInput('accountId', 1);
+    await fixture.whenStable();
+    // Detection reads the file (a real `File.text()`), which `whenStable` does not wait for.
+    await vi.waitFor(() => expect(previewRawRows).toHaveBeenCalled());
+    await fixture.whenStable();
+  };
+
+  const internals = (): ReadingInternals =>
+    fixture.componentInstance as unknown as ReadingInternals;
+  const element = (): HTMLElement => {
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  };
+  const mapColumns = async (): Promise<void> => {
+    internals().form.patchValue({ date: 'Date', description: 'Desc', amount: 'Amount' });
+    await fixture.whenStable();
+  };
+
+  it('folds itself, with the columns showing, when every guess is sure', async () => {
+    await mount(SURE_ROWS);
+
+    expect(internals().readingOpen()).toBe(false);
+    expect(internals().readingSummaryText()).toBe(
+      'Read as ; separated · comma decimals · day/month/year · UTF-8',
+    );
+    expect(internals().readingNoteText()).toBe('Guessed from the file');
+    expect(element().querySelector('app-column-map-stepper')).not.toBeNull();
+  });
+
+  it('opens with the unsure setting marked, and holds the columns and the result back', async () => {
+    await mount(AMBIGUOUS_ROWS);
+    await mapColumns();
+
+    expect(internals().readingOpen()).toBe(true);
+    const unsure = internals()
+      .readingStatementsVm()
+      .filter((row) => row.confidence === 'unsure')
+      .map((row) => row.key);
+    expect(unsure).toEqual(['dateFormat']);
+    expect(internals().readingNoteText()).toBe('Opened because one thing looked unsure.');
+    expect(element().querySelector('app-column-map-stepper')).toBeNull();
+    expect(fixture.componentInstance.result()).toBeNull();
+  });
+
+  it('carries the confirmed settings into the result that is parsed and saved', async () => {
+    await mount(AMBIGUOUS_ROWS);
+    await mapColumns();
+
+    // What picking "month/day/year" in the section does: write the form control.
+    internals().form.controls.dateFormat.setValue('MM/DD/YYYY');
+    internals().confirmReading();
+    await fixture.whenStable();
+
+    expect(element().querySelector('app-column-map-stepper')).not.toBeNull();
+    expect(fixture.componentInstance.result()?.mappingProfile).toMatchObject({
+      delimiter: ';',
+      headerRows: 1,
+      dateFormat: 'MM/DD/YYYY',
+      decimalSeparator: ',',
+      encoding: 'utf-8',
+    });
+  });
+
+  it('re-reads the lines, in both encodings, when the separator changes', async () => {
+    await mount(AMBIGUOUS_ROWS);
+    previewRawRows.mockClear();
+
+    internals().form.controls.delimiter.setValue(',');
+    await vi.waitFor(() => expect(previewRawRows).toHaveBeenCalledTimes(2));
+    await fixture.whenStable();
+
+    expect(
+      previewRawRows.mock.calls.map(([, delimiter, encoding]) => [delimiter, encoding]),
+    ).toEqual([
+      [',', 'utf-8'],
+      [',', 'windows-1252'],
+    ]);
+    const delimiterRow = internals()
+      .readingStatementsVm()
+      .find((row) => row.key === 'delimiter');
+    expect(delimiterRow?.title).toBe('Columns are split by ,');
+  });
+
+  it('does not re-read the lines for a setting that only changes how values parse', async () => {
+    await mount(AMBIGUOUS_ROWS);
+    previewRawRows.mockClear();
+
+    internals().form.controls.decimalSeparator.setValue('.');
+    await fixture.whenStable();
+
+    expect(previewRawRows).not.toHaveBeenCalled();
+  });
+
+  it('takes a recognised file’s reading from its saved mapping and folds', async () => {
+    await mount(AMBIGUOUS_ROWS, {
+      ...SAVED_SPLIT_PROFILE,
+      columns: { date: 'Date', description: 'Desc', amount: 'Amount' },
+    });
+
+    expect(internals().readingOpen()).toBe(false);
+    expect(internals().readingNoteText()).toBe('From your saved mapping "Saved split mapping"');
+    expect(
+      internals()
+        .readingStatementsVm()
+        .every((row) => row.confidence === 'sure'),
+    ).toBe(true);
+    expect(fixture.componentInstance.result()).not.toBeNull();
+  });
+
+  it('Change reopens the section and holds the result back until confirmed again', async () => {
+    await mount(SURE_ROWS);
+    await mapColumns();
+    expect(fixture.componentInstance.result()).not.toBeNull();
+
+    internals().changeReading();
+    await fixture.whenStable();
+
+    expect(internals().readingOpen()).toBe(true);
+    expect(fixture.componentInstance.result()).toBeNull();
+
+    internals().confirmReading();
+    expect(fixture.componentInstance.result()).not.toBeNull();
   });
 });
