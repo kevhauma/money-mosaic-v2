@@ -154,7 +154,11 @@ export class TransactionsOverviewComponent {
     resetOn: this.filters,
   });
 
-  protected readonly selection = createSelectionModel<number>();
+  /**
+   * Pruned to the filtered rows on every filter change or deletion, so the bulk bar's count and
+   * every bulk action only ever cover rows the user can see and that still exist (TICKET-TXN-14).
+   */
+  protected readonly selection = createSelectionModel<number>({ pruneTo: this.filteredIds });
 
   protected readonly selectedTransactions = computed(() =>
     this.transactionsStore

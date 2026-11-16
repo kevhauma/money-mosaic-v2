@@ -59,11 +59,6 @@ export const ROADMAP_ENTRIES: readonly RoadmapEntry[] = [
     area: 'Import',
   },
   {
-    ticketId: 'TICKET-TXN-14',
-    title: 'Bulk actions only affect the rows you can see selected',
-    area: 'Transactions',
-  },
-  {
     ticketId: 'TICKET-TXN-15',
     title: 'Transactions keep showing a category you archived',
     area: 'Transactions',

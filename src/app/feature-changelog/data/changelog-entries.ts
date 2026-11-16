@@ -1604,4 +1604,12 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
       'A rule made from a filter now matches the rows the filter shows, including counterparty names and amounts exactly on the limit',
     area: 'Transactions',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-TXN-14'],
+    title:
+      'Bulk delete, assign and link only act on the rows you can see selected, after a filter change or a delete',
+    area: 'Transactions',
+  },
 ];

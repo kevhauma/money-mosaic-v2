@@ -27,13 +27,13 @@ The selection is a set of ids that outlives everything that should shrink it. Ch
 
 ## Acceptance criteria
 
-- [ ] Select all under filter A, switch to filter B, tick 2 rows: the bar says 2, and Delete deletes exactly those 2.
-- [ ] Select 2 rows, delete one from its edit dialog: the bar says 1, and Link as transfer is disabled.
-- [ ] Bulk category assign never sends an id that's deleted or outside the current filter.
-- [ ] Rows still selected and still visible stay selected after a filter change that keeps them.
-- [ ] Unit tests in `transactions-overview.component.spec.ts` cover: filter change prunes hidden ids; edit-dialog delete prunes its id; the bulk delete and bulk assign calls receive only visible ids.
-- [ ] Live browser check of the "select all, refilter, delete" path.
-- [ ] Verified via the fallow skill and coding-conventions skill.
+- [x] Select all under filter A, switch to filter B, tick 2 rows: the bar says 2, and Delete deletes exactly those 2. (`createSelectionModel({ pruneTo: this.filteredIds })` in `transactions-overview.component.ts`, a `linkedSignal` in `shared/utils/selection-model.ts`; `transactions-overview.component.spec.ts` › "drops rows the new filter hides, so the bar counts and deletes only the visible ticks": count 2, `removeMany` receives exactly ids 4 and 5)
+- [x] Select 2 rows, delete one from its edit dialog: the bar says 1, and Link as transfer is disabled. (the store drops the row, `filteredIds` changes, the selection prunes; `transactions-overview.component.spec.ts` › "forgets a row deleted from its edit dialog, disabling Link as transfer": selection `[1]`, count 1, `canLinkSelection()` false)
+- [x] Bulk category assign never sends an id that's deleted or outside the current filter. (`applyBulkCategory` reads the pruned set; `transactions-overview.component.spec.ts` › "sends bulk assign only the ids still visible under the current filter": `bulkUpdate` called with id 2 only, after select-all of 1-3 and a refilter. A deleted id is covered by the edit-dialog test above, since both prune through the same `filteredIds` change)
+- [x] Rows still selected and still visible stay selected after a filter change that keeps them. (`transactions-overview.component.spec.ts` › "keeps rows selected that the new filter still shows"; `selection-model.spec.ts` › pruneTo › "drops selected ids that leave the source, keeping the ones that stay" and "does not bring a pruned id back when the source reverts")
+- [x] Unit tests in `transactions-overview.component.spec.ts` cover: filter change prunes hidden ids; edit-dialog delete prunes its id; the bulk delete and bulk assign calls receive only visible ids. (describe "selection pruned to the filtered rows (TICKET-TXN-14)", four cases; plus three `pruneTo` cases in `shared/utils/selection-model.spec.ts`; `ng test` 354/354 files green)
+- [ ] Live browser check of the "select all, refilter, delete" path. — not ticked: browser check waived by the user for the v3_code_review_2 batch (2026-11-16); ran headless in ticket-worker, so the path is covered by the unit test above only
+- [x] Verified via the fallow skill and coding-conventions skill. (`npx fallow dead-code --baseline .fallow-baseline.json --fail-on-issues --quiet` and `npx fallow health --complexity ... --fail-on-issues --quiet` both exit 0; the option mirrors `createPagination`'s `resetOn` (`linkedSignal` over a source signal), signals + OnPush, no new barrel or deep import; `ng lint` clean)
 
 ## Notes
 

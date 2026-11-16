@@ -13,6 +13,7 @@ import {
   type Transaction,
 } from '@/core/data-access';
 import { RulesEngineService } from '@/core/categorisation';
+import { TransactionDeletionService } from '@/core/transactions';
 import { AccountsStore, CategoriesStore, TransactionsStore } from '@/core/state';
 import { RulesStore, type RuleFormValue } from '@/feature-categories';
 import type { SelectionModel } from '@/shared/utils';
@@ -35,6 +36,9 @@ type Internals = {
   selectedDateSpan: () => { from: string; to: string } | null;
   selectAllFiltered: () => void;
   applyBulkCategory: (categoryId: number) => Promise<void>;
+  openEdit: (transaction: Transaction) => void;
+  deleteEditingTransaction: () => Promise<void>;
+  deleteSelection: () => Promise<void>;
   showUncategorisedOnly: () => void;
   onCategoryChange: (transaction: Transaction, categoryId: number | undefined) => Promise<void>;
   openRuleFromFilter: () => void;
@@ -90,6 +94,18 @@ describe('TransactionsOverviewComponent', () => {
 
   const rulesEngineService = { runAndPersist: vi.fn().mockResolvedValue([]) };
 
+  /** Echoes back whatever it was asked to delete, as the server does for ids it owns. */
+  const transactionDeletionService = {
+    removeMany: vi.fn((transactions: Transaction[]) =>
+      Promise.resolve({
+        removedTransactionIds: transactions.map((t) => t.id!),
+        unlinkedTransferIds: [],
+        clearedTransferTransactionIds: [],
+        clearedAttributionOverrides: [],
+      }),
+    ),
+  };
+
   // Deterministic, not the real repository — this component's `formatDate` reads the shared,
   // settings-driven locale (TICKET-NG-10), and the real AppSettingsStore hydrates from the shared
   // fake backend, which under Vitest's `isolate: false` can carry a non-default locale left behind
@@ -109,6 +125,7 @@ describe('TransactionsOverviewComponent', () => {
         { provide: RulesRepository, useValue: rulesRepository },
         { provide: RulesEngineService, useValue: rulesEngineService },
         { provide: AppSettingsRepository, useValue: appSettingsRepository },
+        { provide: TransactionDeletionService, useValue: transactionDeletionService },
       ],
     }).compileComponents();
 
@@ -257,6 +274,83 @@ describe('TransactionsOverviewComponent', () => {
 
     expect(transactionsRepository.bulkUpdate).toHaveBeenCalledTimes(1);
     expect(component.selection.count()).toBe(0);
+  });
+
+  describe('selection pruned to the filtered rows (TICKET-TXN-14)', () => {
+    const inAccount = (id: number, accountId: number): Transaction => ({
+      ...transaction(id),
+      accountId,
+    });
+
+    /** Rows 1-3 in account 1, rows 4-6 in account 2; "select all" taken under the account-1 filter. */
+    const selectAllInAccountOne = async (): Promise<Internals> => {
+      await setup();
+      TestBed.inject(TransactionsStore).addMany([
+        inAccount(1, 1),
+        inAccount(2, 1),
+        inAccount(3, 1),
+        inAccount(4, 2),
+        inAccount(5, 2),
+        inAccount(6, 2),
+      ]);
+      const component = internals();
+      component.filters.set({ ...noFilters, accountId: '1' });
+      component.selectAllFiltered();
+      return component;
+    };
+
+    it('drops rows the new filter hides, so the bar counts and deletes only the visible ticks', async () => {
+      const component = await selectAllInAccountOne();
+
+      component.filters.set({ ...noFilters, accountId: '2' });
+      component.selection.toggle(4);
+      component.selection.toggle(5);
+
+      expect(component.selection.count()).toBe(2);
+
+      await component.deleteSelection();
+
+      const deleted = transactionDeletionService.removeMany.mock.calls[0][0].map((t) => t.id);
+      expect(deleted.sort()).toEqual([4, 5]);
+    });
+
+    it('keeps rows selected that the new filter still shows', async () => {
+      const component = await selectAllInAccountOne();
+
+      // Same three rows, narrowed by an axis that keeps all of them.
+      component.filters.set({ ...noFilters, accountId: '1', text: 'row' });
+
+      expect([...component.selection.selectedIds()].sort()).toEqual([1, 2, 3]);
+      expect(component.allFilteredSelected()).toBe(true);
+    });
+
+    it('sends bulk assign only the ids still visible under the current filter', async () => {
+      const component = await selectAllInAccountOne();
+
+      component.filters.set({ ...noFilters, text: 'row 2' });
+      await component.applyBulkCategory(7);
+
+      expect(transactionsRepository.bulkUpdate).toHaveBeenCalledWith([
+        { id: 2, changes: { categoryId: 7, categoryManual: true } },
+      ]);
+    });
+
+    it('forgets a row deleted from its edit dialog, disabling Link as transfer', async () => {
+      await setup();
+      const store = TestBed.inject(TransactionsStore);
+      store.addMany([transaction(1), transaction(2), transaction(3)]);
+      const component = internals();
+      component.selection.toggle(1);
+      component.selection.toggle(2);
+      expect(component.canLinkSelection()).toBe(true);
+
+      component.openEdit(store.transactions().find((t) => t.id === 2)!);
+      await component.deleteEditingTransaction();
+
+      expect([...component.selection.selectedIds()]).toEqual([1]);
+      expect(component.selection.count()).toBe(1);
+      expect(component.canLinkSelection()).toBe(false);
+    });
   });
 
   it('writes an inline category change immediately, marking it manual (TICKET-TXN-05)', async () => {

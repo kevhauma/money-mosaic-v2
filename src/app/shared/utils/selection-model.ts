@@ -1,4 +1,4 @@
-import { computed, signal, type Signal } from '@angular/core';
+import { computed, linkedSignal, signal, type Signal } from '@angular/core';
 
 export type SelectionModel<Id> = {
   selectedIds: Signal<ReadonlySet<Id>>;
@@ -14,8 +14,27 @@ export type SelectionModel<Id> = {
  * Signal-based multi-selection bookkeeping, generic over the id type. Presentation-agnostic:
  * pair it with a checkbox column/header tristate, or drive it directly (mirrors `createPagination`).
  */
-export function createSelectionModel<Id>(): SelectionModel<Id> {
-  const selectedIds = signal<Set<Id>>(new Set());
+export function createSelectionModel<Id>(
+  config: {
+    /**
+     * When provided, the selection is pruned to these ids whenever this signal changes — so a
+     * filter change or a deletion never leaves a hidden or missing row selected (TICKET-TXN-14).
+     */
+    pruneTo?: Signal<readonly Id[]>;
+  } = {},
+): SelectionModel<Id> {
+  const { pruneTo } = config;
+
+  const selectedIds = pruneTo
+    ? linkedSignal<readonly Id[], Set<Id>>({
+        source: pruneTo,
+        computation: (ids, previous) => {
+          const kept = new Set(ids.filter((id) => previous?.value.has(id)));
+          // Hand back the same set when nothing was pruned, so readers don't recompute for nothing.
+          return previous && kept.size === previous.value.size ? previous.value : kept;
+        },
+      })
+    : signal<Set<Id>>(new Set());
   const count = computed(() => selectedIds().size);
 
   const toggle = (id: Id): void => {

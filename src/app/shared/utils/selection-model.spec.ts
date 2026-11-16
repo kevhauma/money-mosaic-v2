@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { createSelectionModel } from './selection-model';
 
 describe('createSelectionModel', () => {
@@ -66,5 +67,41 @@ describe('createSelectionModel', () => {
 
     selection.selectAll([1, 2, 3]);
     expect(selection.someSelected([1, 2, 3])).toBe(false);
+  });
+
+  describe('pruneTo (TICKET-TXN-14)', () => {
+    it('drops selected ids that leave the source, keeping the ones that stay', () => {
+      const visible = signal<number[]>([1, 2, 3]);
+      const selection = createSelectionModel<number>({ pruneTo: visible });
+      selection.selectAll([1, 2, 3]);
+
+      visible.set([2, 3, 4]);
+
+      expect([...selection.selectedIds()].sort()).toEqual([2, 3]);
+      expect(selection.count()).toBe(2);
+    });
+
+    it('does not bring a pruned id back when the source reverts', () => {
+      const visible = signal<number[]>([1, 2]);
+      const selection = createSelectionModel<number>({ pruneTo: visible });
+      selection.selectAll([1, 2]);
+
+      visible.set([2]);
+      expect(selection.count()).toBe(1);
+      visible.set([1, 2]);
+
+      expect([...selection.selectedIds()]).toEqual([2]);
+    });
+
+    it('keeps the same set when a source change prunes nothing', () => {
+      const visible = signal<number[]>([1, 2]);
+      const selection = createSelectionModel<number>({ pruneTo: visible });
+      selection.toggle(1);
+      const before = selection.selectedIds();
+
+      visible.set([1, 2, 3]);
+
+      expect(selection.selectedIds()).toBe(before);
+    });
   });
 });
