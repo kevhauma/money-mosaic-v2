@@ -552,4 +552,39 @@ describe('TransactionEditFormComponent: applicability-aware category picker (TIC
 
     expect(optionLabels(host)).toEqual(['Uncategorised', 'Living · Groceries']);
   });
+
+  it('keeps an assigned archived category selected, marked "(archived)" (TICKET-TXN-15)', async () => {
+    const host = await setupWith(
+      [category(7, 'Groceries'), category(9, 'Rent', { archived: true })],
+      transaction({ categoryId: 9 }),
+    );
+
+    expect(optionLabels(host)).toEqual(['Uncategorised', 'Groceries', 'Rent (archived)']);
+    expect(host.querySelector<HTMLSelectElement>('mm-select select')?.value).toBe('9');
+  });
+
+  it('does not offer an archived category the transaction is not assigned to (TICKET-TXN-15)', async () => {
+    const host = await setupWith(
+      [category(7, 'Groceries'), category(9, 'Rent', { archived: true })],
+      transaction({ categoryId: 7 }),
+    );
+
+    expect(optionLabels(host)).toEqual(['Uncategorised', 'Groceries']);
+  });
+
+  it('saves an untouched archived category without changing it (TICKET-TXN-15)', async () => {
+    await setupWith(
+      [category(7, 'Groceries'), category(9, 'Rent', { archived: true })],
+      transaction({ categoryId: 9 }),
+    );
+    const component = fixture.componentInstance;
+
+    const emitted: { categoryId?: number; categoryManual?: boolean }[] = [];
+    component.saved.subscribe((result) => emitted.push(result));
+    await (component as unknown as { submit: () => Promise<void> }).submit();
+
+    expect(emitted).toHaveLength(1);
+    expect(emitted[0]).not.toHaveProperty('categoryId');
+    expect(emitted[0]).not.toHaveProperty('categoryManual');
+  });
 });

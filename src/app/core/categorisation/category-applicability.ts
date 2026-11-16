@@ -59,3 +59,10 @@ const ENDED_SUFFIX = ' (ended)';
  */
 export const withEndedSuffix = (label: string, category: Category, todayIso: string): string =>
   categoryHasEnded(category, todayIso) ? `${label}${ENDED_SUFFIX}` : label;
+
+/**
+ * A picker option's label for an *archived* category a row is still assigned to (TICKET-TXN-15).
+ * Pickers offer active categories only, so the assigned one is appended under this label rather
+ * than leaving the `<select>` with no matching option.
+ */
+export const withArchivedSuffix = (label: string): string => `${label} (archived)`;

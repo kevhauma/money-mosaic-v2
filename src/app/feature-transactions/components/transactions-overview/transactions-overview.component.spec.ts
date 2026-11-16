@@ -33,6 +33,7 @@ type Internals = {
   pagination: { pagedItems: () => Transaction[] };
   rows: () => TransactionRowVm[];
   categoryOptions: () => CategorySelectOption[];
+  archivedRowOptions: () => Map<string, CategorySelectOption[]>;
   selectedDateSpan: () => { from: string; to: string } | null;
   selectAllFiltered: () => void;
   applyBulkCategory: (categoryId: number) => Promise<void>;
@@ -496,6 +497,82 @@ describe('TransactionsOverviewComponent', () => {
       );
 
       expect(component.categoryOptions()).toEqual([{ value: '7', label: 'Groceries' }]);
+      expect(component.archivedRowOptions().size).toBe(0);
+    });
+  });
+
+  describe('rows on an archived category (TICKET-TXN-15)', () => {
+    const category = (id: number, name: string, archived = false): Category => ({
+      id,
+      name,
+      kind: 'expense',
+      color: '#7F77DD',
+      icon: 'tag',
+      archived,
+      isSystem: false,
+      sortOrder: id,
+    });
+
+    const rent = category(9, 'Rent', true);
+
+    /** Row 1 on archived Rent, row 2 on Groceries; the table renders only once hydrated. */
+    const setupRendered = async (): Promise<HTMLElement> => {
+      transactionsRepository.getAll.mockResolvedValue([
+        { ...transaction(1), categoryId: 9 },
+        { ...transaction(2), categoryId: 7 },
+      ]);
+      categoriesRepository.getAll.mockResolvedValue([
+        category(7, 'Groceries'),
+        rent,
+        category(11, 'Gym', true),
+      ]);
+      await setup();
+      await TestBed.inject(TransactionsStore).hydrate();
+      await TestBed.inject(CategoriesStore).hydrate();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      return fixture.nativeElement as HTMLElement;
+    };
+
+    const rowSelects = (page: HTMLElement): HTMLSelectElement[] => [
+      ...page.querySelectorAll<HTMLSelectElement>('app-transaction-row select'),
+    ];
+
+    it('gives only the assigned row an option list carrying the archived category', async () => {
+      await setupRendered();
+      const component = internals();
+
+      expect(component.categoryOptions()).toEqual([{ value: '7', label: 'Groceries' }]);
+      // Gym is archived but no visible row uses it, so nobody is offered it.
+      expect([...component.archivedRowOptions().keys()]).toEqual(['9']);
+      expect(component.archivedRowOptions().get('9')).toEqual([
+        { value: '7', label: 'Groceries' },
+        { value: '9', label: 'Rent (archived)' },
+      ]);
+      expect(component.rows()[0].categoryOptions).toBe(component.archivedRowOptions().get('9'));
+      // The Groceries row keeps the one shared array (TICKET-TXN-09).
+      expect(component.rows()[1].categoryOptions).toBe(component.categoryOptions());
+    });
+
+    it("shows the archived category selected in its row, and not in other rows' selects", async () => {
+      const [archivedRow, otherRow] = rowSelects(await setupRendered());
+
+      expect(archivedRow.value).toBe('9');
+      expect(archivedRow.selectedOptions[0].textContent?.trim()).toBe('Rent (archived)');
+      expect([...otherRow.options].map((option) => option.value)).toEqual(['', '7']);
+    });
+
+    it('clears the category, marked manual, when "Uncategorised" is picked on that row', async () => {
+      const [archivedRow] = rowSelects(await setupRendered());
+
+      archivedRow.value = '';
+      archivedRow.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+
+      expect(transactionsRepository.update).toHaveBeenCalledWith(1, {
+        categoryId: undefined,
+        categoryManual: true,
+      });
     });
   });
 
@@ -670,6 +747,7 @@ describe('TransactionsOverviewComponent', () => {
       // Identity, not equality: the memoised computed is what stops fifty rows stringifying
       // fifty copies of the same list.
       expect(component.categoryOptions()).toBe(component.categoryOptions());
+      expect(component.rows()[1].categoryOptions).toBe(component.categoryOptions());
     });
 
     it('spans the selection, not the page, for the bulk bar', async () => {

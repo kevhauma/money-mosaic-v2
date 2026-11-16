@@ -59,11 +59,6 @@ export const ROADMAP_ENTRIES: readonly RoadmapEntry[] = [
     area: 'Import',
   },
   {
-    ticketId: 'TICKET-TXN-15',
-    title: 'Transactions keep showing a category you archived',
-    area: 'Transactions',
-  },
-  {
     ticketId: 'TICKET-CAT-14',
     title: 'Rules on an IBAN match however the bank spaced it',
     area: 'Categories',

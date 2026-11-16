@@ -1612,4 +1612,12 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
       'Bulk delete, assign and link only act on the rows you can see selected, after a filter change or a delete',
     area: 'Transactions',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-TXN-15'],
+    title:
+      'Transactions on a category you archived keep showing it, marked "(archived)", instead of "Uncategorised"',
+    area: 'Transactions',
+  },
 ];

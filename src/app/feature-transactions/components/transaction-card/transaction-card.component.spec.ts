@@ -33,6 +33,7 @@ const rowVm = (overrides: Partial<TransactionRowVm> = {}): TransactionRowVm => (
   selected: false,
   ariaLabel: 'Select transaction 06/01/2026 CARREFOUR MARKET',
   categoryId: '',
+  categoryOptions: [],
   amountColor: 'money-negative',
   transferLabel: undefined,
   ...overrides,

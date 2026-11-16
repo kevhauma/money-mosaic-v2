@@ -78,7 +78,7 @@
         @for (row of rows(); track row.id) {
           <app-transaction-card
             [row]="row"
-            [categoryOptions]="categoryOptions()"
+            [categoryOptions]="row.categoryOptions"
             (selectionToggled)="selection.toggle(row.id)"
             (categoryChanged)="onCategoryChange(row.transaction, $event)"
             (editRequested)="openEdit(row.transaction)"
@@ -112,7 +112,7 @@
           @for (row of rows(); track row.id) {
             <app-transaction-row
               [row]="row"
-              [categoryOptions]="categoryOptions()"
+              [categoryOptions]="row.categoryOptions"
               (selectionToggled)="selection.toggle(row.id)"
               (categoryChanged)="onCategoryChange(row.transaction, $event)"
               (editRequested)="openEdit(row.transaction)"

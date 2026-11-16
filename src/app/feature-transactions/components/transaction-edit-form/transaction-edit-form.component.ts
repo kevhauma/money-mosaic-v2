@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import type { Category, Transaction } from '@/core/data-access';
-import { categoryAppliesOn, withEndedSuffix } from '@/core/categorisation';
+import { categoryAppliesOn, withArchivedSuffix, withEndedSuffix } from '@/core/categorisation';
 import { validateNullified } from '@/core/transactions';
 import { AccountsStore, CategoriesStore } from '@/core/state';
 import { RulesStore } from '@/feature-categories';
@@ -157,8 +157,17 @@ export class TransactionEditFormComponent {
       .filter((category) => categoryAppliesOn(category, transaction.bookingDate))
       .map((category) => ({ value: String(category.id), label: this.categoryLabel(category) }));
 
-    const assigned = categories.find((category) => category.id === transaction.categoryId);
-    if (assigned && !categoryAppliesOn(assigned, transaction.bookingDate)) {
+    // Looked up across archived ones too: an archived assigned category is kept, not blanked (TICKET-TXN-15).
+    const assigned =
+      transaction.categoryId != null
+        ? this.categoriesStore.categoriesById().get(transaction.categoryId)
+        : undefined;
+    if (assigned?.archived) {
+      options.push({
+        value: String(assigned.id),
+        label: withArchivedSuffix(this.categoryLabel(assigned)),
+      });
+    } else if (assigned && !categoryAppliesOn(assigned, transaction.bookingDate)) {
       options.push({
         value: String(assigned.id),
         label: withEndedSuffix(this.categoryLabel(assigned), assigned, today),

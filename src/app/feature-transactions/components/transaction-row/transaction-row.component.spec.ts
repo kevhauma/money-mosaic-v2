@@ -31,6 +31,7 @@ const rowVm = (overrides: Partial<TransactionRowVm> = {}): TransactionRowVm => (
   selected: false,
   ariaLabel: 'Select transaction 06/01/2026 CARREFOUR MARKET',
   categoryId: '',
+  categoryOptions: [],
   // The default transaction is an expense, so the default row is one the table marks (TICKET-UI-27).
   amountColor: 'money-negative',
   // Unlinked by default, so the default row renders its category picker (TICKET-TRF-06).

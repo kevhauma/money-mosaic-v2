@@ -1,5 +1,6 @@
 import type { Transaction } from '@/core/data-access';
 import type { MoneyTextColor } from '@/shared/utils';
+import type { CategorySelectOption } from './category-picker';
 
 /**
  * One transactions-table row's full render state (TICKET-TXN-09, CR4-1 §5 Option A), joined once
@@ -39,6 +40,11 @@ export type TransactionRowVm = {
    * the store doesn't know collapses to `''`, matching the pre-extraction `row.category` lookup.
    */
   categoryId: string;
+  /**
+   * The quick-set's option list for this row: the page's one shared array (TICKET-TXN-09), or, for
+   * a row still on an archived category, a copy carrying that category too (TICKET-TXN-15).
+   */
+  categoryOptions: readonly CategorySelectOption[];
   /**
    * `undefined` for a non-negative amount (TICKET-UI-27): this table marks losses only and leaves
    * income in the body ink — a green tint on every positive row would colour most of a long page.

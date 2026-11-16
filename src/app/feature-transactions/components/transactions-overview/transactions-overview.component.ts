@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { AccountsStore, CategoriesStore, TransactionsStore, TransfersStore } from '@/core/state';
 import type { Rule, Transaction } from '@/core/data-access';
-import { categoryOverlapsRange, withEndedSuffix } from '@/core/categorisation';
+import { categoryOverlapsRange, withArchivedSuffix, withEndedSuffix } from '@/core/categorisation';
 import { isLikelyTransfer, savingsAccountIbans } from '@/core/transfers';
 import { RuleFormComponent, RulesStore, type RuleFormValue } from '@/feature-categories';
 import {
@@ -236,6 +236,29 @@ export class TransactionsOverviewComponent {
   });
 
   /**
+   * The option list for each archived category a visible row is still assigned to, keyed by the
+   * row's `categoryId` string (TICKET-TXN-15): the shared list plus that one category, labelled
+   * archived. Kept apart from `categoryOptions` so rows on other categories never offer it, while
+   * every other row still binds the one shared array (TICKET-TXN-09).
+   */
+  private readonly archivedRowOptions = computed(() => {
+    const shared = this.categoryOptions();
+    const assignedIds = new Set(
+      this.pagination.pagedItems().map((transaction) => transaction.categoryId),
+    );
+
+    return new Map(
+      this.categoriesStore
+        .archivedCategories()
+        .filter((category) => assignedIds.has(category.id))
+        .map((category): [string, CategorySelectOption[]] => [
+          String(category.id),
+          [...shared, { value: String(category.id), label: withArchivedSuffix(category.name) }],
+        ]),
+    );
+  });
+
+  /**
    * Joins each visible row's account name, category, transfer, likely-transfer, selected flag, and
    * accessible name once per data change, so the template renders plain fields instead of running
    * `.find()` methods and string concatenation per change detection pass (CR-2.3, TICKET-TXN-09).
@@ -250,6 +273,8 @@ export class TransactionsOverviewComponent {
     const transactionsById = this.transactionsStore.transactionsById();
     const likelyTransferIds = this.likelyTransferIds();
     const selectedIds = this.selection.selectedIds();
+    const categoryOptions = this.categoryOptions();
+    const archivedRowOptions = this.archivedRowOptions();
 
     return this.pagination.pagedItems().map((transaction) => ({
       id: transaction.id!,
@@ -265,6 +290,7 @@ export class TransactionsOverviewComponent {
         transaction.categoryId != null && categoriesById.has(transaction.categoryId)
           ? String(transaction.categoryId)
           : '',
+      categoryOptions: archivedRowOptions.get(String(transaction.categoryId)) ?? categoryOptions,
       amountColor: negativeMoneyColor(transaction.amount),
       transferLabel: transferLabelFor(
         transaction,

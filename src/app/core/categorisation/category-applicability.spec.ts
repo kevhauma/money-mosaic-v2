@@ -3,6 +3,7 @@ import {
   categoryAppliesOn,
   categoryHasEnded,
   categoryOverlapsRange,
+  withArchivedSuffix,
   withEndedSuffix,
 } from './category-applicability';
 
@@ -108,5 +109,11 @@ describe('withEndedSuffix (TICKET-CAT-11)', () => {
       'Rent',
     );
     expect(withEndedSuffix('Rent', category(), '2099-12-31')).toBe('Rent');
+  });
+});
+
+describe('withArchivedSuffix (TICKET-TXN-15)', () => {
+  it('marks the label as archived', () => {
+    expect(withArchivedSuffix('Rent')).toBe('Rent (archived)');
   });
 });
