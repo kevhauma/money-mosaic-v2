@@ -59,11 +59,6 @@ export const ROADMAP_ENTRIES: readonly RoadmapEntry[] = [
     area: 'Import',
   },
   {
-    ticketId: 'TICKET-TXN-13',
-    title: 'A rule made from a filter matches the rows the filter shows',
-    area: 'Transactions',
-  },
-  {
     ticketId: 'TICKET-TXN-14',
     title: 'Bulk actions only affect the rows you can see selected',
     area: 'Transactions',

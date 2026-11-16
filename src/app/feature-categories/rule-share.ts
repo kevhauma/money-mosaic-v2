@@ -24,6 +24,8 @@ const RULE_CONDITION_OPERATORS: RuleCondition['operator'][] = [
   'regex',
   '>',
   '<',
+  '>=',
+  '<=',
   'between',
 ];
 

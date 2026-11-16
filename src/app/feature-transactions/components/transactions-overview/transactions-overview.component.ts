@@ -37,6 +37,7 @@ import {
   DEFAULT_AMOUNT_DIRECTION,
   describeExcludedFilterAxes,
   excludedFilterAxisLabels,
+  filtersToRuleConditionMatch,
   filtersToRuleConditions,
   matchesTransactionFilters,
   type TransactionFilters,
@@ -303,7 +304,7 @@ export class TransactionsOverviewComponent {
       priority: this.nextRulePriority(),
       enabled: true,
       continueOnMatch: false,
-      conditionMatch: 'all',
+      conditionMatch: filtersToRuleConditionMatch(filters),
       conditions,
       action: { setCategoryId: 0 },
     });

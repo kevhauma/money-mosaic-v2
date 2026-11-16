@@ -1,7 +1,9 @@
+import { matchesRule } from '@/core/categorisation';
 import type { Transaction } from '@/core/data-access';
 import {
   describeExcludedFilterAxes,
   excludedFilterAxisLabels,
+  filtersToRuleConditionMatch,
   filtersToRuleConditions,
   matchesTransactionFilters,
   type TransactionFilters,
@@ -346,10 +348,30 @@ describe('filtersToRuleConditions (TICKET-CAT-07)', () => {
     expect(filtersToRuleConditions(noFilters)).toEqual([]);
   });
 
-  it('converts text alone into a description-contains condition', () => {
-    expect(filtersToRuleConditions({ ...noFilters, text: 'netflix' })).toEqual([
+  it('converts text alone into description-contains OR counterpartyName-contains (TICKET-TXN-13)', () => {
+    const filters = { ...noFilters, text: 'netflix' };
+    expect(filtersToRuleConditions(filters)).toEqual([
       { field: 'description', operator: 'contains', value: 'netflix' },
+      { field: 'counterpartyName', operator: 'contains', value: 'netflix' },
     ]);
+    expect(filtersToRuleConditionMatch(filters)).toBe('any');
+  });
+
+  it('text plus an account keeps description only, under "all" (TICKET-TXN-13)', () => {
+    const filters = { ...noFilters, text: 'netflix', accountId: '2' };
+    expect(filtersToRuleConditions(filters)).toEqual([
+      { field: 'description', operator: 'contains', value: 'netflix' },
+      { field: 'accountId', operator: 'equals', value: 2 },
+    ]);
+    expect(filtersToRuleConditionMatch(filters)).toBe('all');
+  });
+
+  it('every axis but text-alone stays "all"', () => {
+    expect(filtersToRuleConditionMatch(noFilters)).toBe('all');
+    expect(filtersToRuleConditionMatch({ ...noFilters, accountId: '2' })).toBe('all');
+    expect(filtersToRuleConditionMatch({ ...expenseBaseline, text: 'rent', amountMin: '10' })).toBe(
+      'all',
+    );
   });
 
   it('converts accountId alone into an accountId-equals condition', () => {
@@ -367,15 +389,15 @@ describe('filtersToRuleConditions (TICKET-CAT-07)', () => {
       ]);
     });
 
-    it('only amountMin set converts to a "<" condition against the re-signed bound', () => {
+    it('only amountMin set converts to an inclusive "<=" condition against the re-signed bound (TICKET-TXN-13)', () => {
       expect(filtersToRuleConditions({ ...noFilters, amountMin: '10' })).toEqual([
-        { field: 'amount', operator: '<', value: -10 },
+        { field: 'amount', operator: '<=', value: -10 },
       ]);
     });
 
-    it('only amountMax set converts to a ">" condition against the re-signed bound', () => {
+    it('only amountMax set converts to an inclusive ">=" condition against the re-signed bound (TICKET-TXN-13)', () => {
       expect(filtersToRuleConditions({ ...noFilters, amountMax: '50' })).toEqual([
-        { field: 'amount', operator: '>', value: -50 },
+        { field: 'amount', operator: '>=', value: -50 },
       ]);
     });
   });
@@ -389,15 +411,15 @@ describe('filtersToRuleConditions (TICKET-CAT-07)', () => {
       ]);
     });
 
-    it('only amountMin set converts to a ">" condition', () => {
+    it('only amountMin set converts to an inclusive ">=" condition (TICKET-TXN-13)', () => {
       expect(filtersToRuleConditions({ ...income, amountMin: '10' })).toEqual([
-        { field: 'amount', operator: '>', value: 10 },
+        { field: 'amount', operator: '>=', value: 10 },
       ]);
     });
 
-    it('only amountMax set converts to a "<" condition', () => {
+    it('only amountMax set converts to an inclusive "<=" condition (TICKET-TXN-13)', () => {
       expect(filtersToRuleConditions({ ...income, amountMax: '50' })).toEqual([
-        { field: 'amount', operator: '<', value: 50 },
+        { field: 'amount', operator: '<=', value: 50 },
       ]);
     });
   });
@@ -414,9 +436,10 @@ describe('filtersToRuleConditions (TICKET-CAT-07)', () => {
       expect(filtersToRuleConditions({ ...noFilters, amountMax: '50' })).toEqual([]);
     });
 
-    it('still converts the other axes alongside it', () => {
+    it('still converts the other axes alongside it — text is then the only axis, so both text fields', () => {
       expect(filtersToRuleConditions({ ...noFilters, text: 'rent', amountMin: '10' })).toEqual([
         { field: 'description', operator: 'contains', value: 'rent' },
+        { field: 'counterpartyName', operator: 'contains', value: 'rent' },
       ]);
     });
   });
@@ -449,9 +472,65 @@ describe('filtersToRuleConditions (TICKET-CAT-07)', () => {
   });
 });
 
+describe('the rule draft matches what the filter shows (TICKET-TXN-13)', () => {
+  const draftMatches = (filters: TransactionFilters, row: Transaction): boolean =>
+    matchesRule(row, {
+      name: 'draft',
+      priority: 10,
+      enabled: true,
+      continueOnMatch: false,
+      conditionMatch: filtersToRuleConditionMatch(filters),
+      conditions: filtersToRuleConditions(filters),
+      action: { setCategoryId: 1 },
+    });
+
+  it('text found only in the counterparty name: every row the filter shows, the rule matches', () => {
+    const filters = { ...noFilters, text: 'albert' };
+    const rows = [
+      transaction({ rawDescription: 'CARD 1234', counterpartyName: 'Albert Heijn' }),
+      transaction({ rawDescription: 'Albert Heijn 0815', counterpartyName: undefined }),
+      transaction({ rawDescription: 'Rent', counterpartyName: 'Landlord' }),
+    ];
+    for (const row of rows) {
+      expect(draftMatches(filters, row)).toBe(matchesTransactionFilters(row, filters, new Set()));
+    }
+    expect(draftMatches(filters, rows[0])).toBe(true);
+  });
+
+  it('"min 100" on expenses matches -100.00; "max 50" on income matches 50.00; between stays inclusive', () => {
+    const minExpense = { ...expenseBaseline, amountMin: '100' };
+    expect(draftMatches(minExpense, transaction({ amount: -100 }))).toBe(true);
+    expect(draftMatches(minExpense, transaction({ amount: -99.99 }))).toBe(false);
+
+    const maxIncome = { ...noFilters, amountDirection: 'income' as const, amountMax: '50' };
+    expect(draftMatches(maxIncome, transaction({ amount: 50 }))).toBe(true);
+    expect(draftMatches(maxIncome, transaction({ amount: 50.01 }))).toBe(false);
+
+    const between = { ...expenseBaseline, amountMin: '10', amountMax: '50' };
+    expect(draftMatches(between, transaction({ amount: -10 }))).toBe(true);
+    expect(draftMatches(between, transaction({ amount: -50 }))).toBe(true);
+  });
+});
+
 describe('excludedFilterAxisLabels (TICKET-CAT-07)', () => {
   it('returns nothing when no date/category filter is active', () => {
-    expect(excludedFilterAxisLabels({ ...noFilters, text: 'x', accountId: '1' })).toEqual([]);
+    expect(excludedFilterAxisLabels({ ...noFilters, accountId: '1' })).toEqual([]);
+    // Text alone converts to both text fields (TICKET-TXN-13).
+    expect(excludedFilterAxisLabels({ ...noFilters, text: 'x' })).toEqual([]);
+  });
+
+  it('names the counterparty-name part of the text axis when another axis forces "all" (TICKET-TXN-13)', () => {
+    expect(excludedFilterAxisLabels({ ...noFilters, text: 'x', accountId: '1' })).toEqual([
+      'Text (counterparty name)',
+    ]);
+    expect(
+      excludedFilterAxisLabels({
+        ...noFilters,
+        text: 'x',
+        amountDirection: 'income',
+        amountMin: '1',
+      }),
+    ).toEqual(['Text (counterparty name)']);
   });
 
   it('flags an active date range', () => {

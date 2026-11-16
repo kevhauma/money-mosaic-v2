@@ -15,5 +15,7 @@ export const OPERATOR_LABELS: Record<RuleCondition['operator'], string> = {
   regex: 'matches regex',
   '>': 'is greater than',
   '<': 'is less than',
+  '>=': 'is at least',
+  '<=': 'is at most',
   between: 'is between',
 };

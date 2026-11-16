@@ -82,7 +82,7 @@ IDs are stable references for later discussion.
 
 ### 4.4 Categorisation
 - **FR-CAT-1** User can manage categories: name, kind (Expense/Income), colour, icon, optional group. Ships with sensible defaults (Groceries, Shopping, Subscriptions, Housing, Transport, Eating Out, Utilities, Health, Income:Salary, etc.).
-- **FR-CAT-2** **Rules engine:** a rule has ordered conditions on fields (description / counterparty name / counterparty IBAN / amount / account) with operators (contains, equals, regex, >, <, between) and an action (assign category). Rules have priority; first match wins unless "continue" is set.
+- **FR-CAT-2** **Rules engine:** a rule has ordered conditions on fields (description / counterparty name / counterparty IBAN / amount / account) with operators (contains, equals, regex, >, <, >=, <=, between) and an action (assign category). Rules have priority; first match wins unless "continue" is set.
 - **FR-CAT-3** Rules run automatically on import and can be re-run on demand across existing transactions. Rules **never override a manually-set category**.
 - **FR-CAT-4** "Always categorise this merchant as X" is a one-click shortcut that creates a rule from the selected transaction's counterparty.
 - **FR-CAT-5** Uncategorised transactions are surfaced prominently so the user can clear the backlog.

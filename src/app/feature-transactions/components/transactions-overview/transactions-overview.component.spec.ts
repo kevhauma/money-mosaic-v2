@@ -438,6 +438,7 @@ describe('TransactionsOverviewComponent', () => {
       });
       expect(draft?.id).toBeUndefined();
       expect(draft?.name).toContain('Rule from filter');
+      expect(component.ruleFormExcludedNote()).toContain('Text (counterparty name)');
     });
 
     it('sets an excluded-axis note when the date/category filter axes are active alongside a convertible one', async () => {
@@ -465,6 +466,8 @@ describe('TransactionsOverviewComponent', () => {
       component.openRuleFromFilter();
 
       expect(component.ruleFormExcludedNote()).toBeNull();
+      // Text alone ORs description and counterparty name (TICKET-TXN-13).
+      expect(component.ruleFormDraft()?.conditionMatch).toBe('any');
     });
 
     it('saveRuleFromFilter persists the rule through RulesStore (same path as createRuleFromCounterparty)', async () => {

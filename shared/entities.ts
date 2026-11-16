@@ -109,7 +109,7 @@ export type Category = {
 
 export type RuleCondition = {
   field: 'description' | 'counterpartyName' | 'counterpartyIban' | 'amount' | 'accountId';
-  operator: 'contains' | 'equals' | 'regex' | '>' | '<' | 'between';
+  operator: 'contains' | 'equals' | 'regex' | '>' | '<' | '>=' | '<=' | 'between';
   value: string | number | [number, number];
 };
 

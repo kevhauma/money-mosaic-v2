@@ -4,7 +4,7 @@ export const OPERATORS_BY_FIELD: Record<RuleCondition['field'], RuleCondition['o
   description: ['contains', 'equals', 'regex'],
   counterpartyName: ['contains', 'equals', 'regex'],
   counterpartyIban: ['contains', 'equals', 'regex'],
-  amount: ['equals', '>', '<', 'between'],
+  amount: ['equals', '>', '<', '>=', '<=', 'between'],
   accountId: ['equals'],
 };
 
@@ -66,6 +66,10 @@ const evaluateCondition = (
       return Number(actual) > Number(condition.value);
     case '<':
       return Number(actual) < Number(condition.value);
+    case '>=':
+      return Number(actual) >= Number(condition.value);
+    case '<=':
+      return Number(actual) <= Number(condition.value);
     case 'between': {
       const [min, max] = condition.value as [number, number];
       return Number(actual) >= min && Number(actual) <= max;

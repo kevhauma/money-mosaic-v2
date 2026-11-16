@@ -137,17 +137,37 @@ function toSignedAmountBounds(
   return [negated(amountMax), negated(amountMin)];
 }
 
+/** A directed magnitude bound — the only kind `toSignedAmountBounds` turns into a condition. */
+const hasConvertibleAmountBound = (filters: TransactionFilters): boolean =>
+  filters.amountDirection !== 'all' && (filters.amountMin !== '' || filters.amountMax !== '');
+
+/**
+ * Text is the only axis that becomes a condition (TICKET-TXN-13). The filter searches description
+ * *and* counterparty name; a rule can only OR them with `conditionMatch: 'any'`, which would also OR
+ * any account/amount condition — rules have no groups — so the counterparty-name half is added only here.
+ */
+const isTextOnlyRule = (filters: TransactionFilters): boolean =>
+  filters.text !== '' && !filters.accountId && !hasConvertibleAmountBound(filters);
+
+/** The `conditionMatch` the draft from `filtersToRuleConditions` needs (TICKET-TXN-13). */
+export const filtersToRuleConditionMatch = (filters: TransactionFilters): 'all' | 'any' =>
+  isTextOnlyRule(filters) ? 'any' : 'all';
+
 /**
  * Converts the current filter set into a starting `RuleCondition[]` for "make rule from filter"
  * (TICKET-CAT-07) — only `text`, `accountId`, and the amount bounds have a matching
  * `RuleCondition.field`; `dateFrom`/`dateTo`/`categoryId` have no equivalent and are simply
- * omitted (see `excludedFilterAxisLabels` for surfacing that omission to the user).
+ * omitted (see `excludedFilterAxisLabels` for surfacing that omission to the user). Pair it with
+ * `filtersToRuleConditionMatch`. Amount bounds are inclusive, like the filter's (TICKET-TXN-13).
  */
 export function filtersToRuleConditions(filters: TransactionFilters): RuleCondition[] {
   const conditions: RuleCondition[] = [];
 
   if (filters.text) {
     conditions.push({ field: 'description', operator: 'contains', value: filters.text });
+    if (isTextOnlyRule(filters)) {
+      conditions.push({ field: 'counterpartyName', operator: 'contains', value: filters.text });
+    }
   }
 
   if (filters.accountId) {
@@ -160,9 +180,9 @@ export function filtersToRuleConditions(filters: TransactionFilters): RuleCondit
   if (low !== null && high !== null) {
     conditions.push({ field: 'amount', operator: 'between', value: [low, high] });
   } else if (low !== null) {
-    conditions.push({ field: 'amount', operator: '>', value: low });
+    conditions.push({ field: 'amount', operator: '>=', value: low });
   } else if (high !== null) {
-    conditions.push({ field: 'amount', operator: '<', value: high });
+    conditions.push({ field: 'amount', operator: '<=', value: high });
   }
 
   return conditions;
@@ -182,6 +202,7 @@ const hasDateRange = (filters: TransactionFilters): boolean =>
 /** Human-readable labels for the active filter axes `filtersToRuleConditions` can't convert (TICKET-CAT-07). */
 export function excludedFilterAxisLabels(filters: TransactionFilters): string[] {
   const labels: string[] = [];
+  if (filters.text && !isTextOnlyRule(filters)) labels.push('Text (counterparty name)');
   if (hasDateRange(filters)) labels.push('Date range');
   if (filters.categoryId) labels.push('Category');
   if (hasUnconvertibleAmountBound(filters)) labels.push('Amount');

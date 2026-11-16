@@ -56,7 +56,7 @@ The list is in recommended build order: restore and import paths that lose or re
 
 ## UI correctness
 
-- [ ] [TICKET-TXN-13](../../transactions/tickets/TICKET-TXN-13-rule-from-filter-matches-filter.md) — "Make rule from filter" matches what the filter shows (CR6-9) — independent
+- [x] [TICKET-TXN-13](../../transactions/tickets/TICKET-TXN-13-rule-from-filter-matches-filter.md) — "Make rule from filter" matches what the filter shows (CR6-9) — independent
 - [ ] [TICKET-TXN-14](../../transactions/tickets/TICKET-TXN-14-selection-pruned-on-filter-and-delete.md) — Bulk actions never hit rows hidden by filters or already deleted (CR6-11) — independent
 - [ ] [TICKET-TXN-15](../../transactions/tickets/TICKET-TXN-15-archived-category-on-rows.md) — Rows keep showing their archived category (CR6-22) — independent
 - [ ] [TICKET-IMP-25](../../import/tickets/TICKET-IMP-25-batch-mode-parse-error.md) — Batch import shows a later file's parse error (CR6-21, part) — after IMP-20

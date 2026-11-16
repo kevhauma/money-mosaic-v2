@@ -113,6 +113,14 @@ describe('conditionMatches: numeric operators', () => {
     expect(conditionMatches(txn, { field: 'amount', operator: 'equals', value: -42.5 })).toBe(true);
   });
 
+  it('supports inclusive >= and <= on amount (TICKET-TXN-13)', () => {
+    const txn = transaction({ amount: -100 });
+    expect(conditionMatches(txn, { field: 'amount', operator: '<=', value: -100 })).toBe(true);
+    expect(conditionMatches(txn, { field: 'amount', operator: '>=', value: -100 })).toBe(true);
+    expect(conditionMatches(txn, { field: 'amount', operator: '>=', value: -99.99 })).toBe(false);
+    expect(conditionMatches(txn, { field: 'amount', operator: '<=', value: -100.01 })).toBe(false);
+  });
+
   it('supports between (inclusive) on amount', () => {
     const txn = transaction({ amount: -42.5 });
     expect(conditionMatches(txn, { field: 'amount', operator: 'between', value: [-50, -40] })).toBe(

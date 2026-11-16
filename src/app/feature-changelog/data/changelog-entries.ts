@@ -1596,4 +1596,12 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
     title: 'An amount that adds up to zero shows as €0,00, never a red "-€0,00"',
     area: 'Interface',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-TXN-13'],
+    title:
+      'A rule made from a filter now matches the rows the filter shows, including counterparty names and amounts exactly on the limit',
+    area: 'Transactions',
+  },
 ];

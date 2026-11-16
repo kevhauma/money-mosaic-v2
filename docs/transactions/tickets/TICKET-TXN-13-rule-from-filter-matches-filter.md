@@ -28,13 +28,15 @@ The text filter searches the description and the counterparty name. The rule bui
 
 ## Acceptance criteria
 
-- [ ] Filter text "albert", no other axis, where "albert" appears only in `counterpartyName`: the rule draft matches every row the filter shows.
-- [ ] Filter text plus an account: the draft has `description contains` + `accountId equals` under `all`, and the rule-form note names the counterparty-name part as not included.
-- [ ] "Min 100" on expenses matches an amount of −100.00. "Max 50" on income matches 50.00. `between` stays inclusive.
-- [ ] The rule is saved through `RulesStore.createRuleFromConditions`, unchanged. No component calls the API.
-- [ ] Unit tests in `transaction-filters.spec.ts` cover: text-only → two conditions + `any`; text + account → description only + note label; inclusive lone min/max for expense and income; the existing "'all' direction drops the amount axis" case still holds.
-- [ ] Live browser check: filter by a counterparty name, make a rule, and confirm the rule form's preview (or a Run rules pass) hits the filtered rows.
-- [ ] Verified via the fallow skill and coding-conventions skill.
+_Implementation note (2026-11-16): inclusive bounds took option (a) from the Notes — `>=` / `<=` were added to `RuleCondition['operator']` (`shared/entities.ts`), evaluated in `shared/rule-matching.ts` and allowed on `amount` in `OPERATORS_BY_FIELD`, labelled "is at least" / "is at most" (`rule-labels.ts`), accepted by shared-rule import (`rule-share.ts`) and by the MCP rule tools (`server/src/mcp/rule-tools.ts`). Conditions are stored as JSON, so no migration. The draft's `conditionMatch` comes from a sibling `filtersToRuleConditionMatch`, which is `'any'` only when text is the sole axis that becomes a condition (a date/category axis, or an `'all'`-direction amount bound, is dropped anyway, so it doesn't stop the OR)._
+
+- [x] Filter text "albert", no other axis, where "albert" appears only in `counterpartyName`: the rule draft matches every row the filter shows. (`transaction-filters.spec.ts` › "the rule draft matches what the filter shows" › text found only in the counterparty name — runs the draft through `matchesRule` against each row and compares with `matchesTransactionFilters`; draft = `description contains` + `counterpartyName contains` under `any`)
+- [x] Filter text plus an account: the draft has `description contains` + `accountId equals` under `all`, and the rule-form note names the counterparty-name part as not included. (`transaction-filters.spec.ts` › "text plus an account keeps description only" and "names the counterparty-name part…"; `transactions-overview.component.spec.ts` › "opens the rule-form modal pre-filled…" asserts `conditionMatch: 'all'` and a `ruleFormExcludedNote` containing "Text (counterparty name)")
+- [x] "Min 100" on expenses matches an amount of −100.00. "Max 50" on income matches 50.00. `between` stays inclusive. (`transaction-filters.spec.ts` › "'min 100' on expenses matches -100.00…" — draft via `matchesRule`, including the just-outside values; lone bounds now emit `<=` / `>=`; `rule-matching.spec.ts` › "supports inclusive >= and <= on amount")
+- [x] The rule is saved through `RulesStore.createRuleFromConditions`, unchanged. No component calls the API. (`saveRuleFromFilter` in `transactions-overview.component.ts` untouched; only the draft's `conditionMatch` line changed; existing spec "saveRuleFromFilter persists the rule through RulesStore" passes)
+- [x] Unit tests in `transaction-filters.spec.ts` cover: text-only → two conditions + `any`; text + account → description only + note label; inclusive lone min/max for expense and income; the existing "'all' direction drops the amount axis" case still holds. (all four present; "drops the amount condition rather than guessing a sign" unchanged and green)
+- [ ] Live browser check: filter by a counterparty name, make a rule, and confirm the rule form's preview (or a Run rules pass) hits the filtered rows. — not ticked: browser check waived by the user for the v3_code_review_2 batch; ran headless in ticket-worker
+- [x] Verified via the fallow skill and coding-conventions skill. (2026-11-16: `fallow dead-code --baseline` and `fallow health --complexity` both exit 0; pure logic stays in the plain `transaction-filters.ts` module, tested without TestBed; `ng lint`/`ng test`/`ng build` plus server lint/typecheck/test all green)
 
 ## Notes
 

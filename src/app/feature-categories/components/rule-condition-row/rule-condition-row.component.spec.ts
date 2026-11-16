@@ -124,6 +124,8 @@ describe('RuleConditionRowComponent', () => {
       'equals',
       '>',
       '<',
+      '>=',
+      '<=',
       'between',
     ]);
   });

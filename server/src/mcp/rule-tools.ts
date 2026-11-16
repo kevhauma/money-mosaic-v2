@@ -25,7 +25,7 @@ const FIELDS = [
   'amount',
   'accountId',
 ] as const;
-const OPERATORS = ['contains', 'equals', 'regex', '>', '<', 'between'] as const;
+const OPERATORS = ['contains', 'equals', 'regex', '>', '<', '>=', '<=', 'between'] as const;
 
 const conditionSchema = z.object({
   field: z.enum(FIELDS),
