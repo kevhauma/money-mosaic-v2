@@ -200,8 +200,10 @@ export const shiftRangeByCalendarUnit = (
       return { from: formatIsoDate(shiftedStart), to: formatIsoDate(shiftedEnd) };
     }
     case 'year': {
-      const shiftedStart = new Date(Date.UTC(year - count, 0, 1));
-      const shiftedEnd = new Date(Date.UTC(year - count, 11, 31));
+      // From the range's own start month, so a fiscal year (April–March) stays one (TICKET-STAT-49).
+      const yearStartMonth = start.getUTCMonth();
+      const shiftedStart = new Date(Date.UTC(year - count, yearStartMonth, 1));
+      const shiftedEnd = new Date(Date.UTC(year - count, yearStartMonth + 12, 0));
       return { from: formatIsoDate(shiftedStart), to: formatIsoDate(shiftedEnd) };
     }
   }
@@ -245,6 +247,13 @@ const isFullCalendarYear = (from: string, to: string): boolean => {
     end.getUTCDate() === 31 &&
     start.getUTCFullYear() === end.getUTCFullYear()
   );
+};
+
+/** 12 whole months from the 1st — a fiscal year (TICKET-STAT-49); steps as a `year`, but keeps no "2026"-style label. */
+const isTwelveWholeMonths = (from: string, to: string): boolean => {
+  const start = parseIsoDate(from);
+  const end = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 12, 0));
+  return start.getUTCDate() === 1 && formatIsoDate(end) === to;
 };
 
 type CalendarAlignment = { unit: CalendarUnit; label: string };
@@ -301,4 +310,4 @@ export const formatAlignedRangeLabel = (from: string, to: string): string | null
  * leap years.
  */
 export const alignedCalendarUnit = (from: string, to: string): CalendarUnit | null =>
-  detectCalendarAlignment(from, to)?.unit ?? null;
+  detectCalendarAlignment(from, to)?.unit ?? (isTwelveWholeMonths(from, to) ? 'year' : null);

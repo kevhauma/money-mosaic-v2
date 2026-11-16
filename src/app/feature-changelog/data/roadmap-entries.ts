@@ -164,11 +164,6 @@ export const ROADMAP_ENTRIES: readonly RoadmapEntry[] = [
     area: 'Explore',
   },
   {
-    ticketId: 'TICKET-STAT-49',
-    title: 'Stepping back and forth through fiscal years keeps your fiscal start month',
-    area: 'Date ranges',
-  },
-  {
     ticketId: 'TICKET-STAT-52',
     title: "Screen readers read the trend chart's date range correctly",
     area: 'Accessibility',

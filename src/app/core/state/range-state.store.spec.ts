@@ -3,6 +3,7 @@ import { vi } from 'vitest';
 import type { Account, Transaction } from '@/core/data-access';
 import { StoreResetService } from '@/core/store-reset';
 import { AccountsStore } from './accounts.store';
+import { AppSettingsStore } from './app-settings.store';
 import { RangeStore } from './range-state.store';
 import { TransactionsStore } from './transactions.store';
 import { provideFakeApi, seedApi } from '@/core/data-access/fake-api.testing';
@@ -430,6 +431,26 @@ describe('RangeStore: expression-backed state (TICKET-STAT-36)', () => {
 
     expect(rangeStore.from('dashboard')).toBe('2026-01-01');
     expect(rangeStore.to('dashboard')).toBe('2026-01-15');
+  });
+
+  it('three "previous" clicks from previous-fiscal-year (April start) keep whole April–March years across 29 Feb 2024 (TICKET-STAT-49)', async () => {
+    const rangeStore = TestBed.inject(RangeStore);
+    vi.setSystemTime(new Date('2026-11-15T12:00:00Z'));
+    await TestBed.inject(AppSettingsStore).setFiscalYearStartMonth(4);
+    rangeStore.setPreset('dashboard', 'previous-fiscal-year');
+    expect(rangeStore.from('dashboard')).toBe('2025-04-01');
+    expect(rangeStore.to('dashboard')).toBe('2026-03-31');
+
+    const landed = [1, 2, 3].map(() => {
+      rangeStore.shiftRange('dashboard', -1);
+      return [rangeStore.from('dashboard'), rangeStore.to('dashboard')];
+    });
+
+    expect(landed).toEqual([
+      ['2024-04-01', '2025-03-31'],
+      ['2023-04-01', '2024-03-31'],
+      ['2022-04-01', '2023-03-31'],
+    ]);
   });
 
   it('shiftRange on a relative custom range resolves it to absolute before shifting', () => {

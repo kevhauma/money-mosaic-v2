@@ -7,6 +7,7 @@ import {
   daysBetween,
   formatAlignedRangeLabel,
   monthEndAfter,
+  shiftRangeByCalendarUnit,
   shiftRangeByDayCount,
   todayIso,
 } from './date-buckets';
@@ -173,6 +174,26 @@ describe('bucketKeysInRange', () => {
   });
 });
 
+describe('shiftRangeByCalendarUnit: year (TICKET-STAT-49)', () => {
+  it('steps a fiscal year (April start) back and forward by whole April–March years', () => {
+    expect(shiftRangeByCalendarUnit('2025-04-01', '2026-03-31', 'year', 1)).toEqual({
+      from: '2024-04-01',
+      to: '2025-03-31',
+    });
+    expect(shiftRangeByCalendarUnit('2025-04-01', '2026-03-31', 'year', -1)).toEqual({
+      from: '2026-04-01',
+      to: '2027-03-31',
+    });
+  });
+
+  it('still steps a January-start year to 1 Jan–31 Dec', () => {
+    expect(shiftRangeByCalendarUnit('2026-01-01', '2026-12-31', 'year', 1)).toEqual({
+      from: '2025-01-01',
+      to: '2025-12-31',
+    });
+  });
+});
+
 describe('shiftRangeByDayCount', () => {
   it('shifts a range backward by its own span length (positive count)', () => {
     expect(shiftRangeByDayCount('2026-06-15', '2026-07-15', 1)).toEqual({
@@ -252,5 +273,14 @@ describe('alignedCalendarUnit', () => {
 
   it('returns null for an arbitrary range matching no calendar boundary', () => {
     expect(alignedCalendarUnit('2026-07-05', '2026-07-20')).toBeNull();
+  });
+
+  it('treats 12 whole months from the 1st (a fiscal year) as a year, without a year label (TICKET-STAT-49)', () => {
+    expect(alignedCalendarUnit('2024-04-01', '2025-03-31')).toBe('year');
+    expect(formatAlignedRangeLabel('2024-04-01', '2025-03-31')).toBeNull();
+  });
+
+  it('does not treat a 12-month span off the 1st as a year', () => {
+    expect(alignedCalendarUnit('2024-04-02', '2025-04-01')).toBeNull();
   });
 });

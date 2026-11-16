@@ -1504,4 +1504,12 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
       'A monthly, quarterly or yearly payment is now expected on its usual day of the month, so the Next date and the bills calendar no longer drift',
     area: 'Recurring',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-STAT-49'],
+    title:
+      'Stepping back and forth through fiscal years keeps your fiscal start month, and the category comparison marks the right year',
+    area: 'Date ranges',
+  },
 ];

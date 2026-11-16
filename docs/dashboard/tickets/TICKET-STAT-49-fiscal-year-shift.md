@@ -29,14 +29,14 @@ Shifting a range by a calendar `year` always rebuilds 1 Jan–31 Dec and ignores
 
 ## Acceptance criteria
 
-- [ ] Fiscal start April: shifting 2025-04-01..2026-03-31 by `year`, count 1, gives 2024-04-01..2025-03-31; count −1 gives 2026-04-01..2027-03-31.
-- [ ] Fiscal start January: the `year` case still returns 2025-01-01..2025-12-31 from 2026-01-01..2026-12-31.
-- [ ] Three "previous" clicks from "Previous fiscal year" (fiscal start April, today 2026-11-15) land on 2024-04-01..2025-03-31, 2023-04-01..2024-03-31, 2022-04-01..2023-03-31 — no day-count drift across 29 Feb 2024.
-- [ ] `computeComparisonWindow` for preset `previous-fiscal-year` (fiscal start April) returns periods that each run April–March, with exactly one `isSelected` period equal to the selection.
-- [ ] Specs added to `date-buckets.spec.ts`, `range-state.store.spec.ts` and `period-window.spec.ts` for the cases above.
-- [ ] `ng lint`, `ng test`, `ng build --configuration development` pass.
-- [ ] Live browser check: set fiscal start to April, pick "Previous fiscal year", press previous twice; the category comparison bars show April–March periods with the right one marked selected.
-- [ ] Verified via the fallow skill and coding-conventions skill.
+- [x] Fiscal start April: shifting 2025-04-01..2026-03-31 by `year`, count 1, gives 2024-04-01..2025-03-31; count −1 gives 2026-04-01..2027-03-31. (`date-buckets.ts` `year` case now steps from `start.getUTCMonth()`; `date-buckets.spec.ts` › "shiftRangeByCalendarUnit: year (TICKET-STAT-49)" › "steps a fiscal year (April start)…" — failed on the old code, passes now)
+- [x] Fiscal start January: the `year` case still returns 2025-01-01..2025-12-31 from 2026-01-01..2026-12-31. (`date-buckets.spec.ts` › "still steps a January-start year to 1 Jan–31 Dec"; the existing "this-year" case in `period-window.spec.ts` and the calendar-year leap regression in `range-state.store.spec.ts` still pass)
+- [x] Three "previous" clicks from "Previous fiscal year" (fiscal start April, today 2026-11-15) land on 2024-04-01..2025-03-31, 2023-04-01..2024-03-31, 2022-04-01..2023-03-31 — no day-count drift across 29 Feb 2024. (`alignedCalendarUnit` now returns `'year'` for 12 whole months from the 1st via `isTwelveWholeMonths`, label unchanged; `range-state.store.spec.ts` › "three previous clicks from previous-fiscal-year (April start)…", plus `date-buckets.spec.ts` › alignedCalendarUnit › "treats 12 whole months from the 1st…" asserting `formatAlignedRangeLabel` stays `null`)
+- [x] `computeComparisonWindow` for preset `previous-fiscal-year` (fiscal start April) returns periods that each run April–March, with exactly one `isSelected` period equal to the selection. (`period-window.spec.ts` › "shifts previous-fiscal-year (April start)…": 2022-04..2027-03 window, only 2025-04-01..2026-03-31 selected; no change to `period-window.ts` needed)
+- [x] Specs added to `date-buckets.spec.ts`, `range-state.store.spec.ts` and `period-window.spec.ts` for the cases above. (4 new failing-then-passing cases, confirmed red against the HEAD `date-buckets.ts`)
+- [x] `ng lint`, `ng test`, `ng build --configuration development` pass. (2026-11-16: lint clean; 353 files / 4101 tests passed; development build succeeded)
+- [ ] Live browser check: set fiscal start to April, pick "Previous fiscal year", press previous twice; the category comparison bars show April–March periods with the right one marked selected. — not ticked: browser check waived by the user for the v3_code_review_2 batch, ran headless in ticket-worker
+- [x] Verified via the fallow skill and coding-conventions skill. (`fallow dead-code --baseline` and `fallow health --complexity` both exit 0; change follows the existing `shared/utils` pattern — no new export, helper private to `date-buckets.ts`)
 
 ## Notes
 

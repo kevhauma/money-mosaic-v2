@@ -115,6 +115,21 @@ describe('computeComparisonWindow', () => {
     expect(window[3]).toEqual({ from: '2025-01-01', to: '2025-12-31', isSelected: false });
   });
 
+  it('shifts previous-fiscal-year (April start) by whole April–March years, selection flagged once (TICKET-STAT-49)', () => {
+    const window = computeComparisonWindow(
+      { preset: 'previous-fiscal-year', from: '2025-04-01', to: '2026-03-31' },
+      '2026-11-15',
+    )!;
+
+    expect(window).toEqual([
+      { from: '2022-04-01', to: '2023-03-31', isSelected: false },
+      { from: '2023-04-01', to: '2024-03-31', isSelected: false },
+      { from: '2024-04-01', to: '2025-03-31', isSelected: false },
+      { from: '2025-04-01', to: '2026-03-31', isSelected: true },
+      { from: '2026-04-01', to: '2027-03-31', isSelected: false },
+    ]);
+  });
+
   it('shifts a week-granularity preset by whole 7-day weeks (this-week)', () => {
     const todayIso = '2026-07-08';
     const selected = resolveQuickRange(
