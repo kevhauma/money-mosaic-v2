@@ -27,15 +27,15 @@ As a user whose balance nets to exactly zero, I want to see "€0,00" in the nor
 
 ## Acceptance criteria
 
-- [ ] `formatCurrency(10.1 + 20.2 - 30.3)` is "€0,00" with the symbol before and "0,00€" with it after — no minus.
-- [ ] `formatCurrency(10.1 + 20.2 - 30.3, { signed: true })` has no sign; `formatCurrency(-5, { signed: true })` is "-€5,00" and `formatCurrency(5, { signed: true })` is "+€5,00".
-- [ ] `formatCurrency(-0.4, { whole: true })` is "€0"; `formatCurrency(-0.6, { whole: true })` is "-€1".
-- [ ] `formatPercent(-0.0001)` is "0%"; `formatPercent(-0.25)` is "-25%".
-- [ ] `moneyColor(-3.55e-15)` and `moneyColor(-0.004)` are `'money-positive'`; `moneyColor(-0.005)` is `'money-negative'`; `negativeMoneyColor(-3.55e-15)` is `undefined`.
-- [ ] Specs added to `currency-format.spec.ts`, `number-format.spec.ts` and `money-color.spec.ts`; formatter memoisation specs still pass.
-- [ ] `ng lint`, `ng test`, `ng build --configuration development` pass.
-- [ ] Live browser check: an account whose transactions net to zero (e.g. +10.10, +20.20, −30.30 on a zero opening balance) shows "€0,00" in the positive colour on the accounts page.
-- [ ] Verified via the fallow skill and coding-conventions skill.
+- [x] `formatCurrency(10.1 + 20.2 - 30.3)` is "€0,00" with the symbol before and "0,00€" with it after — no minus. (`DECIMAL_FORMATTER` now `signDisplay: 'negative'` in `currency-format.ts`; spec "the default variant drops the minus, with the symbol before or after" in `currency-format.spec.ts`)
+- [x] `formatCurrency(10.1 + 20.2 - 30.3, { signed: true })` has no sign; `formatCurrency(-5, { signed: true })` is "-€5,00" and `formatCurrency(5, { signed: true })` is "+€5,00". (`SIGNED_DECIMAL_FORMATTER` now `'exceptZero'`; spec "the signed variant shows no sign on it, but keeps one on a real amount" — and the existing signed spec now expects `formatCurrency(0, { signed: true })` to be "€0,00", not "+€0,00", per the to-be)
+- [x] `formatCurrency(-0.4, { whole: true })` is "€0"; `formatCurrency(-0.6, { whole: true })` is "-€1". (`WHOLE_FORMATTER` now `'negative'`; spec "the whole variant drops the minus only when the figure rounds to zero")
+- [x] `formatPercent(-0.0001)` is "0%"; `formatPercent(-0.25)` is "-25%". (`PERCENT_FORMATTER` now `'negative'` in `number-format.ts`; spec "never prints "-0%" for a negative value that rounds to zero" in `number-format.spec.ts`)
+- [x] `moneyColor(-3.55e-15)` and `moneyColor(-0.004)` are `'money-positive'`; `moneyColor(-0.005)` is `'money-negative'`; `negativeMoneyColor(-3.55e-15)` is `undefined`. (both share `isLoss = amount <= -0.005` in `money-color.ts`; specs "treats an amount that rounds to zero cents as positive" and "leaves a float leftover that rounds to zero unmarked" in `money-color.spec.ts`)
+- [x] Specs added to `currency-format.spec.ts`, `number-format.spec.ts` and `money-color.spec.ts`; formatter memoisation specs still pass. (`ng test --include src/app/shared/utils`: 25 files / 313 tests green, incl. "reuses the same Intl.NumberFormat instance until the locale changes")
+- [x] `ng lint`, `ng test`, `ng build --configuration development` pass. (2026-11-16: lint clean; 354 files / 4162 tests green; dev build complete. `target: ES2022` has no `'negative'` in its `Intl` types, so both formatter files carry `/// <reference lib="es2023.intl" />` rather than widening `tsconfig.json`'s lib)
+- [ ] Live browser check: an account whose transactions net to zero (e.g. +10.10, +20.20, −30.30 on a zero opening balance) shows "€0,00" in the positive colour on the accounts page. — not ticked: browser check waived by the user for the whole v3_code_review_2 batch; ran headless in ticket-worker
+- [x] Verified via the fallow skill and coding-conventions skill. (`fallow dead-code --baseline` and `fallow health --complexity` both exit 0; diff stays inside `shared/utils`, no new exports, the one-line why-comments follow the conventions skill)
 
 ## Notes
 

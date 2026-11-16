@@ -1,3 +1,5 @@
+// `target: ES2022` predates `signDisplay: 'negative'` (ES2023 Intl.NumberFormat v3, in every browser the app targets).
+/// <reference lib="es2023.intl" />
 import { computed } from '@angular/core';
 import { locale } from './format-settings';
 
@@ -6,8 +8,14 @@ import { locale } from './format-settings';
 // path). Exported (rather than kept module-private like currency-format.ts's formatters) purely
 // so a spec can assert on instance identity to prove the memoization — `Intl.NumberFormat` can't
 // be reliably `vi.spyOn`-ed as a constructor, so reference equality is the testable seam.
+// `'negative'`, not the default `'auto'`, so −0.0001 prints "0%" rather than "-0%" (TICKET-NG-16).
 export const PERCENT_FORMATTER = computed(
-  () => new Intl.NumberFormat(locale(), { style: 'percent', maximumFractionDigits: 1 }),
+  () =>
+    new Intl.NumberFormat(locale(), {
+      style: 'percent',
+      maximumFractionDigits: 1,
+      signDisplay: 'negative',
+    }),
 );
 
 /** Sign conveyed by an icon (e.g. an up/down triangle) beside the number, not the number itself —
@@ -24,7 +32,7 @@ export const SIGN_BY_ICON_PERCENT_FORMATTER = computed(
 
 /** Direction carried by the number itself, with an explicit `+` on a rise — for a standalone
  * change figure with no icon or neighbouring value to read the sign from (the yearly income
- * chart's per-bar %-change label, TICKET-INC-06). `'default'`'s `signDisplay: 'auto'` leaves a
+ * chart's per-bar %-change label, TICKET-INC-06). `'default'`'s `signDisplay: 'negative'` leaves a
  * rise bare, which reads as an absolute amount rather than a delta when the label stands alone. */
 export const SIGNED_PERCENT_FORMATTER = computed(
   () =>

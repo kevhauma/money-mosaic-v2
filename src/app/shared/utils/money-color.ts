@@ -14,15 +14,19 @@
  */
 export type MoneyTextColor = 'money-positive' | 'money-negative';
 
+/** Below this an amount shows at least "-0,01"; above it, it rounds to zero cents — a float leftover
+ * like 10.1 + 20.2 - 30.3 must not colour a "€0,00" figure as a loss (TICKET-NG-16). */
+const isLoss = (amount: number): boolean => amount <= -0.005;
+
 /**
  * The one place a money figure's sign becomes a colour. Every sign-coloured amount calls this rather
  * than writing `amount < 0 ? 'error' : …` at the binding.
  *
- * Zero counts as positive: a EUR 0.00 balance is not a loss, and a third neutral state would make
+ * Zero (anything that rounds to zero cents) counts as positive: a EUR 0.00 balance is not a loss, and a third neutral state would make
  * every caller branch three ways to say the same thing.
  */
 export const moneyColor = (amount: number): MoneyTextColor =>
-  amount < 0 ? 'money-negative' : 'money-positive';
+  isLoss(amount) ? 'money-negative' : 'money-positive';
 
 /**
  * For the surfaces that mark **only** losses and leave a positive amount in the body ink — the
@@ -30,4 +34,4 @@ export const moneyColor = (amount: number): MoneyTextColor =>
  * there would tint most of a long table, which is why those places never did.
  */
 export const negativeMoneyColor = (amount: number): MoneyTextColor | undefined =>
-  amount < 0 ? 'money-negative' : undefined;
+  isLoss(amount) ? 'money-negative' : undefined;

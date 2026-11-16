@@ -1589,4 +1589,11 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
     title: 'Banks that write "0,00" in the unused debit or credit column import correctly',
     area: 'Import',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-NG-16'],
+    title: 'An amount that adds up to zero shows as €0,00, never a red "-€0,00"',
+    area: 'Interface',
+  },
 ];

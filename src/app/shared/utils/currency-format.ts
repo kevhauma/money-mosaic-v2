@@ -1,15 +1,20 @@
+// `target: ES2022` predates `signDisplay: 'negative'` (ES2023 Intl.NumberFormat v3, in every browser the app targets).
+/// <reference lib="es2023.intl" />
 import { computed } from '@angular/core';
 import { currencySymbol, currencySymbolPosition, locale } from './format-settings';
 
 // `computed`, not a module-level constant — TICKET-SET-04 makes the grouping/decimal-separator
 // locale settings-driven, so the formatter must be rebuilt (memoized here) whenever `locale`
 // changes, rather than being fixed at module load.
+// `signDisplay` is never `'auto'`/`'always'`: both keep the minus on a float leftover that rounds to
+// zero (10.1 + 20.2 - 30.3 → "-0,00"), so a zero balance would read as a loss (TICKET-NG-16).
 const DECIMAL_FORMATTER = computed(
   () =>
     new Intl.NumberFormat(locale(), {
       style: 'decimal',
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
+      signDisplay: 'negative',
     }),
 );
 const SIGNED_DECIMAL_FORMATTER = computed(
@@ -18,7 +23,7 @@ const SIGNED_DECIMAL_FORMATTER = computed(
       style: 'decimal',
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
-      signDisplay: 'always',
+      signDisplay: 'exceptZero',
     }),
 );
 /** Cents dropped entirely (`{ whole: true }`) — for a figure read at a glance rather than reconciled, e.g. a chart tooltip. */
@@ -28,6 +33,7 @@ const WHOLE_FORMATTER = computed(
       style: 'decimal',
       minimumFractionDigits: 0,
       maximumFractionDigits: 0,
+      signDisplay: 'negative',
     }),
 );
 

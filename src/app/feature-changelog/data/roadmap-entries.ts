@@ -149,11 +149,6 @@ export const ROADMAP_ENTRIES: readonly RoadmapEntry[] = [
     area: 'Interface',
   },
   {
-    ticketId: 'TICKET-NG-16',
-    title: 'An amount that adds up to zero shows as €0,00, never a red "-€0,00"',
-    area: 'Interface',
-  },
-  {
     ticketId: 'TICKET-NG-21',
     title: 'Behind the scenes: "nothing saved yet" answers are recognised reliably',
     area: 'Interface',

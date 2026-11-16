@@ -15,10 +15,32 @@ describe('formatCurrency', () => {
     expect(formatCurrency(-1234.56)).toBe('-€1.234,56');
   });
 
-  it('the signed variant always shows a sign', () => {
+  it('the signed variant shows a sign on every amount except zero', () => {
     expect(formatCurrency(500, { signed: true })).toBe('+€500,00');
     expect(formatCurrency(-500, { signed: true })).toBe('-€500,00');
-    expect(formatCurrency(0, { signed: true })).toBe('+€0,00');
+    expect(formatCurrency(0, { signed: true })).toBe('€0,00');
+  });
+
+  describe('a float leftover that rounds to zero never prints "-0" (TICKET-NG-16)', () => {
+    const floatZero = 10.1 + 20.2 - 30.3; // -3.55e-15
+
+    it('the default variant drops the minus, with the symbol before or after', () => {
+      expect(floatZero).toBeLessThan(0);
+      expect(formatCurrency(floatZero)).toBe('€0,00');
+      syncFormatSettings({ currencySymbolPosition: 'after' });
+      expect(formatCurrency(floatZero)).toBe('0,00€');
+    });
+
+    it('the signed variant shows no sign on it, but keeps one on a real amount', () => {
+      expect(formatCurrency(floatZero, { signed: true })).toBe('€0,00');
+      expect(formatCurrency(-5, { signed: true })).toBe('-€5,00');
+      expect(formatCurrency(5, { signed: true })).toBe('+€5,00');
+    });
+
+    it('the whole variant drops the minus only when the figure rounds to zero', () => {
+      expect(formatCurrency(-0.4, { whole: true })).toBe('€0');
+      expect(formatCurrency(-0.6, { whole: true })).toBe('-€1');
+    });
   });
 
   it('the whole variant drops the cents rather than showing .00', () => {

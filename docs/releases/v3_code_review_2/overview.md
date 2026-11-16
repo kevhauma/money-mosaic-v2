@@ -52,7 +52,7 @@ The list is in recommended build order: restore and import paths that lose or re
 - [x] [TICKET-REC-12](../../recurring/tickets/TICKET-REC-12-two-step-merge-keeps-payments.md) — Merging recurring series in two steps keeps every payment (CR6-12) — independent
 - [x] [TICKET-IMP-22](../../import/tickets/TICKET-IMP-22-multiline-quoted-csv-fields.md) — A line break inside a quoted CSV field imports correctly (CR5-5) — independent
 - [x] [TICKET-IMP-23](../../import/tickets/TICKET-IMP-23-debit-credit-zero-column.md) — "0,00" in the unused debit/credit column is treated as empty (CR5-15) — independent
-- [ ] [TICKET-NG-16](../../engineering/tickets/TICKET-NG-16-no-negative-zero.md) — Formatters never print "-0,00" or "-0%" (CR5-24) — independent
+- [x] [TICKET-NG-16](../../engineering/tickets/TICKET-NG-16-no-negative-zero.md) — Formatters never print "-0,00" or "-0%" (CR5-24) — independent
 
 ## UI correctness
 

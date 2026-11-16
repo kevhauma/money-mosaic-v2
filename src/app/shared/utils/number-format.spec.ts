@@ -11,6 +11,11 @@ describe('formatPercent', () => {
       expect(formatPercent(-0.05)).toBe('-5%');
     });
 
+    it('never prints "-0%" for a negative value that rounds to zero (TICKET-NG-16)', () => {
+      expect(formatPercent(-0.0001)).toBe('0%');
+      expect(formatPercent(-0.25)).toBe('-25%');
+    });
+
     it('reflects a changed locale (en-BE grouping)', () => {
       syncFormatSettings({ locale: 'en-BE' });
       expect(formatPercent(1234.5)).toBe('123.450%');

@@ -11,6 +11,13 @@ describe('moneyColor (TICKET-UI-27)', () => {
     expect(moneyColor(-0)).toBe('money-positive');
   });
 
+  it('treats an amount that rounds to zero cents as positive (TICKET-NG-16)', () => {
+    expect(moneyColor(10.1 + 20.2 - 30.3)).toBe('money-positive');
+    expect(moneyColor(-3.55e-15)).toBe('money-positive');
+    expect(moneyColor(-0.004)).toBe('money-positive');
+    expect(moneyColor(-0.005)).toBe('money-negative');
+  });
+
   it('never returns a daisyUI palette name, which is the whole point', () => {
     // `primary` on the Net worth tile is what painted a positive figure in the loss red; `error` was
     // five hue degrees away from it in both default themes.
@@ -24,5 +31,9 @@ describe('negativeMoneyColor (TICKET-UI-27)', () => {
     expect(negativeMoneyColor(-0.01)).toBe('money-negative');
     expect(negativeMoneyColor(0)).toBeUndefined();
     expect(negativeMoneyColor(1234.5)).toBeUndefined();
+  });
+
+  it('leaves a float leftover that rounds to zero unmarked (TICKET-NG-16)', () => {
+    expect(negativeMoneyColor(-3.55e-15)).toBeUndefined();
   });
 });
