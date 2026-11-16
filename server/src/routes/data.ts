@@ -5,7 +5,7 @@ import { Router } from 'express';
 import type { DbOrTx, DrizzleDb } from '../db.js';
 import { toEntity } from '../http/entity-response.js';
 import { httpError } from '../http/errors.js';
-import { assertReferencesOwned, rowExists } from '../http/ownership.js';
+import { assertReferencesOwned, ownsRow } from '../http/ownership.js';
 import {
   asUploadId,
   discardStagedUpload,
@@ -229,7 +229,8 @@ const parseRow = (
  * The pre-v3 app deleted transactions without always deleting their links, so its backups carry
  * transfers between two rows that no longer exist. Here the legs' cascade would already have removed
  * them, so they are pruned rather than refused — and a surviving leg's stamp goes with them, as it
- * does when an account is deleted.
+ * does when an account is deleted. "Not there" means not the importer's: ids are shared across
+ * accounts, so a long-deleted leg's id is often another user's row by now (TICKET-SRV-15).
  */
 const pruneOrphanTransfer = (
   tx: DbOrTx,
@@ -240,7 +241,7 @@ const pruneOrphanTransfer = (
 ): boolean => {
   if (table !== (transfers as unknown as PerUserTable) || id === undefined) return false;
   const orphan = [values['fromTransactionId'], values['toTransactionId']].some(
-    (leg) => typeof leg === 'number' && !rowExists(tx, transactions, leg),
+    (leg) => typeof leg === 'number' && !ownsRow(tx, transactions, leg, userId),
   );
   if (!orphan) return false;
 

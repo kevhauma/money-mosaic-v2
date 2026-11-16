@@ -1314,4 +1314,12 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
       'Every change Claude makes reports what was there before, so it can be put back',
     ],
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-SRV-15'],
+    title:
+      'Restoring an old backup on a shared server no longer fails over leftover transfer links',
+    area: 'Data management',
+  },
 ];

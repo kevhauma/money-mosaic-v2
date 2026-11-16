@@ -26,11 +26,11 @@ Pre-v3 backups carry transfers whose two transactions were deleted long ago. The
 
 ## Acceptance criteria
 
-- [ ] A backup holding a transfer whose legs are ids of **another user's** transactions restores with 204. The transfer is gone, and the other user's transactions and their `transferId`s are unchanged. (`data.spec.ts` → new case "prunes an orphan transfer whose leg ids another account holds".)
-- [ ] The existing "drops a transfer whose legs are not in the backup" case and the cross-account renumbering cases still pass.
-- [ ] A transfer whose legs are both in the document, including legs renumbered by `planImportIds`, is kept.
-- [ ] `npm run test:server`, `npm --prefix server run lint` and `npm --prefix server run typecheck` pass.
-- [ ] Verified via the fallow skill and coding-conventions skill.
+- [x] A backup holding a transfer whose legs are ids of **another user's** transactions restores with 204. The transfer is gone, and the other user's transactions and their `transferId`s are unchanged. (`data.spec.ts` → new case "prunes an orphan transfer whose leg ids another account holds" — failed with 400 before the fix, passes after; asserts alice has no transfers, bob keeps his transfer and both his transactions keep its `transferId`. Fix: `pruneOrphanTransfer` in `server/src/routes/data.ts` now checks `ownsRow(tx, transactions, leg, userId)`; `rowExists` in `server/src/http/ownership.ts` lost its `export`, its only outside caller gone.)
+- [x] The existing "drops a transfer whose legs are not in the backup" case and the cross-account renumbering cases still pass. (`npm run test:server`: 40 files, 504 tests passed, `data.spec.ts` included.)
+- [x] A transfer whose legs are both in the document, including legs renumbered by `planImportIds`, is kept. (`data.spec.ts` → "renumbers rows whose ids another account holds, and leaves that account's rows alone": bob's backup merged into alice keeps the transfer, with both legs pointing at alice's renumbered copies; still passes.)
+- [x] `npm run test:server`, `npm --prefix server run lint` and `npm --prefix server run typecheck` pass. (504/504 tests; eslint and `tsc --noEmit` clean. `ng lint`, `ng test` (3980/3980) and `ng build --configuration development` also clean.)
+- [x] Verified via the fallow skill and coding-conventions skill. (`fallow dead-code --baseline` and `fallow health --complexity …` both exit 0; server-workspace rules of coding-conventions followed — spec adjacent, one SQLite transaction, no new exports.)
 
 ## Notes
 

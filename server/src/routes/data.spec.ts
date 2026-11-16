@@ -432,6 +432,55 @@ describe('POST /api/data/import', () => {
     ).toHaveLength(2);
   });
 
+  it('prunes an orphan transfer whose leg ids another account holds', async () => {
+    const { app, alice, bob } = await startTwoUserApp();
+    const { transactionIds } = bob.fixtures;
+    const bobTransferId = app.db
+      .insert(transfers)
+      .values({
+        userId: bob.session.id,
+        fromTransactionId: transactionIds[0],
+        toTransactionId: transactionIds[1],
+        method: 'manual',
+        confidence: 'high',
+        linkedAt: '2026-03-02T09:00:00.000Z',
+      })
+      .returning({ id: transfers.id })
+      .get().id;
+    app.db
+      .update(transactions)
+      .set({ transferId: bobTransferId })
+      .where(eq(transactions.userId, bob.session.id))
+      .run();
+    const backup = (await exportAs(app, alice.session)).body;
+    // A pre-v3 transfer between two rows deleted long ago, whose low ids are now bob's.
+    const orphan = {
+      id: 999_999,
+      fromTransactionId: transactionIds[0],
+      toTransactionId: transactionIds[1],
+      method: 'auto-amountdate',
+      confidence: 'medium',
+      linkedAt: '2026-07-05T20:44:18.337Z',
+    };
+
+    const restored = await importAs(app, alice.session, {
+      mode: 'replace',
+      data: { ...backup, tables: { ...backup.tables, transfers: [orphan] } },
+    });
+
+    expect(restored.status).toBe(204);
+    expect((await apiJson<Row[]>(app, '/api/transfers', { as: alice.session })).body).toEqual([]);
+    expect(
+      (await apiJson<Row[]>(app, '/api/transfers', { as: bob.session })).body.map((t) => t.id),
+    ).toEqual([bobTransferId]);
+    expect(
+      (await apiJson<Row[]>(app, '/api/transactions', { as: bob.session })).body.map((t) => [
+        t.id,
+        t['transferId'],
+      ]),
+    ).toEqual(transactionIds.map((id) => [id, bobTransferId]));
+  });
+
   it('writes nothing when a later table fails', async () => {
     const { app, alice } = await startTwoUserApp();
     const backup = (await exportAs(app, alice.session)).body;
