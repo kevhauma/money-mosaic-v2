@@ -177,6 +177,31 @@ describe('LoanDetailComponent (TICKET-LOAN-06)', () => {
     expect(host.textContent).toContain('Linked payments');
   });
 
+  it('hands the chart and the payments list the store’s paymentsById, never filtering itself (TICKET-LOAN-16)', async () => {
+    const row = (id: number, amount: number): Transaction => ({
+      id,
+      accountId: 1,
+      categoryId: 1,
+      bookingDate: '2024-02-01',
+      amount,
+      currency: 'EUR',
+      rawDescription: 'Loan payment',
+      fingerprint: `fp-${id}`,
+      createdAt: '2024-02-01T00:00:00.000Z',
+    });
+    const fixture = await createFixture([loan({ id: 1, categoryId: 1 })], '1', [
+      row(1, -900),
+      row(2, 15000), // a payout in the loan category — not a repayment
+    ]);
+    const storeList = TestBed.inject(LoansStore).paymentsById().get(1);
+    const inputOf = (selector: string): Transaction[] =>
+      fixture.debugElement.query(By.css(selector)).componentInstance.payments();
+
+    expect(storeList?.map((payment) => payment.id)).toEqual([1]);
+    expect(inputOf('app-loan-balance-chart')).toBe(storeList);
+    expect(inputOf('app-loan-payments-list')).toBe(storeList);
+  });
+
   it('opens with the schedule expanded and the linked payments collapsed (loan feedback)', async () => {
     const fixture = await createFixture([loan({ id: 1 })], '1');
     const host = fixture.nativeElement as HTMLElement;

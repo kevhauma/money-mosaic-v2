@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { Loan } from '@/core/data-access';
-import { AppSettingsStore, TransactionsStore } from '@/core/state';
+import type { Loan, Transaction } from '@/core/data-access';
+import { AppSettingsStore } from '@/core/state';
 import { CollapseComponent, PrivacyBlurComponent, TypographyComponent } from '@/shared/ui';
 import { buildTransactionDrilldownParams, formatCurrency } from '@/shared/utils';
 
@@ -19,9 +19,9 @@ type LoanPaymentRowVm = {
  * counted toward this loan's payoff, most recent first, each linking into `/transactions` narrowed
  * to that transaction's own booking date + account + category (`buildTransactionDrilldownParams` —
  * the tightest scope the transactions list's filters offer, there being no per-transaction-id
- * filter, same as `TopTransactionsPanelComponent`). Filters `TransactionsStore.transactions()` by
- * `loan().categoryId` itself, so it stays reactive to newly-categorized transactions with no query
- * of its own to keep in sync, and works identically for any `loanType`.
+ * filter, same as `TopTransactionsPanelComponent`). Renders the `payments` it's handed — the
+ * detail page passes `LoansStore.paymentsById`, the same list the balance and chart are computed
+ * from (TICKET-LOAN-16), so it never filters transactions itself.
  *
  * `<mm-collapse>`-wrapped and **closed by default** (loan feedback, 2026-08-22): it's the audit
  * trail you open when a figure above looks wrong, and on a loan with years of payments it otherwise
@@ -35,10 +35,9 @@ type LoanPaymentRowVm = {
 })
 export class LoanPaymentsListComponent {
   readonly loan = input.required<Loan>();
+  readonly payments = input<Transaction[]>([]);
 
   protected readonly open = signal(false);
-
-  private readonly transactionsStore = inject(TransactionsStore);
 
   /** Blurs each row's amount while privacy mode is on (TICKET-PRIV-01); the date and description stay legible. */
   protected readonly privacyMode = inject(AppSettingsStore).privacyModeEnabled;
@@ -46,9 +45,7 @@ export class LoanPaymentsListComponent {
   protected readonly rows = computed<LoanPaymentRowVm[]>(() => {
     const loan = this.loan();
 
-    return this.transactionsStore
-      .transactions()
-      .filter((transaction) => transaction.categoryId === loan.categoryId)
+    return [...this.payments()]
       .sort((a, b) => b.bookingDate.localeCompare(a.bookingDate))
       .map((transaction) => ({
         id: transaction.id!,

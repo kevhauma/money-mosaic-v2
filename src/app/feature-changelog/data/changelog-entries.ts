@@ -1520,4 +1520,12 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
       'The two Future views now agree on whether a goal is on track: "What do I need to save" counts saving months from next month, the same way as the expected date',
     area: 'Goals & forecast',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-LOAN-16'],
+    title:
+      "Only real repayments count toward a loan's progress: a payout, a nullified row or a payment from before the loan started no longer makes it look paid off",
+    area: 'Loans',
+  },
 ];

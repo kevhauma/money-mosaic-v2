@@ -16,7 +16,7 @@ import {
   updateEntity,
   withEntities,
 } from '@ngrx/signals/entities';
-import { LoansRepository, type Loan } from '@/core/data-access';
+import { LoansRepository, type Loan, type Transaction } from '@/core/data-access';
 import { computeLoanProgress, type LoanProgress } from '@/core/loans';
 import { TransactionsStore } from '@/core/state';
 import { sortedBySortOrder, withArchivable } from '@/shared/utils';
@@ -46,25 +46,47 @@ export const LoansStore = signalStore(
   withComputed((store) => {
     const transactionsStore = inject(TransactionsStore);
 
+    /**
+     * Each loan's real repayments — the one filter every loan view reads (TICKET-LOAN-16): its own
+     * category, outgoing, not nullified, and on or after its start date. A payout or reversal in the
+     * category is incoming, and a pre-start row is the payment of an archived loan that reused the
+     * category (the form only blocks duplicates among active loans) and would accrue negative
+     * interest. Scoping is this store's job; `computeLoanProgress` stays pure (TICKET-LOAN-05).
+     */
+    const paymentsById = computed(() => {
+      const transactions = transactionsStore.transactions();
+      return new Map<number, Transaction[]>(
+        store
+          .loans()
+          .filter((loan) => loan.id != null)
+          .map((loan) => [
+            loan.id!,
+            transactions.filter(
+              (transaction) =>
+                transaction.categoryId === loan.categoryId &&
+                transaction.amount < 0 &&
+                !transaction.nullified &&
+                transaction.bookingDate >= loan.startDate,
+            ),
+          ]),
+      );
+    });
+
     return {
+      paymentsById,
       /**
        * Every loan's real payoff position (TICKET-LOAN-06, FR-LOAN-6) — a plain `computed()`, so it
        * recomputes automatically whenever either `loans()` or `TransactionsStore.transactions()`
-       * changes, with no manual subscription/effect wiring. Filtering transactions down to each
-       * loan's own `categoryId` is this store's job, not `computeLoanProgress`'s (TICKET-LOAN-05's
-       * Notes) — the function itself stays pure over an already-scoped payment list.
+       * changes, with no manual subscription/effect wiring.
        */
       progressById: computed(() => {
-        const transactions = transactionsStore.transactions();
-        const map = new Map<number, LoanProgress>();
-        for (const loan of store.loans()) {
-          if (loan.id == null) continue;
-          const payments = transactions.filter(
-            (transaction) => transaction.categoryId === loan.categoryId,
-          );
-          map.set(loan.id, computeLoanProgress(loan, payments));
-        }
-        return map;
+        const payments = paymentsById();
+        return new Map<number, LoanProgress>(
+          store
+            .loans()
+            .filter((loan) => loan.id != null)
+            .map((loan) => [loan.id!, computeLoanProgress(loan, payments.get(loan.id!) ?? [])]),
+        );
       }),
     };
   }),

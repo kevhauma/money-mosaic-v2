@@ -33,15 +33,15 @@ A loan's payments are every transaction in its category: incoming money, nullifi
 
 ## Acceptance criteria
 
-- [ ] A €20,000 loan starting 2026-01-01 with a +€15,000 row in its category shows 0% paid, and the row isn't in the payments list.
-- [ ] A nullified −€1,200 row in the loan category doesn't count and isn't listed.
-- [ ] A −€500 row dated 2025-12-15, before the 2026-01-01 start, doesn't count. No negative interest appears anywhere.
-- [ ] Monthly −€450 repayments from 2026-02-01 count exactly as today (existing `loan-progress.spec.ts` and `loans.store` specs pass).
-- [ ] A new loan created in an archived loan's category, starting 2026-06-01, shows none of the archived loan's earlier payments.
-- [ ] The card, the detail page's balance chart and what-if, and the payments list all use the store's list (one filter, asserted by a store spec).
-- [ ] Unit tests cover: a positive row, a nullified row, a pre-start row, a normal repayment, and the reused-category case.
-- [ ] `ng lint`, `ng test` and `ng build --configuration development` pass. Verified via the fallow skill and coding-conventions skill.
-- [ ] Browser check: tag a positive transaction with a loan's category. The loan card's percentage and the payments list don't change.
+- [x] A €20,000 loan starting 2026-01-01 with a +€15,000 row in its category shows 0% paid, and the row isn't in the payments list. (`amount < 0` in `LoansStore.paymentsById`; `src/app/feature-loans/loans.store.spec.ts` 'drops a +€15,000 payout…': empty list, `percentPaidOff` 0, balance 20000)
+- [x] A nullified −€1,200 row in the loan category doesn't count and isn't listed. (`!nullified` in `paymentsById`; `src/app/feature-loans/loans.store.spec.ts` 'drops a nullified −€1,200 row')
+- [x] A −€500 row dated 2025-12-15, before the 2026-01-01 start, doesn't count. No negative interest appears anywhere. (`bookingDate >= loan.startDate` in `paymentsById`, so `accrueLoanPayments` never sees negative elapsed days; `src/app/feature-loans/loans.store.spec.ts` 'drops a −€500 row dated before the start…': list is the three in-term rows, interest > 0)
+- [x] Monthly −€450 repayments from 2026-02-01 count exactly as today (existing `loan-progress.spec.ts` and `loans.store` specs pass). (`src/app/feature-loans/loans.store.spec.ts` 'counts monthly −€450 repayments…' equals `computeLoanProgress` over the same rows; all pre-existing `loan-progress.spec.ts`/`loans.store.spec.ts` cases unchanged and green)
+- [x] A new loan created in an archived loan's category, starting 2026-06-01, shows none of the archived loan's earlier payments. (`src/app/feature-loans/loans.store.spec.ts` 'gives a new loan in an archived loan’s category none of…': only the 2026-06-15 row)
+- [x] The card, the detail page's balance chart and what-if, and the payments list all use the store's list (one filter, asserted by a store spec). (`progressById` reads `paymentsById` — `src/app/feature-loans/loans.store.spec.ts` 'is the one list progressById reads'; `LoanDetailComponent.payments` reads `paymentsById` and feeds chart, what-if and the list, which now takes a `payments` input and no longer injects `TransactionsStore` — `src/app/feature-loans/components/loan-detail/loan-detail.component.spec.ts` 'hands the chart and the payments list the store’s paymentsById…' asserts the same array instance)
+- [x] Unit tests cover: a positive row, a nullified row, a pre-start row, a normal repayment, and the reused-category case. (`src/app/feature-loans/loans.store.spec.ts` describe 'paymentsById counts only real repayments (TICKET-LOAN-16)', six cases)
+- [x] `ng lint`, `ng test` and `ng build --configuration development` pass. Verified via the fallow skill and coding-conventions skill. (2026-11-16: lint clean, 353 files / 4117 tests green, dev build OK; `fallow dead-code --baseline` and `fallow health --complexity` both exit 0)
+- [ ] Browser check: tag a positive transaction with a loan's category. The loan card's percentage and the payments list don't change. — not ticked: browser check waived by the user for the v3_code_review_2 batch, ran headless in ticket-worker
 
 ## Notes
 

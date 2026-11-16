@@ -6,6 +6,7 @@ import {
   type Loan,
   type Transaction,
 } from '@/core/data-access';
+import { computeLoanProgress } from '@/core/loans';
 import { TransactionsStore } from '@/core/state';
 import { LoansStore } from './loans.store';
 import { provideFakeApi } from '@/core/data-access/fake-api.testing';
@@ -231,5 +232,116 @@ describe('LoansStore: progressById (TICKET-LOAN-06)', () => {
     });
 
     expect(store.progressById().size).toBe(1);
+  });
+});
+
+describe('LoansStore: paymentsById counts only real repayments (TICKET-LOAN-16)', () => {
+  const loansRepository = {
+    getAll: vi.fn().mockResolvedValue([]),
+    add: vi.fn().mockResolvedValue(9),
+    update: vi.fn().mockResolvedValue(1),
+    remove: vi.fn().mockResolvedValue(undefined),
+  };
+  const transactionsRepository = { getAll: vi.fn().mockResolvedValue([]) };
+
+  const transaction = (overrides: Partial<Transaction> = {}): Transaction => ({
+    id: 1,
+    accountId: 1,
+    categoryId: 1,
+    bookingDate: '2026-02-01',
+    amount: -450,
+    currency: 'EUR',
+    rawDescription: 'Loan payment',
+    fingerprint: 'fp-1',
+    createdAt: '2026-02-01T00:00:00.000Z',
+    ...overrides,
+  });
+
+  const monthly = [1, 2, 3].map((month) =>
+    transaction({ id: month, bookingDate: `2026-0${month + 1}-01`, fingerprint: `fp-${month}` }),
+  );
+
+  const setUp = async (loans: Loan[], transactions: Transaction[]) => {
+    vi.clearAllMocks();
+    loansRepository.getAll.mockResolvedValue(loans);
+    transactionsRepository.getAll.mockResolvedValue(transactions);
+    TestBed.configureTestingModule({
+      providers: [
+        ...provideFakeApi(),
+        { provide: LoansRepository, useValue: loansRepository },
+        { provide: TransactionsRepository, useValue: transactionsRepository },
+      ],
+    });
+    const store = TestBed.inject(LoansStore);
+    await store.hydrate();
+    await TestBed.inject(TransactionsStore).hydrate({ force: true });
+    return store;
+  };
+
+  const carLoan = loan({ id: 1, principal: 20000, startDate: '2026-01-01', categoryId: 1 });
+
+  it('drops a +€15,000 payout in the loan category: 0% paid, not listed', async () => {
+    const store = await setUp([carLoan], [transaction({ id: 9, amount: 15000 })]);
+
+    expect(store.paymentsById().get(1)).toEqual([]);
+    expect(store.progressById().get(1)?.percentPaidOff).toBe(0);
+    expect(store.progressById().get(1)?.actualBalance).toBe(20000);
+  });
+
+  it('drops a nullified −€1,200 row', async () => {
+    const store = await setUp([carLoan], [transaction({ id: 9, amount: -1200, nullified: true })]);
+
+    expect(store.paymentsById().get(1)).toEqual([]);
+    expect(store.progressById().get(1)?.totalPrincipalPaid).toBe(0);
+  });
+
+  it('drops a −€500 row dated before the start, so no negative interest appears', async () => {
+    const store = await setUp(
+      [carLoan],
+      [transaction({ id: 9, amount: -500, bookingDate: '2025-12-15' }), ...monthly],
+    );
+
+    expect(
+      store
+        .paymentsById()
+        .get(1)
+        ?.map((row) => row.id),
+    ).toEqual([1, 2, 3]);
+    const progress = store.progressById().get(1);
+    expect(progress?.totalInterestPaid).toBeGreaterThan(0);
+    expect(progress?.totalPrincipalPaid).toBeLessThan(3 * 450);
+  });
+
+  it('counts monthly −€450 repayments exactly as computeLoanProgress does over them', async () => {
+    const store = await setUp([carLoan], monthly);
+
+    expect(store.paymentsById().get(1)).toEqual(monthly);
+    expect(store.progressById().get(1)).toEqual(computeLoanProgress(carLoan, monthly));
+  });
+
+  it('gives a new loan in an archived loan’s category none of the archived loan’s earlier payments', async () => {
+    const archived = loan({ id: 1, archived: true, startDate: '2026-01-01', categoryId: 1 });
+    const reused = loan({ id: 2, startDate: '2026-06-01', categoryId: 1, sortOrder: 1 });
+    const later = transaction({ id: 7, bookingDate: '2026-06-15', fingerprint: 'fp-7' });
+    const store = await setUp([archived, reused], [...monthly, later]);
+
+    expect(store.paymentsById().get(2)).toEqual([later]);
+    expect(store.progressById().get(2)).toEqual(computeLoanProgress(reused, [later]));
+  });
+
+  it('is the one list progressById reads — progress equals computeLoanProgress over paymentsById', async () => {
+    const store = await setUp(
+      [carLoan],
+      [
+        ...monthly,
+        transaction({ id: 8, amount: 15000, fingerprint: 'fp-8' }),
+        transaction({ id: 9, nullified: true, fingerprint: 'fp-9' }),
+        transaction({ id: 10, categoryId: 2, fingerprint: 'fp-10' }),
+      ],
+    );
+
+    expect(store.progressById().get(1)).toEqual(
+      computeLoanProgress(carLoan, store.paymentsById().get(1)!),
+    );
   });
 });

@@ -119,11 +119,6 @@ export const ROADMAP_ENTRIES: readonly RoadmapEntry[] = [
     area: 'Recurring',
   },
   {
-    ticketId: 'TICKET-LOAN-16',
-    title: "Only real repayments count toward your loan's progress",
-    area: 'Loans',
-  },
-  {
     ticketId: 'TICKET-LOAN-18',
     title: 'The Loans page stops saying loan tracking is "on its way"',
     area: 'Loans',

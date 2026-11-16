@@ -54,7 +54,7 @@
 
       <app-loan-amortization-table [loan]="loan" class="mb-4 block" />
 
-      <app-loan-payments-list [loan]="loan" class="mb-4 block" />
+      <app-loan-payments-list [loan]="loan" [payments]="payments()" class="mb-4 block" />
     }
 
     <app-loan-form

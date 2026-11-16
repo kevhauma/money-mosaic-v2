@@ -33,8 +33,9 @@ type AccrualStep = {
  * payment all show up as a real difference from the textbook schedule. One step per payment; an
  * empty `payments` list walks zero steps, leaving the caller to decide what "no payments yet" means.
  *
- * `payments` must already be filtered to `loan.categoryId` — this stays pure and only orders/accrues,
- * it never queries a store (TICKET-LOAN-05's Notes). `loan.loanType` plays no part in this math; a
+ * `payments` must already be scoped to the loan's real repayments (`LoansStore.paymentsById`,
+ * TICKET-LOAN-16) — this stays pure and only orders/accrues, it never queries a store
+ * (TICKET-LOAN-05's Notes). `loan.loanType` plays no part in this math; a
  * mortgage, a car loan, and a personal loan are reconciled identically.
  */
 function accrueLoanPayments(loan: Loan, payments: Transaction[]): AccrualStep[] {

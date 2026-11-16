@@ -1,8 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { vi } from 'vitest';
-import { TransactionsRepository, type Loan, type Transaction } from '@/core/data-access';
-import { TransactionsStore } from '@/core/state';
+import type { Loan, Transaction } from '@/core/data-access';
 import { withCleanFormatSettings } from '@/shared/utils/format-settings.testing';
 import { LoanPaymentsListComponent } from './loan-payments-list.component';
 import { provideFakeApi } from '@/core/data-access/fake-api.testing';
@@ -34,29 +32,19 @@ const payment = (id: number, bookingDate: string, categoryId: number): Transacti
   createdAt: `${bookingDate}T00:00:00.000Z`,
 });
 
-const transactionsRepository = {
-  getAll: vi.fn().mockResolvedValue([]),
-  update: vi.fn().mockResolvedValue(1),
-};
-
 const createFixture = async (
   testLoan: Loan,
-  transactions: Transaction[],
+  payments: Transaction[],
 ): Promise<ComponentFixture<LoanPaymentsListComponent>> => {
   TestBed.resetTestingModule();
-  transactionsRepository.getAll.mockResolvedValue(transactions);
   await TestBed.configureTestingModule({
     imports: [LoanPaymentsListComponent],
-    providers: [
-      ...provideFakeApi(),
-      provideRouter([]),
-      { provide: TransactionsRepository, useValue: transactionsRepository },
-    ],
+    providers: [...provideFakeApi(), provideRouter([])],
   }).compileComponents();
 
   const fixture = TestBed.createComponent(LoanPaymentsListComponent);
   fixture.componentRef.setInput('loan', testLoan);
-  await TestBed.inject(TransactionsStore).hydrate({ force: true });
+  fixture.componentRef.setInput('payments', payments);
   fixture.detectChanges();
   return fixture;
 };
@@ -80,11 +68,10 @@ describe('LoanPaymentsListComponent (TICKET-LOAN-09)', () => {
   });
 
   for (const loanType of ['mortgage', 'auto'] as const) {
-    it(`sorts many payments most-recent-first, excluding other categories' transactions, for a ${loanType}-type loan`, async () => {
+    it(`sorts many payments most-recent-first for a ${loanType}-type loan`, async () => {
       const fixture = await createFixture(loan({ loanType, categoryId: 1 }), [
         payment(1, '2024-02-01', 1),
         payment(2, '2024-04-01', 1),
-        payment(3, '2024-03-01', 2), // a different category — must not appear
         payment(4, '2024-03-01', 1),
       ]);
 
@@ -92,6 +79,13 @@ describe('LoanPaymentsListComponent (TICKET-LOAN-09)', () => {
       expect(rows.map((row) => row.id)).toEqual([2, 4, 1]);
     });
   }
+
+  it('lists exactly the payments it is handed, filtering nothing itself (TICKET-LOAN-16)', async () => {
+    // The store already scoped these; a stray other-category row here is still rendered.
+    const fixture = await createFixture(loan({ categoryId: 1 }), [payment(3, '2024-03-01', 2)]);
+
+    expect(fixture.componentInstance['rows']().map((row) => row.id)).toEqual([3]);
+  });
 
   it('builds a drilldown link scoped to each payment’s own date, account, and the loan’s category', async () => {
     const fixture = await createFixture(loan({ categoryId: 7 }), [
@@ -107,13 +101,11 @@ describe('LoanPaymentsListComponent (TICKET-LOAN-09)', () => {
     });
   });
 
-  it('updates reactively when a transaction is categorized into the linked category, with no manual refresh', async () => {
-    const fixture = await createFixture(loan({ categoryId: 1 }), [
-      payment(1, '2024-02-01', 2), // starts in a different category
-    ]);
+  it('updates reactively when the payments input changes, with no manual refresh', async () => {
+    const fixture = await createFixture(loan({ categoryId: 1 }), []);
     expect(fixture.componentInstance['rows']()).toEqual([]);
 
-    await TestBed.inject(TransactionsStore).updateTransaction(1, { categoryId: 1 });
+    fixture.componentRef.setInput('payments', [payment(1, '2024-02-01', 1)]);
     fixture.detectChanges();
 
     expect(fixture.componentInstance['rows']()).toHaveLength(1);

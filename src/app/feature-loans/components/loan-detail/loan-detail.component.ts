@@ -83,13 +83,10 @@ export class LoanDetailComponent {
     () => this.loansStore.loans().find((loan) => String(loan.id) === this.id()) ?? null,
   );
 
-  /** This loan's linked-category transactions, the only filtering `core/loans`' pure functions expect done for them (TICKET-LOAN-05's Notes). */
+  /** This loan's real repayments, scoped once by the store (TICKET-LOAN-16) — the chart, the what-if and the payments list all read this. */
   protected readonly payments = computed(() => {
-    const loan = this.loan();
-    if (!loan) return [];
-    return this.transactionsStore
-      .transactions()
-      .filter((transaction) => transaction.categoryId === loan.categoryId);
+    const id = this.loan()?.id;
+    return (id != null && this.loansStore.paymentsById().get(id)) || [];
   });
 
   /** The same ahead/behind-schedule + interest-saved badge the overview cards show (TICKET-LOAN-10) — one shared builder, so the two can't phrase the same figure two different ways. */
