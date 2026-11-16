@@ -12,7 +12,7 @@ below `src/app` — which is enough to reach individual files in most feature/co
 subtrees.
 
 <!-- GENERATED:STATS:START -->
-- 493 leaf nodes, 1592 edges.
+- 494 leaf nodes, 1594 edges.
 <!-- GENERATED:STATS:END -->
 
 - `*.spec.ts` and `node_modules` are excluded.
@@ -499,474 +499,475 @@ AA["goal-row-vm.ts"]
 AB["index.ts"]
 AC["net-worth-projection-chart-option.ts"]
 AD["projection-accessible-row.ts"]
+AE["projection-horizon.ts"]
 end
-subgraph AE["feature-help"]
-subgraph AF["components"]
-subgraph AG["faq-page"]
-AH["faq-page.component.ts"]
+subgraph AF["feature-help"]
+subgraph AG["components"]
+subgraph AH["faq-page"]
+AI["faq-page.component.ts"]
 end
-subgraph AI["guide-detail"]
-AJ["guide-detail.component.ts"]
+subgraph AJ["guide-detail"]
+AK["guide-detail.component.ts"]
 end
-subgraph AK["guide-steps"]
-AL["guide-steps.component.ts"]
+subgraph AL["guide-steps"]
+AM["guide-steps.component.ts"]
 end
-subgraph AM["guides-index"]
-AN["guides-index.component.ts"]
+subgraph AN["guides-index"]
+AO["guides-index.component.ts"]
 end
-AO["index.ts"]
+AP["index.ts"]
 end
-subgraph AP["data"]
-AQ["faq.ts"]
-AR["guides.ts"]
+subgraph AQ["data"]
+AR["faq.ts"]
+AS["guides.ts"]
 end
-AS["help.routes.ts"]
-AT["index.ts"]
+AT["help.routes.ts"]
+AU["index.ts"]
 end
-subgraph AU["feature-home"]
-subgraph AV["components"]
-subgraph AW["home-landing"]
-AX["home-landing.component.ts"]
+subgraph AV["feature-home"]
+subgraph AW["components"]
+subgraph AX["home-landing"]
+AY["home-landing.component.ts"]
 end
-AY["index.ts"]
+AZ["index.ts"]
 end
-AZ["home.routes.ts"]
-B0["index.ts"]
+B0["home.routes.ts"]
+B1["index.ts"]
 end
-subgraph B1["feature-import"]
-B2["column-mapping.ts"]
-B3["column-statements.ts"]
-subgraph B4["components"]
-subgraph B5["account-draft-editor"]
-B6["account-draft-editor.component.ts"]
+subgraph B2["feature-import"]
+B3["column-mapping.ts"]
+B4["column-statements.ts"]
+subgraph B5["components"]
+subgraph B6["account-draft-editor"]
+B7["account-draft-editor.component.ts"]
 end
-subgraph B7["batch-wait-card"]
-B8["batch-wait-card.component.ts"]
+subgraph B8["batch-wait-card"]
+B9["batch-wait-card.component.ts"]
 end
-subgraph B9["import-column-row"]
-BA["import-column-row.component.ts"]
+subgraph BA["import-column-row"]
+BB["import-column-row.component.ts"]
 end
-subgraph BB["import-columns-section"]
-BC["import-columns-section.component.ts"]
+subgraph BC["import-columns-section"]
+BD["import-columns-section.component.ts"]
 end
-subgraph BD["import-history"]
-BE["import-history.component.ts"]
+subgraph BE["import-history"]
+BF["import-history.component.ts"]
 end
-subgraph BF["import-map-step"]
-BG["import-map-step.component.ts"]
+subgraph BG["import-map-step"]
+BH["import-map-step.component.ts"]
 end
-subgraph BH["import-preview-step"]
-BI["import-preview-step.component.ts"]
+subgraph BI["import-preview-step"]
+BJ["import-preview-step.component.ts"]
 end
-subgraph BJ["import-reading-lines"]
-BK["import-reading-lines.component.ts"]
+subgraph BK["import-reading-lines"]
+BL["import-reading-lines.component.ts"]
 end
-subgraph BL["import-reading-section"]
-BM["import-reading-section.component.ts"]
+subgraph BM["import-reading-section"]
+BN["import-reading-section.component.ts"]
 end
-subgraph BN["import-select-step"]
-BO["import-select-step.component.ts"]
+subgraph BO["import-select-step"]
+BP["import-select-step.component.ts"]
 end
-subgraph BP["import-what-changed"]
-BQ["import-what-changed.component.ts"]
+subgraph BQ["import-what-changed"]
+BR["import-what-changed.component.ts"]
 end
-subgraph BR["import-wizard"]
-BS["import-wizard.component.ts"]
+subgraph BS["import-wizard"]
+BT["import-wizard.component.ts"]
 end
-BT["index.ts"]
-subgraph BU["queued-file-row"]
-BV["queued-file-row.component.ts"]
+BU["index.ts"]
+subgraph BV["queued-file-row"]
+BW["queued-file-row.component.ts"]
 end
 end
-BW["duplicate-scan.ts"]
-BX["import-history-rows.ts"]
-BY["import-queue.ts"]
-BZ["import-what-changed.ts"]
-C0["import-wizard-session.ts"]
-C1["import.routes.ts"]
-C2["index.ts"]
-C3["mapping-profiles.store.ts"]
-C4["reading-statements.ts"]
+BX["duplicate-scan.ts"]
+BY["import-history-rows.ts"]
+BZ["import-queue.ts"]
+C0["import-what-changed.ts"]
+C1["import-wizard-session.ts"]
+C2["import.routes.ts"]
+C3["index.ts"]
+C4["mapping-profiles.store.ts"]
+C5["reading-statements.ts"]
 end
-subgraph C5["feature-income"]
-C6["career-start-date.ts"]
-subgraph C7["components"]
-subgraph C8["income-career-start"]
-C9["income-career-start.component.ts"]
+subgraph C6["feature-income"]
+C7["career-start-date.ts"]
+subgraph C8["components"]
+subgraph C9["income-career-start"]
+CA["income-career-start.component.ts"]
 end
-subgraph CA["income-category-checklist"]
-CB["income-category-checklist.component.ts"]
+subgraph CB["income-category-checklist"]
+CC["income-category-checklist.component.ts"]
 end
-subgraph CC["income-chart-cell"]
-CD["income-chart-cell.component.ts"]
+subgraph CD["income-chart-cell"]
+CE["income-chart-cell.component.ts"]
 end
-subgraph CE["income-events-sidebar"]
-CF["income-events-sidebar.component.ts"]
+subgraph CF["income-events-sidebar"]
+CG["income-events-sidebar.component.ts"]
 end
-subgraph CG["income-gross-color"]
-CH["income-gross-color.component.ts"]
+subgraph CH["income-gross-color"]
+CI["income-gross-color.component.ts"]
 end
-subgraph CI["income-gross-net-section"]
-CJ["income-gross-net-section.component.ts"]
+subgraph CJ["income-gross-net-section"]
+CK["income-gross-net-section.component.ts"]
 end
-subgraph CK["income-growth-panel"]
-CL["income-growth-panel.component.ts"]
+subgraph CL["income-growth-panel"]
+CM["income-growth-panel.component.ts"]
 end
-subgraph CM["income-inference-note"]
-CN["income-inference-note.component.ts"]
+subgraph CN["income-inference-note"]
+CO["income-inference-note.component.ts"]
 end
-subgraph CO["income-lump-sum-checklist"]
-CP["income-lump-sum-checklist.component.ts"]
+subgraph CP["income-lump-sum-checklist"]
+CQ["income-lump-sum-checklist.component.ts"]
 end
-subgraph CQ["income-main-category"]
-CR["income-main-category.component.ts"]
+subgraph CR["income-main-category"]
+CS["income-main-category.component.ts"]
 end
-subgraph CS["income-overview"]
-CT["income-overview.component.ts"]
+subgraph CT["income-overview"]
+CU["income-overview.component.ts"]
 end
-subgraph CU["income-settings-page"]
-CV["income-settings-page.component.ts"]
+subgraph CV["income-settings-page"]
+CW["income-settings-page.component.ts"]
 end
-subgraph CW["income-yearly-panel"]
-CX["income-yearly-panel.component.ts"]
+subgraph CX["income-yearly-panel"]
+CY["income-yearly-panel.component.ts"]
 end
-CY["index.ts"]
-subgraph CZ["salary-details-page"]
-D0["salary-details-page.component.ts"]
+CZ["index.ts"]
+subgraph D0["salary-details-page"]
+D1["salary-details-page.component.ts"]
 end
-subgraph D1["salary-metadata-table"]
-D2["salary-metadata-table.component.ts"]
+subgraph D2["salary-metadata-table"]
+D3["salary-metadata-table.component.ts"]
 end
-subgraph D3["salary-month-modal"]
-D4["salary-month-modal.component.ts"]
+subgraph D4["salary-month-modal"]
+D5["salary-month-modal.component.ts"]
 end
 end
-D5["gross-net-chart-options.ts"]
-D6["income-category-vm.ts"]
-D7["income-event-vm.ts"]
-D8["income-granularity.ts"]
-D9["income.routes.ts"]
-DA["income.store.ts"]
-DB["index.ts"]
-DC["salary-metadata-edit.ts"]
-DD["salary-metadata-rows.ts"]
+D6["gross-net-chart-options.ts"]
+D7["income-category-vm.ts"]
+D8["income-event-vm.ts"]
+D9["income-granularity.ts"]
+DA["income.routes.ts"]
+DB["income.store.ts"]
+DC["index.ts"]
+DD["salary-metadata-edit.ts"]
+DE["salary-metadata-rows.ts"]
 end
-subgraph DE["feature-learning"]
-subgraph DF["components"]
-DG["index.ts"]
-subgraph DH["learning-overview"]
-DI["learning-overview.component.ts"]
+subgraph DF["feature-learning"]
+subgraph DG["components"]
+DH["index.ts"]
+subgraph DI["learning-overview"]
+DJ["learning-overview.component.ts"]
 end
-subgraph DJ["model-status-badge"]
-DK["model-status-badge.component.ts"]
+subgraph DK["model-status-badge"]
+DL["model-status-badge.component.ts"]
 end
-subgraph DL["model-status"]
-DM["model-status.component.ts"]
+subgraph DM["model-status"]
+DN["model-status.component.ts"]
 end
-subgraph DN["rule-proposals"]
-DO["rule-proposals.component.ts"]
+subgraph DO["rule-proposals"]
+DP["rule-proposals.component.ts"]
 end
-subgraph DP["suggestions-table"]
-DQ["suggestions-table.component.ts"]
+subgraph DQ["suggestions-table"]
+DR["suggestions-table.component.ts"]
 end
 end
-DR["index.ts"]
-DS["learning.routes.ts"]
-DT["model-status-display.ts"]
+DS["index.ts"]
+DT["learning.routes.ts"]
+DU["model-status-display.ts"]
 end
-subgraph DU["feature-loans"]
-subgraph DV["components"]
-DW["index.ts"]
-subgraph DX["loan-amortization-table"]
-DY["loan-amortization-table.component.ts"]
+subgraph DV["feature-loans"]
+subgraph DW["components"]
+DX["index.ts"]
+subgraph DY["loan-amortization-table"]
+DZ["loan-amortization-table.component.ts"]
 end
-subgraph DZ["loan-balance-chart"]
-E0["loan-balance-chart.component.ts"]
+subgraph E0["loan-balance-chart"]
+E1["loan-balance-chart.component.ts"]
 end
-subgraph E1["loan-card"]
-E2["loan-card.component.ts"]
+subgraph E2["loan-card"]
+E3["loan-card.component.ts"]
 end
-subgraph E3["loan-composition-chart"]
-E4["loan-composition-chart.component.ts"]
+subgraph E4["loan-composition-chart"]
+E5["loan-composition-chart.component.ts"]
 end
-subgraph E5["loan-detail"]
-E6["loan-detail.component.ts"]
+subgraph E6["loan-detail"]
+E7["loan-detail.component.ts"]
 end
-subgraph E7["loan-form"]
-E8["loan-form.component.ts"]
+subgraph E8["loan-form"]
+E9["loan-form.component.ts"]
 end
-subgraph E9["loan-payments-list"]
-EA["loan-payments-list.component.ts"]
+subgraph EA["loan-payments-list"]
+EB["loan-payments-list.component.ts"]
 end
-subgraph EB["loan-what-if"]
-EC["loan-what-if.component.ts"]
+subgraph EC["loan-what-if"]
+ED["loan-what-if.component.ts"]
 end
-subgraph ED["loans-overview"]
-EE["loans-overview.component.ts"]
+subgraph EE["loans-overview"]
+EF["loans-overview.component.ts"]
 end
 end
-EF["index.ts"]
-EG["loan-card-vm.ts"]
-EH["loan-schedule-status.ts"]
-EI["loan-types.ts"]
-EJ["loan-what-if-vm.ts"]
-EK["loans.routes.ts"]
-EL["loans.store.ts"]
+EG["index.ts"]
+EH["loan-card-vm.ts"]
+EI["loan-schedule-status.ts"]
+EJ["loan-types.ts"]
+EK["loan-what-if-vm.ts"]
+EL["loans.routes.ts"]
+EM["loans.store.ts"]
 end
-subgraph EM["feature-recurring"]
-EN["bills-calendar-vm.ts"]
-subgraph EO["components"]
-subgraph EP["bills-calendar"]
-EQ["bills-calendar.component.ts"]
+subgraph EN["feature-recurring"]
+EO["bills-calendar-vm.ts"]
+subgraph EP["components"]
+subgraph EQ["bills-calendar"]
+ER["bills-calendar.component.ts"]
 end
-subgraph ER["bills-day-list"]
-ES["bills-day-list.component.ts"]
+subgraph ES["bills-day-list"]
+ET["bills-day-list.component.ts"]
 end
-subgraph ET["bills-month-grid"]
-EU["bills-month-grid.component.ts"]
+subgraph EU["bills-month-grid"]
+EV["bills-month-grid.component.ts"]
 end
-EV["index.ts"]
-subgraph EW["recurring-dismissed-list"]
-EX["recurring-dismissed-list.component.ts"]
+EW["index.ts"]
+subgraph EX["recurring-dismissed-list"]
+EY["recurring-dismissed-list.component.ts"]
 end
-subgraph EY["recurring-overview"]
-EZ["recurring-overview.component.ts"]
+subgraph EZ["recurring-overview"]
+F0["recurring-overview.component.ts"]
 end
-subgraph F0["recurring-payments-panel"]
-F1["recurring-payments-panel.component.ts"]
+subgraph F1["recurring-payments-panel"]
+F2["recurring-payments-panel.component.ts"]
 end
 end
-F2["index.ts"]
-F3["recurring-overrides.ts"]
-F4["recurring-payments-row-vm.ts"]
-F5["recurring-series.store.ts"]
-F6["recurring.routes.ts"]
+F3["index.ts"]
+F4["recurring-overrides.ts"]
+F5["recurring-payments-row-vm.ts"]
+F6["recurring-series.store.ts"]
+F7["recurring.routes.ts"]
 end
-subgraph F7["feature-settings"]
-subgraph F8["components"]
-subgraph F9["account-password-form"]
-FA["account-password-form.component.ts"]
+subgraph F8["feature-settings"]
+subgraph F9["components"]
+subgraph FA["account-password-form"]
+FB["account-password-form.component.ts"]
 end
-FB["index.ts"]
-subgraph FC["mapping-profile-form"]
-FD["mapping-profile-form.component.ts"]
+FC["index.ts"]
+subgraph FD["mapping-profile-form"]
+FE["mapping-profile-form.component.ts"]
 end
-subgraph FE["settings-about-section"]
-FF["settings-about-section.component.ts"]
+subgraph FF["settings-about-section"]
+FG["settings-about-section.component.ts"]
 end
-subgraph FG["settings-account-section"]
-FH["settings-account-section.component.ts"]
+subgraph FH["settings-account-section"]
+FI["settings-account-section.component.ts"]
 end
-subgraph FI["settings-currency-locale-section"]
-FJ["settings-currency-locale-section.component.ts"]
+subgraph FJ["settings-currency-locale-section"]
+FK["settings-currency-locale-section.component.ts"]
 end
-subgraph FK["settings-data-section"]
-FL["settings-data-section.component.ts"]
+subgraph FL["settings-data-section"]
+FM["settings-data-section.component.ts"]
 end
-subgraph FM["settings-import-mappings-section"]
-FN["settings-import-mappings-section.component.ts"]
+subgraph FN["settings-import-mappings-section"]
+FO["settings-import-mappings-section.component.ts"]
 end
-subgraph FO["settings-mcp-tokens-section"]
-FP["settings-mcp-tokens-section.component.ts"]
+subgraph FP["settings-mcp-tokens-section"]
+FQ["settings-mcp-tokens-section.component.ts"]
 end
-subgraph FQ["settings-overview"]
-FR["settings-overview.component.ts"]
+subgraph FR["settings-overview"]
+FS["settings-overview.component.ts"]
 end
-subgraph FS["settings-privacy-section"]
-FT["settings-privacy-section.component.ts"]
+subgraph FT["settings-privacy-section"]
+FU["settings-privacy-section.component.ts"]
 end
-subgraph FU["settings-reporting-section"]
-FV["settings-reporting-section.component.ts"]
+subgraph FV["settings-reporting-section"]
+FW["settings-reporting-section.component.ts"]
 end
-subgraph FW["settings-theme-section"]
-FX["settings-theme-section.component.ts"]
+subgraph FX["settings-theme-section"]
+FY["settings-theme-section.component.ts"]
 end
 end
-FY["index.ts"]
-FZ["settings.routes.ts"]
+FZ["index.ts"]
+G0["settings.routes.ts"]
 end
-subgraph G0["feature-transactions"]
-G1["category-picker.ts"]
-subgraph G2["components"]
-subgraph G3["attribution-override-fieldset"]
-G4["attribution-override-fieldset.component.ts"]
+subgraph G1["feature-transactions"]
+G2["category-picker.ts"]
+subgraph G3["components"]
+subgraph G4["attribution-override-fieldset"]
+G5["attribution-override-fieldset.component.ts"]
 end
-subgraph G5["category-select-cell"]
-G6["category-select-cell.component.ts"]
+subgraph G6["category-select-cell"]
+G7["category-select-cell.component.ts"]
 end
-G7["index.ts"]
-subgraph G8["transaction-bulk-bar"]
-G9["transaction-bulk-bar.component.ts"]
+G8["index.ts"]
+subgraph G9["transaction-bulk-bar"]
+GA["transaction-bulk-bar.component.ts"]
 end
-subgraph GA["transaction-card"]
-GB["transaction-card.component.ts"]
+subgraph GB["transaction-card"]
+GC["transaction-card.component.ts"]
 end
-subgraph GC["transaction-edit-form"]
-GD["transaction-edit-form.component.ts"]
+subgraph GD["transaction-edit-form"]
+GE["transaction-edit-form.component.ts"]
 end
-subgraph GE["transaction-filters"]
-GF["transaction-filters.component.ts"]
+subgraph GF["transaction-filters"]
+GG["transaction-filters.component.ts"]
 end
-subgraph GG["transaction-row"]
-GH["transaction-row.component.ts"]
+subgraph GH["transaction-row"]
+GI["transaction-row.component.ts"]
 end
-subgraph GI["transactions-overview"]
-GJ["transactions-overview.component.ts"]
+subgraph GJ["transactions-overview"]
+GK["transactions-overview.component.ts"]
 end
-subgraph GK["transfer-review"]
-GL["transfer-review.component.ts"]
+subgraph GL["transfer-review"]
+GM["transfer-review.component.ts"]
 end
 end
-GM["index.ts"]
-GN["transaction-filters.ts"]
-GO["transaction-row-vm.ts"]
-GP["transactions.routes.ts"]
-GQ["transfer-label.ts"]
+GN["index.ts"]
+GO["transaction-filters.ts"]
+GP["transaction-row-vm.ts"]
+GQ["transactions.routes.ts"]
+GR["transfer-label.ts"]
 end
-subgraph GR["shared"]
-subgraph GS["echarts"]
-GT["bucketed-axis-option.ts"]
-GU["chart-theme.ts"]
-GV["echarts-jsdom.testing.ts"]
-GW["echarts-setup.ts"]
-GX["index.ts"]
-GY["legend-option.ts"]
-GZ["tooltip-formatter.ts"]
+subgraph GS["shared"]
+subgraph GT["echarts"]
+GU["bucketed-axis-option.ts"]
+GV["chart-theme.ts"]
+GW["echarts-jsdom.testing.ts"]
+GX["echarts-setup.ts"]
+GY["index.ts"]
+GZ["legend-option.ts"]
+H0["tooltip-formatter.ts"]
 end
-subgraph H0["ui"]
-subgraph H1["absolute-range-panel"]
-H2["absolute-range-panel.component.ts"]
+subgraph H1["ui"]
+subgraph H2["absolute-range-panel"]
+H3["absolute-range-panel.component.ts"]
 end
-subgraph H3["alert"]
-H4["alert.component.ts"]
+subgraph H4["alert"]
+H5["alert.component.ts"]
 end
-subgraph H5["badge"]
-H6["badge.component.ts"]
+subgraph H6["badge"]
+H7["badge.component.ts"]
 end
-subgraph H7["button"]
-H8["button.component.ts"]
+subgraph H8["button"]
+H9["button.component.ts"]
 end
-subgraph H9["collapse"]
-HA["collapse.component.ts"]
+subgraph HA["collapse"]
+HB["collapse.component.ts"]
 end
-subgraph HB["confirm-dialog"]
-HC["confirm-dialog.component.ts"]
+subgraph HC["confirm-dialog"]
+HD["confirm-dialog.component.ts"]
 end
-subgraph HD["cycle-picker"]
-HE["cycle-picker.component.ts"]
+subgraph HE["cycle-picker"]
+HF["cycle-picker.component.ts"]
 end
-subgraph HF["date-range-input"]
-HG["date-range-input.component.ts"]
+subgraph HG["date-range-input"]
+HH["date-range-input.component.ts"]
 end
-subgraph HH["divider"]
-HI["divider.component.ts"]
+subgraph HI["divider"]
+HJ["divider.component.ts"]
 end
-subgraph HJ["dropdown"]
-HK["dropdown.component.ts"]
+subgraph HK["dropdown"]
+HL["dropdown.component.ts"]
 end
-subgraph HL["empty-state"]
-HM["empty-state.component.ts"]
+subgraph HM["empty-state"]
+HN["empty-state.component.ts"]
 end
-subgraph HN["fieldset"]
-HO["fieldset.component.ts"]
+subgraph HO["fieldset"]
+HP["fieldset.component.ts"]
 end
-subgraph HP["flex"]
-HQ["flex.component.ts"]
+subgraph HQ["flex"]
+HR["flex.component.ts"]
 end
-subgraph HR["granularity-picker"]
-HS["granularity-picker.component.ts"]
+subgraph HS["granularity-picker"]
+HT["granularity-picker.component.ts"]
 end
-subgraph HT["hydration-boundary"]
-HU["hydration-boundary.component.ts"]
+subgraph HU["hydration-boundary"]
+HV["hydration-boundary.component.ts"]
 end
-HV["index.ts"]
-subgraph HW["input"]
-HX["input.component.ts"]
+HW["index.ts"]
+subgraph HX["input"]
+HY["input.component.ts"]
 end
-subgraph HY["label"]
-HZ["label.component.ts"]
+subgraph HZ["label"]
+I0["label.component.ts"]
 end
-subgraph I0["loading-skeleton"]
-I1["loading-skeleton.component.ts"]
+subgraph I1["loading-skeleton"]
+I2["loading-skeleton.component.ts"]
 end
-subgraph I2["modal"]
-I3["mm-modal.component.ts"]
+subgraph I3["modal"]
+I4["mm-modal.component.ts"]
 end
-subgraph I4["page-header"]
-I5["page-header.component.ts"]
+subgraph I5["page-header"]
+I6["page-header.component.ts"]
 end
-subgraph I6["paginator"]
-I7["paginator.component.ts"]
+subgraph I7["paginator"]
+I8["paginator.component.ts"]
 end
-subgraph I8["paper"]
-I9["paper.component.ts"]
+subgraph I9["paper"]
+IA["paper.component.ts"]
 end
-subgraph IA["privacy-blur"]
-IB["privacy-blur.component.ts"]
+subgraph IB["privacy-blur"]
+IC["privacy-blur.component.ts"]
 end
-subgraph IC["privacy-toggle"]
-ID["privacy-toggle.component.ts"]
+subgraph ID["privacy-toggle"]
+IE["privacy-toggle.component.ts"]
 end
-subgraph IE["range-picker"]
-IF["range-picker.component.ts"]
+subgraph IF["range-picker"]
+IG["range-picker.component.ts"]
 end
-subgraph IG["select"]
-IH["select.component.ts"]
+subgraph IH["select"]
+II["select.component.ts"]
 end
-subgraph II["stat-card"]
-IJ["stat-card.component.ts"]
+subgraph IJ["stat-card"]
+IK["stat-card.component.ts"]
 end
-subgraph IK["table"]
-IL["table.component.ts"]
+subgraph IL["table"]
+IM["table.component.ts"]
 end
-subgraph IM["tabs"]
-IN["tabs.component.ts"]
+subgraph IN["tabs"]
+IO["tabs.component.ts"]
 end
-subgraph IO["typography"]
-IP["typography.component.ts"]
+subgraph IP["typography"]
+IQ["typography.component.ts"]
 end
 end
-subgraph IQ["utils"]
-IR["calendar-cycles.ts"]
-IS["compact-viewport.ts"]
-IT["confidence-color.ts"]
-IU["confirm-state.ts"]
-IV["currency-format.ts"]
-IW["currency-symbol-presets.ts"]
-IX["daisy-classes.ts"]
-IY["date-buckets.ts"]
-IZ["date-format.pipe.ts"]
-J0["date-format.ts"]
-J1["debounced-text.ts"]
-J2["download-json.ts"]
-J3["fingerprint.ts"]
-J4["format-settings.testing.ts"]
-J5["format-settings.ts"]
-J6["hidden-amount.ts"]
-J7["hydration-status.ts"]
-J8["iban.ts"]
-J9["index.ts"]
-JA["link-control-to-setting.ts"]
-JB["locale-presets.ts"]
-JC["money-color.ts"]
-JD["number-format.ts"]
-JE["pagination.ts"]
-JF["percentage.ts"]
-JG["quick-ranges.ts"]
-JH["range-expression.ts"]
-JI["search-params.ts"]
-JJ["selection-model.ts"]
-JK["signed-amount.pipe.ts"]
-JL["sortable.ts"]
-JM["structural-filters.ts"]
-JN["theme-hooks.ts"]
-JO["unrendered-markup.testing.ts"]
-subgraph JP["validators"]
-JQ["iban.validator.ts"]
-JR["percentage.validator.ts"]
+subgraph IR["utils"]
+IS["calendar-cycles.ts"]
+IT["compact-viewport.ts"]
+IU["confidence-color.ts"]
+IV["confirm-state.ts"]
+IW["currency-format.ts"]
+IX["currency-symbol-presets.ts"]
+IY["daisy-classes.ts"]
+IZ["date-buckets.ts"]
+J0["date-format.pipe.ts"]
+J1["date-format.ts"]
+J2["debounced-text.ts"]
+J3["download-json.ts"]
+J4["fingerprint.ts"]
+J5["format-settings.testing.ts"]
+J6["format-settings.ts"]
+J7["hidden-amount.ts"]
+J8["hydration-status.ts"]
+J9["iban.ts"]
+JA["index.ts"]
+JB["link-control-to-setting.ts"]
+JC["locale-presets.ts"]
+JD["money-color.ts"]
+JE["number-format.ts"]
+JF["pagination.ts"]
+JG["percentage.ts"]
+JH["quick-ranges.ts"]
+JI["range-expression.ts"]
+JJ["search-params.ts"]
+JK["selection-model.ts"]
+JL["signed-amount.pipe.ts"]
+JM["sortable.ts"]
+JN["structural-filters.ts"]
+JO["theme-hooks.ts"]
+JP["unrendered-markup.testing.ts"]
+subgraph JQ["validators"]
+JR["iban.validator.ts"]
+JS["percentage.validator.ts"]
 end
-JS["with-archivable.ts"]
-JT["with-persisted-crud.ts"]
+JT["with-archivable.ts"]
+JU["with-persisted-crud.ts"]
 end
 end
 end
@@ -976,7 +977,7 @@ end
 5-->4
 5-->6
 6-->15
-6-->J9
+6-->JA
 8-->B
 8-->G
 9-->H
@@ -1017,7 +1018,7 @@ T-->S
 T-->10
 T-->1B
 T-->51
-T-->J9
+T-->JA
 V-->S
 V-->10
 W-->S
@@ -1089,7 +1090,7 @@ Z-->S
 1K-->1I
 1K-->1J
 1M-->15
-1M-->J9
+1M-->JA
 1N-->1R
 1N-->1V
 1N-->15
@@ -1105,7 +1106,7 @@ Z-->S
 1T-->1R
 1T-->15
 1T-->5A
-1T-->J9
+1T-->JA
 1U-->1M
 1U-->1N
 1U-->1O
@@ -1121,32 +1122,32 @@ Z-->S
 1Y-->1K
 1Y-->30
 1Y-->3F
-1Y-->H4
-1Y-->H8
-1Y-->IP
+1Y-->H5
+1Y-->H9
+1Y-->IQ
 21-->F
 21-->2O
 21-->3F
-21-->H4
-21-->H8
-21-->IP
+21-->H5
+21-->H9
+21-->IQ
 23-->F
-23-->H4
-23-->H8
-23-->IP
+23-->H5
+23-->H9
+23-->IQ
 24-->1Y
 27-->26
-29-->J9
+29-->JA
 2A-->29
 2A-->2B
 2A-->2C
 2B-->29
 2B-->15
-2B-->J9
+2B-->JA
 2C-->29
 2C-->2B
 2C-->15
-2C-->J9
+2C-->JA
 2E-->2F
 2E-->2G
 2E-->2I
@@ -1195,28 +1196,28 @@ Z-->S
 37-->4A
 37-->4W
 37-->5A
-37-->J9
+37-->JA
 38-->15
 38-->4W
 38-->51
-38-->J9
+38-->JA
 39-->3I
 39-->15
 39-->4W
-39-->J9
+39-->JA
 3A-->3B
 3A-->4A
-3A-->GX
-3A-->J9
+3A-->GY
+3A-->JA
 3B-->4A
-3B-->GX
-3B-->J9
+3B-->GY
+3B-->JA
 3C-->15
 3C-->4A
 3C-->4W
 3D-->15
 3D-->4W
-3D-->J9
+3D-->JA
 3E-->3I
 3E-->3K
 3E-->M
@@ -1240,13 +1241,13 @@ Z-->S
 3G-->38
 3G-->3H
 3G-->15
-3G-->J9
+3G-->JA
 3H-->37
 3H-->38
 3H-->3I
 3H-->4A
 3H-->4W
-3H-->J9
+3H-->JA
 3I-->15
 3I-->4W
 3I-->56
@@ -1259,23 +1260,23 @@ Z-->S
 3K-->4W
 3K-->5A
 3M-->15
-3M-->J9
+3M-->JA
 3N-->3M
 3N-->15
-3N-->J9
+3N-->JA
 3O-->3Q
 3O-->45
-3O-->J9
+3O-->JA
 3P-->3W
 3P-->15
 3Q-->3P
 3Q-->3W
 3Q-->15
-3Q-->J9
+3Q-->JA
 3R-->3P
 3R-->3W
 3R-->15
-3R-->J9
+3R-->JA
 3S-->3W
 3S-->15
 3T-->15
@@ -1283,7 +1284,7 @@ Z-->S
 3U-->3W
 3U-->4I
 3U-->15
-3V-->J9
+3V-->JA
 3W-->3T
 3W-->3X
 3W-->15
@@ -1294,31 +1295,31 @@ Z-->S
 3Z-->3Q
 3Z-->45
 3Z-->15
-3Z-->J9
+3Z-->JA
 40-->15
 41-->15
-41-->J9
-42-->J9
+41-->JA
+42-->JA
 43-->44
 44-->45
 44-->15
 45-->3Q
 45-->15
-45-->J9
+45-->JA
 46-->47
 46-->49
 46-->4R
 46-->15
 47-->3Q
 47-->45
-47-->J9
+47-->JA
 48-->45
 48-->4T
-48-->J9
+48-->JA
 49-->3Q
 49-->3Z
 49-->45
-49-->J9
+49-->JA
 4A-->3M
 4A-->3N
 4A-->3O
@@ -1369,25 +1370,25 @@ Z-->S
 4C-->5
 4C-->15
 4D-->15
-4D-->J9
+4D-->JA
 4E-->4U
-4G-->J9
+4G-->JA
 4H-->3W
 4H-->15
-4I-->J9
-4J-->J9
+4I-->JA
+4J-->JA
 4K-->3W
 4K-->M
 4K-->15
-4K-->J9
+4K-->JA
 4L-->4K
-4L-->J9
+4L-->JA
 4M-->15
-4M-->J9
+4M-->JA
 4N-->4H
 4N-->15
 4N-->10
-4N-->J9
+4N-->JA
 4O-->3P
 4O-->3S
 4O-->15
@@ -1399,13 +1400,13 @@ Z-->S
 4R-->44
 4S-->3W
 4S-->15
-4S-->J9
+4S-->JA
 4T-->3W
 4T-->4H
 4T-->15
 4U-->3Q
 4U-->15
-4U-->J9
+4U-->JA
 4W-->4X
 4W-->4Y
 4Y-->4X
@@ -1419,7 +1420,7 @@ Z-->S
 53-->52
 53-->5H
 55-->15
-55-->J9
+55-->JA
 56-->55
 56-->57
 56-->58
@@ -1434,7 +1435,7 @@ Z-->S
 5B-->15
 5C-->5F
 5C-->15
-5C-->J9
+5C-->JA
 5D-->5B
 5D-->5F
 5D-->15
@@ -1443,7 +1444,7 @@ Z-->S
 5E-->15
 5F-->6
 5F-->15
-5F-->J9
+5F-->JA
 5H-->5I
 5I-->F
 5I-->10
@@ -1461,54 +1462,54 @@ Z-->S
 5O-->15
 5P-->66
 5P-->68
-5P-->GX
+5P-->GY
 5Q-->4A
-5Q-->J9
+5Q-->JA
 5R-->15
 5R-->3F
 5R-->4A
-5R-->J9
-5U-->HV
-5U-->J9
+5R-->JA
+5U-->HW
+5U-->JA
 5W-->5Q
 5W-->5R
 5W-->15
 5W-->4A
-5W-->GX
-5W-->HV
-5W-->J9
+5W-->GY
+5W-->HW
+5W-->JA
 5Y-->5Q
 5Y-->5R
 5Y-->15
 5Y-->3F
 5Y-->4A
-5Y-->GX
-5Y-->HV
+5Y-->GY
+5Y-->HW
 60-->5L
 60-->5M
 60-->5U
-60-->HV
+60-->HW
 62-->5M
 62-->5O
 62-->15
-62-->HV
-62-->J9
-62-->JQ
+62-->HW
+62-->JA
 62-->JR
+62-->JS
 64-->5W
 64-->15
 64-->3F
 64-->8X
-64-->HV
-64-->J9
+64-->HW
+64-->JA
 66-->6B
 66-->5U
 66-->62
 66-->64
 66-->3F
 66-->8X
-66-->HV
-66-->J9
+66-->HW
+66-->JA
 68-->5L
 68-->5M
 68-->5N
@@ -1518,8 +1519,8 @@ Z-->S
 68-->62
 68-->15
 68-->3F
-68-->HV
-68-->J9
+68-->HW
+68-->JA
 69-->5U
 69-->5W
 69-->5Y
@@ -1531,38 +1532,38 @@ Z-->S
 6A-->5O
 6A-->5P
 6A-->69
-6B-->J9
+6B-->JA
 6D-->F
-6D-->HV
-6D-->J9
+6D-->HW
+6D-->JA
 6E-->F
 6E-->4W
 6F-->6P
 6G-->6S
 6J-->6E
 6J-->F
-6J-->HV
+6J-->HW
 6L-->6D
 6L-->6E
-6L-->HV
+6L-->HW
 6N-->6D
-6N-->HV
+6N-->HW
 6P-->6D
 6P-->6E
 6P-->6J
 6P-->6L
 6P-->6N
 6P-->F
-6P-->HV
+6P-->HW
 6Q-->6S
 6S-->F
 6S-->5H
-6S-->H4
-6S-->H8
-6S-->HO
-6S-->HX
-6S-->I9
-6S-->IP
+6S-->H5
+6S-->H9
+6S-->HP
+6S-->HY
+6S-->IA
+6S-->IQ
 6T-->6F
 6T-->6G
 6T-->6Q
@@ -1576,18 +1577,18 @@ Z-->S
 6Y-->3F
 6Y-->4W
 6Z-->15
-6Z-->HV
+6Z-->HW
 72-->6W
 72-->6Z
 72-->74
 72-->M
 72-->15
 72-->3F
-72-->HV
-72-->J9
+72-->HW
+72-->JA
 74-->6W
 74-->15
-74-->HV
+74-->HW
 75-->72
 75-->74
 75-->79
@@ -1599,22 +1600,22 @@ Z-->S
 77-->M
 77-->15
 77-->3F
-77-->HV
+77-->HW
 79-->7I
 79-->3F
-79-->HV
-79-->J9
+79-->HW
+79-->JA
 7B-->7H
 7B-->77
 7B-->M
 7B-->15
 7B-->3F
-7B-->HV
-7B-->J9
+7B-->HW
+7B-->JA
 7D-->7K
 7D-->7M
-7D-->HV
-7D-->J9
+7D-->HW
+7D-->JA
 7F-->7I
 7F-->7L
 7F-->7M
@@ -1623,8 +1624,8 @@ Z-->S
 7F-->7D
 7F-->15
 7F-->3F
-7F-->HV
-7F-->J9
+7F-->HW
+7F-->JA
 7G-->6V
 7G-->6W
 7G-->6X
@@ -1646,15 +1647,15 @@ Z-->S
 7M-->15
 7M-->3F
 7M-->4W
-7M-->J9
+7M-->JA
 7O-->7T
-7R-->HV
+7R-->HW
 7T-->7W
 7T-->7X
 7T-->7Y
 7T-->7Z
 7T-->7R
-7T-->HV
+7T-->HW
 7U-->7T
 7Y-->7W
 7Z-->7X
@@ -1663,19 +1664,19 @@ Z-->S
 82-->15
 82-->4W
 86-->3F
-86-->HV
-86-->J9
+86-->HW
+86-->JA
 88-->3F
 88-->5A
-88-->HV
-88-->J9
+88-->HW
+88-->JA
 8A-->8Z
 8A-->90
 8A-->3F
 8A-->4A
-8A-->GX
-8A-->HV
-8A-->J9
+8A-->GY
+8A-->HW
+8A-->JA
 8C-->82
 8C-->83
 8C-->8Z
@@ -1683,16 +1684,16 @@ Z-->S
 8C-->8E
 8C-->8G
 8C-->3F
-8C-->HV
-8C-->J9
+8C-->HW
+8C-->JA
 8E-->3F
-8E-->HV
+8E-->HW
 8G-->83
-8G-->HV
+8G-->HW
 8I-->8U
 8I-->8V
 8I-->15
-8I-->HV
+8I-->HW
 8K-->8U
 8K-->8V
 8K-->8Z
@@ -1707,8 +1708,8 @@ Z-->S
 8K-->8T
 8K-->3F
 8K-->4A
-8K-->HV
-8K-->J9
+8K-->HW
+8K-->JA
 8L-->86
 8L-->88
 8L-->8A
@@ -1724,33 +1725,33 @@ Z-->S
 8N-->3F
 8N-->4A
 8N-->5A
-8N-->GX
-8N-->HV
-8N-->J9
+8N-->GY
+8N-->HW
+8N-->JA
 8P-->8Z
 8P-->90
 8P-->3F
-8P-->HV
-8P-->J9
+8P-->HW
+8P-->JA
 8R-->8Y
 8R-->8Z
 8R-->90
 8R-->3F
 8R-->4A
 8R-->5A
-8R-->GX
-8R-->HV
-8R-->J9
+8R-->GY
+8R-->HW
+8R-->JA
 8T-->8Z
 8T-->3F
-8T-->HV
-8T-->J9
+8T-->HW
+8T-->JA
 8U-->8V
 8U-->15
 8U-->4W
 8V-->15
 8W-->8K
-8W-->GX
+8W-->GY
 8X-->8L
 8X-->8W
 8X-->8Z
@@ -1762,45 +1763,45 @@ Z-->S
 8Z-->3F
 8Z-->4A
 8Z-->5A
-8Z-->J9
+8Z-->JA
 90-->15
 90-->5A
-90-->J9
+90-->JA
 94-->97
 94-->99
 94-->15
 94-->2S
 94-->4W
-94-->HV
-94-->J9
+94-->HW
+94-->JA
 95-->94
 97-->2S
-97-->HV
+97-->HW
 99-->15
 99-->2S
-99-->HV
+99-->HW
 9A-->95
 9E-->9H
 9E-->9J
 9E-->3F
-9E-->HV
+9E-->HW
 9F-->9E
 9F-->9H
 9F-->9J
 9H-->3F
 9H-->4A
-9H-->GX
-9H-->HV
-9H-->J9
+9H-->GY
+9H-->HW
+9H-->JA
 9J-->15
 9J-->3F
 9J-->4A
 9J-->5A
-9J-->GX
-9J-->HV
-9J-->J9
+9J-->GY
+9J-->HW
+9J-->JA
 9K-->9E
-9K-->GX
+9K-->GY
 9L-->9F
 9L-->9K
 9P-->A6
@@ -1808,21 +1809,21 @@ Z-->S
 9P-->15
 9P-->3F
 9P-->4A
-9P-->HV
-9P-->J9
+9P-->HW
+9P-->JA
 9R-->A7
-9R-->HV
+9R-->HW
 9T-->9P
 9T-->9Z
 9T-->A2
 9T-->3F
-9T-->HV
-9T-->J9
+9T-->HW
+9T-->JA
 9V-->15
 9V-->1K
-9V-->HV
+9V-->HW
 9X-->AA
-9X-->HV
+9X-->HW
 9Z-->A7
 9Z-->A8
 9Z-->AA
@@ -1831,8 +1832,8 @@ Z-->S
 9Z-->9X
 9Z-->15
 9Z-->3F
-9Z-->HV
-9Z-->J9
+9Z-->HW
+9Z-->JA
 A0-->9P
 A0-->9R
 A0-->9T
@@ -1847,30 +1848,31 @@ A2-->AC
 A2-->AD
 A2-->A4
 A2-->3F
-A2-->HV
-A2-->J9
+A2-->HW
+A2-->JA
 A4-->AD
 A5-->15
 A6-->15
 A6-->4A
-A6-->HV
-A6-->J9
+A6-->HW
+A6-->JA
 A7-->A5
 A7-->15
 A7-->4A
-A7-->HV
-A7-->J9
+A7-->HW
+A7-->JA
+A8-->AE
 A8-->15
 A8-->3F
 A8-->4A
 A8-->5A
-A8-->J9
+A8-->JA
 A9-->9T
-A9-->GX
+A9-->GY
 AA-->15
 AA-->4A
-AA-->HV
-AA-->J9
+AA-->HW
+AA-->JA
 AB-->A0
 AB-->A5
 AB-->A6
@@ -1881,686 +1883,687 @@ AB-->AA
 AB-->AC
 AB-->AD
 AC-->4A
-AC-->GX
-AC-->J9
-AH-->AQ
-AH-->HV
-AJ-->AR
-AJ-->AL
-AJ-->HV
-AL-->AR
-AL-->HV
-AN-->AR
-AN-->HV
-AO-->AH
-AO-->AJ
-AO-->AL
-AO-->AN
-AS-->AH
-AS-->AJ
-AS-->AN
-AS-->AR
+AC-->GY
+AC-->JA
+AE-->4A
+AI-->AR
+AI-->HW
+AK-->AS
+AK-->AM
+AK-->HW
+AM-->AS
+AM-->HW
+AO-->AS
+AO-->HW
+AP-->AI
+AP-->AK
+AP-->AM
+AP-->AO
+AT-->AI
+AT-->AK
 AT-->AO
-AT-->AR
 AT-->AS
-AX-->27
-AX-->HV
-AY-->AX
-AZ-->AX
+AU-->AP
+AU-->AS
+AU-->AT
+AY-->27
+AY-->HW
+AZ-->AY
 B0-->AY
-B0-->AZ
-B2-->15
-B3-->B2
+B1-->AZ
+B1-->B0
 B3-->15
-B3-->1U
-B3-->HV
-B3-->J9
-B6-->BY
-B6-->6A
-B6-->HV
-B8-->HV
-BA-->B3
-BA-->HV
-BC-->B3
-BC-->BA
-BC-->1U
-BC-->HV
-BE-->BX
-BE-->1U
-BE-->3F
-BE-->HV
-BG-->B2
-BG-->B3
-BG-->BW
-BG-->C3
-BG-->C4
-BG-->BC
-BG-->BI
-BG-->BM
-BG-->15
-BG-->1U
-BG-->HV
-BI-->BW
-BI-->1U
-BI-->HV
-BI-->J9
-BK-->C4
-BK-->HV
-BM-->C4
-BM-->BK
-BM-->HV
-BO-->BY
-BO-->C3
-BO-->BE
-BO-->BV
-BO-->15
-BO-->1U
-BO-->HV
-BQ-->BX
-BQ-->BZ
-BQ-->1U
-BQ-->3F
-BQ-->HV
-BQ-->J9
-BS-->C0
-BS-->B8
-BS-->BG
-BS-->BO
-BS-->BQ
-BS-->3F
-BS-->HV
-BT-->BG
-BT-->BI
-BT-->BO
-BT-->BQ
-BT-->BS
-BV-->BY
-BV-->B6
-BV-->15
-BV-->HV
-BW-->1U
-BW-->HV
-BX-->15
+B4-->B3
+B4-->15
+B4-->1U
+B4-->HW
+B4-->JA
+B7-->BZ
+B7-->6A
+B7-->HW
+B9-->HW
+BB-->B4
+BB-->HW
+BD-->B4
+BD-->BB
+BD-->1U
+BD-->HW
+BF-->BY
+BF-->1U
+BF-->3F
+BF-->HW
+BH-->B3
+BH-->B4
+BH-->BX
+BH-->C4
+BH-->C5
+BH-->BD
+BH-->BJ
+BH-->BN
+BH-->15
+BH-->1U
+BH-->HW
+BJ-->BX
+BJ-->1U
+BJ-->HW
+BJ-->JA
+BL-->C5
+BL-->HW
+BN-->C5
+BN-->BL
+BN-->HW
+BP-->BZ
+BP-->C4
+BP-->BF
+BP-->BW
+BP-->15
+BP-->1U
+BP-->HW
+BR-->BY
+BR-->C0
+BR-->1U
+BR-->3F
+BR-->HW
+BR-->JA
+BT-->C1
+BT-->B9
+BT-->BH
+BT-->BP
+BT-->BR
+BT-->3F
+BT-->HW
+BU-->BH
+BU-->BJ
+BU-->BP
+BU-->BR
+BU-->BT
+BW-->BZ
+BW-->B7
+BW-->15
+BW-->HW
 BX-->1U
-BX-->J9
+BX-->HW
 BY-->15
+BY-->1U
+BY-->JA
 BZ-->15
-BZ-->1U
-BZ-->5A
-BZ-->J9
-C0-->B2
-C0-->BW
-C0-->BY
-C0-->C3
 C0-->15
 C0-->1U
-C0-->3F
-C0-->6A
-C0-->J9
-C1-->BS
-C2-->B2
+C0-->5A
+C0-->JA
+C1-->B3
+C1-->BX
+C1-->BZ
+C1-->C4
+C1-->15
+C1-->1U
+C1-->3F
+C1-->6A
+C1-->JA
 C2-->BT
-C2-->BY
-C2-->C1
-C2-->C3
-C3-->15
-C3-->4W
-C4-->B2
+C3-->B3
+C3-->BU
+C3-->BZ
+C3-->C2
+C3-->C4
 C4-->15
-C4-->1U
-C4-->HV
-C4-->J9
-C6-->4A
-C9-->C6
-C9-->DA
-C9-->HV
-C9-->J9
-CB-->D6
-CB-->HV
-CD-->HV
-CF-->D7
-CF-->D8
-CF-->DA
-CF-->3F
-CF-->4A
-CF-->HV
-CH-->DA
-CH-->51
-CH-->GX
-CH-->HV
-CJ-->D5
-CJ-->DA
-CJ-->CD
-CJ-->3F
-CJ-->4A
-CJ-->GX
-CJ-->HV
-CJ-->J9
-CL-->D8
-CL-->DA
-CL-->C9
-CL-->CN
-CL-->3F
-CL-->4A
-CL-->HV
-CL-->J9
-CN-->HV
-CP-->D6
-CP-->DA
-CP-->CB
-CR-->D6
-CR-->DA
-CR-->HV
-CT-->DA
-CT-->DD
-CT-->CF
-CT-->CJ
-CT-->CL
-CT-->CN
-CT-->CP
-CT-->CR
-CT-->CX
-CT-->D4
-CT-->3F
-CT-->4A
-CT-->GX
-CT-->HV
-CT-->J9
-CV-->D6
-CV-->DA
-CV-->C9
-CV-->CB
-CV-->CH
-CV-->CP
-CV-->CR
-CV-->HV
-CX-->DA
-CX-->3F
-CX-->4A
-CX-->5A
-CX-->GX
-CX-->HV
-CX-->J9
-CY-->C9
-CY-->CB
-CY-->CD
-CY-->CF
-CY-->CJ
-CY-->CL
-CY-->CR
-CY-->CT
-CY-->CV
-CY-->CX
-CY-->D0
-CY-->D2
-CY-->D4
-D0-->D2
-D0-->HV
-D2-->D8
-D2-->DA
-D2-->DC
-D2-->DD
-D2-->HV
-D2-->J9
-D4-->DA
-D4-->DC
-D4-->DD
-D4-->D2
-D4-->15
-D4-->HV
-D5-->4A
-D5-->GX
-D5-->J9
-D6-->15
-D7-->D8
+C4-->4W
+C5-->B3
+C5-->15
+C5-->1U
+C5-->HW
+C5-->JA
+C7-->4A
+CA-->C7
+CA-->DB
+CA-->HW
+CA-->JA
+CC-->D7
+CC-->HW
+CE-->HW
+CG-->D8
+CG-->D9
+CG-->DB
+CG-->3F
+CG-->4A
+CG-->HW
+CI-->DB
+CI-->51
+CI-->GY
+CI-->HW
+CK-->D6
+CK-->DB
+CK-->CE
+CK-->3F
+CK-->4A
+CK-->GY
+CK-->HW
+CK-->JA
+CM-->D9
+CM-->DB
+CM-->CA
+CM-->CO
+CM-->3F
+CM-->4A
+CM-->HW
+CM-->JA
+CO-->HW
+CQ-->D7
+CQ-->DB
+CQ-->CC
+CS-->D7
+CS-->DB
+CS-->HW
+CU-->DB
+CU-->DE
+CU-->CG
+CU-->CK
+CU-->CM
+CU-->CO
+CU-->CQ
+CU-->CS
+CU-->CY
+CU-->D5
+CU-->3F
+CU-->4A
+CU-->GY
+CU-->HW
+CU-->JA
+CW-->D7
+CW-->DB
+CW-->CA
+CW-->CC
+CW-->CI
+CW-->CQ
+CW-->CS
+CW-->HW
+CY-->DB
+CY-->3F
+CY-->4A
+CY-->5A
+CY-->GY
+CY-->HW
+CY-->JA
+CZ-->CA
+CZ-->CC
+CZ-->CE
+CZ-->CG
+CZ-->CK
+CZ-->CM
+CZ-->CS
+CZ-->CU
+CZ-->CW
+CZ-->CY
+CZ-->D1
+CZ-->D3
+CZ-->D5
+D1-->D3
+D1-->HW
+D3-->D9
+D3-->DB
+D3-->DD
+D3-->DE
+D3-->HW
+D3-->JA
+D5-->DB
+D5-->DD
+D5-->DE
+D5-->D3
+D5-->15
+D5-->HW
+D6-->4A
+D6-->GY
+D6-->JA
 D7-->15
-D7-->4A
-D7-->HV
-D7-->J9
-D8-->J9
-D9-->CT
-D9-->CV
-D9-->D0
-D9-->GX
-DA-->C6
-DA-->D8
-DA-->15
-DA-->3F
-DA-->4A
-DA-->4W
-DA-->51
-DA-->5A
-DA-->J9
-DB-->CY
-DB-->D6
-DB-->D8
+D8-->D9
+D8-->15
+D8-->4A
+D8-->HW
+D8-->JA
+D9-->JA
+DA-->CU
+DA-->CW
+DA-->D1
+DA-->GY
+DB-->C7
 DB-->D9
-DB-->DA
-DB-->DC
-DB-->DD
-DC-->15
+DB-->15
+DB-->3F
+DB-->4A
+DB-->4W
+DB-->51
+DB-->5A
+DB-->JA
+DC-->CZ
+DC-->D7
+DC-->D9
+DC-->DA
+DC-->DB
+DC-->DD
+DC-->DE
 DD-->15
-DG-->DI
-DG-->DM
-DG-->DO
-DG-->DQ
-DI-->DK
-DI-->DM
-DI-->DO
-DI-->DQ
-DI-->HV
-DK-->DT
-DK-->7G
-DK-->HV
-DM-->DT
-DM-->2H
-DM-->3F
-DM-->7G
-DM-->HV
-DO-->15
-DO-->2H
-DO-->3F
-DO-->7G
-DO-->HV
-DO-->J9
-DQ-->15
-DQ-->3F
-DQ-->7G
-DQ-->HV
-DQ-->J9
-DR-->DG
-DR-->DS
-DS-->DI
-DT-->7G
-DT-->HV
-DW-->DY
-DW-->E0
-DW-->E2
-DW-->E4
-DW-->E6
-DW-->E8
-DW-->EA
-DW-->EC
-DW-->EE
-DY-->E4
-DY-->15
-DY-->2A
-DY-->HV
-DY-->J9
-E0-->15
-E0-->2A
-E0-->GX
-E0-->HV
-E2-->EG
-E2-->HV
-E4-->15
-E4-->2A
-E4-->GX
-E4-->HV
-E4-->J9
-E6-->EH
-E6-->EL
-E6-->DY
-E6-->E0
-E6-->E8
-E6-->EA
-E6-->EC
-E6-->2A
-E6-->3F
-E6-->HV
-E6-->J9
-E8-->EI
-E8-->15
-E8-->1K
-E8-->3F
-E8-->HV
-E8-->J9
-E8-->JR
-EA-->15
-EA-->3F
-EA-->HV
-EA-->J9
-EC-->EJ
-EC-->15
-EC-->2A
-EC-->3F
-EC-->GX
-EC-->HV
-EC-->J9
-EE-->EG
-EE-->EL
-EE-->E2
-EE-->E8
-EE-->15
-EE-->3F
-EE-->HV
-EE-->J9
-EF-->DW
-EF-->EG
+DE-->15
+DH-->DJ
+DH-->DN
+DH-->DP
+DH-->DR
+DJ-->DL
+DJ-->DN
+DJ-->DP
+DJ-->DR
+DJ-->HW
+DL-->DU
+DL-->7G
+DL-->HW
+DN-->DU
+DN-->2H
+DN-->3F
+DN-->7G
+DN-->HW
+DP-->15
+DP-->2H
+DP-->3F
+DP-->7G
+DP-->HW
+DP-->JA
+DR-->15
+DR-->3F
+DR-->7G
+DR-->HW
+DR-->JA
+DS-->DH
+DS-->DT
+DT-->DJ
+DU-->7G
+DU-->HW
+DX-->DZ
+DX-->E1
+DX-->E3
+DX-->E5
+DX-->E7
+DX-->E9
+DX-->EB
+DX-->ED
+DX-->EF
+DZ-->E5
+DZ-->15
+DZ-->2A
+DZ-->HW
+DZ-->JA
+E1-->15
+E1-->2A
+E1-->GY
+E1-->HW
+E3-->EH
+E3-->HW
+E5-->15
+E5-->2A
+E5-->GY
+E5-->HW
+E5-->JA
+E7-->EI
+E7-->EM
+E7-->DZ
+E7-->E1
+E7-->E9
+E7-->EB
+E7-->ED
+E7-->2A
+E7-->3F
+E7-->HW
+E7-->JA
+E9-->EJ
+E9-->15
+E9-->1K
+E9-->3F
+E9-->HW
+E9-->JA
+E9-->JS
+EB-->15
+EB-->3F
+EB-->HW
+EB-->JA
+ED-->EK
+ED-->15
+ED-->2A
+ED-->3F
+ED-->GY
+ED-->HW
+ED-->JA
 EF-->EH
-EF-->EI
-EF-->EJ
-EF-->EK
-EF-->EL
+EF-->EM
+EF-->E3
+EF-->E9
+EF-->15
+EF-->3F
+EF-->HW
+EF-->JA
+EG-->DX
 EG-->EH
 EG-->EI
-EG-->15
-EG-->2A
-EG-->HV
-EG-->J9
+EG-->EJ
+EG-->EK
+EG-->EL
+EG-->EM
+EH-->EI
+EH-->EJ
+EH-->15
 EH-->2A
-EH-->HV
-EH-->J9
-EI-->15
-EJ-->2A
-EJ-->J9
-EK-->E6
-EK-->EE
-EK-->GX
-EL-->15
-EL-->2A
-EL-->3F
-EL-->4W
-EL-->J9
-EN-->HV
-EQ-->EN
-EQ-->F5
-EQ-->ES
-EQ-->EU
-EQ-->3F
-EQ-->4A
-EQ-->HV
-EQ-->J9
-ES-->EN
-ES-->HV
-EU-->EN
-EU-->HV
-EV-->EQ
-EV-->ES
-EV-->EU
-EV-->EZ
-EV-->F1
-EX-->HV
-EZ-->EQ
-EZ-->F1
-EZ-->3F
-EZ-->HV
-F1-->F4
-F1-->F5
-F1-->EX
-F1-->3F
-F1-->4A
-F1-->GX
-F1-->HV
-F1-->J9
-F2-->EV
+EH-->HW
+EH-->JA
+EI-->2A
+EI-->HW
+EI-->JA
+EJ-->15
+EK-->2A
+EK-->JA
+EL-->E7
+EL-->EF
+EL-->GY
+EM-->15
+EM-->2A
+EM-->3F
+EM-->4W
+EM-->JA
+EO-->HW
+ER-->EO
+ER-->F6
+ER-->ET
+ER-->EV
+ER-->3F
+ER-->4A
+ER-->HW
+ER-->JA
+ET-->EO
+ET-->HW
+EV-->EO
+EV-->HW
+EW-->ER
+EW-->ET
+EW-->EV
+EW-->F0
+EW-->F2
+EY-->HW
+F0-->ER
+F0-->F2
+F0-->3F
+F0-->HW
+F2-->F5
 F2-->F6
-F3-->15
-F3-->4A
-F4-->HV
-F5-->F3
-F5-->15
-F5-->3F
-F5-->4A
-F5-->4W
-F5-->5A
-F5-->J9
-F6-->EZ
-FA-->F
-FA-->HV
-FB-->FR
-FD-->15
-FD-->1U
-FD-->3F
-FD-->C2
-FD-->HV
-FF-->27
-FF-->HV
-FH-->FA
-FH-->F
-FH-->HV
-FJ-->3F
-FJ-->HV
-FJ-->J9
-FL-->9A
-FL-->HV
-FN-->FD
-FN-->15
-FN-->3F
-FN-->C2
-FN-->HV
-FN-->J9
-FP-->F
-FP-->HV
-FP-->J9
-FR-->FF
-FR-->FH
-FR-->FJ
-FR-->FL
-FR-->FN
-FR-->FP
-FR-->FT
-FR-->FV
-FR-->FX
-FR-->HV
-FT-->3F
-FT-->HV
-FT-->J9
-FV-->3F
-FV-->HV
-FV-->J9
-FX-->3F
-FX-->51
-FX-->HV
-FY-->FB
-FY-->FZ
-FZ-->FR
-G1-->15
-G4-->15
-G4-->3F
-G4-->56
-G4-->HV
-G4-->J9
-G6-->G1
-G7-->G9
-G7-->GD
-G7-->GF
-G7-->GJ
-G7-->GL
-G9-->G1
-G9-->M
-G9-->3F
-G9-->HV
-GB-->G1
-GB-->GO
-GB-->G6
-GB-->HV
-GB-->J9
-GD-->G1
-GD-->G4
-GD-->M
-GD-->15
-GD-->3F
-GD-->56
-GD-->7G
-GD-->HV
-GD-->J9
-GF-->G1
-GF-->GN
-GF-->M
-GF-->3F
-GF-->HV
-GF-->J9
-GH-->G1
-GH-->GO
-GH-->G6
-GH-->HV
-GH-->J9
-GJ-->G1
-GJ-->GN
-GJ-->GO
-GJ-->GQ
-GJ-->G9
-GJ-->GB
-GJ-->GD
-GJ-->GF
-GJ-->GH
-GJ-->GL
-GJ-->M
-GJ-->15
-GJ-->3F
-GJ-->5A
-GJ-->7G
-GJ-->HV
-GJ-->J9
-GL-->3F
-GL-->5A
-GL-->HV
-GL-->J9
-GM-->GP
-GN-->15
-GN-->5A
+F2-->EY
+F2-->3F
+F2-->4A
+F2-->GY
+F2-->HW
+F2-->JA
+F3-->EW
+F3-->F7
+F4-->15
+F4-->4A
+F5-->HW
+F6-->F4
+F6-->15
+F6-->3F
+F6-->4A
+F6-->4W
+F6-->5A
+F6-->JA
+F7-->F0
+FB-->F
+FB-->HW
+FC-->FS
+FE-->15
+FE-->1U
+FE-->3F
+FE-->C3
+FE-->HW
+FG-->27
+FG-->HW
+FI-->FB
+FI-->F
+FI-->HW
+FK-->3F
+FK-->HW
+FK-->JA
+FM-->9A
+FM-->HW
+FO-->FE
+FO-->15
+FO-->3F
+FO-->C3
+FO-->HW
+FO-->JA
+FQ-->F
+FQ-->HW
+FQ-->JA
+FS-->FG
+FS-->FI
+FS-->FK
+FS-->FM
+FS-->FO
+FS-->FQ
+FS-->FU
+FS-->FW
+FS-->FY
+FS-->HW
+FU-->3F
+FU-->HW
+FU-->JA
+FW-->3F
+FW-->HW
+FW-->JA
+FY-->3F
+FY-->51
+FY-->HW
+FZ-->FC
+FZ-->G0
+G0-->FS
+G2-->15
+G5-->15
+G5-->3F
+G5-->56
+G5-->HW
+G5-->JA
+G7-->G2
+G8-->GA
+G8-->GE
+G8-->GG
+G8-->GK
+G8-->GM
+GA-->G2
+GA-->M
+GA-->3F
+GA-->HW
+GC-->G2
+GC-->GP
+GC-->G7
+GC-->HW
+GC-->JA
+GE-->G2
+GE-->G5
+GE-->M
+GE-->15
+GE-->3F
+GE-->56
+GE-->7G
+GE-->HW
+GE-->JA
+GG-->G2
+GG-->GO
+GG-->M
+GG-->3F
+GG-->HW
+GG-->JA
+GI-->G2
+GI-->GP
+GI-->G7
+GI-->HW
+GI-->JA
+GK-->G2
+GK-->GO
+GK-->GP
+GK-->GR
+GK-->GA
+GK-->GC
+GK-->GE
+GK-->GG
+GK-->GI
+GK-->GM
+GK-->M
+GK-->15
+GK-->3F
+GK-->5A
+GK-->7G
+GK-->HW
+GK-->JA
+GM-->3F
+GM-->5A
+GM-->HW
+GM-->JA
+GN-->GQ
 GO-->15
-GO-->J9
-GP-->GJ
-GQ-->15
-GQ-->5A
-GX-->GT
-GX-->GU
-GX-->GW
-GX-->GY
-GX-->GZ
-GZ-->J9
-H2-->H8
-H2-->HM
-H2-->HO
-H2-->HX
-H2-->IP
-H2-->15
-H2-->J9
-H4-->J9
-H6-->J9
-H8-->J9
-HA-->J9
-HC-->H8
-HC-->HZ
-HC-->I3
-HC-->IP
-HE-->J9
-HG-->H8
-HG-->HK
-HG-->J9
-HI-->J9
-HK-->J9
-HM-->HQ
-HM-->IP
-HO-->J9
-HQ-->J9
-HU-->H8
-HU-->I1
-HV-->H2
-HV-->H4
-HV-->H6
-HV-->H8
-HV-->HA
-HV-->HC
-HV-->HE
-HV-->HG
-HV-->HI
-HV-->HK
-HV-->HM
-HV-->HO
-HV-->HQ
-HV-->HS
-HV-->HU
-HV-->HX
-HV-->HZ
-HV-->I1
-HV-->I3
-HV-->I5
-HV-->I7
-HV-->I9
-HV-->IB
-HV-->ID
-HV-->IF
-HV-->IH
-HV-->IJ
-HV-->IL
-HV-->IN
-HV-->IP
-HX-->J9
-HZ-->J9
-I1-->HQ
-I3-->J9
-I5-->HQ
-I5-->IP
-I7-->H8
-I7-->HQ
-I7-->IP
-I7-->J9
-I9-->J9
-IB-->J9
-ID-->H8
-ID-->3F
-IF-->H2
-IF-->H8
-IF-->HQ
-IF-->I9
-IF-->IP
-IF-->15
-IF-->J9
-IH-->J9
-IJ-->IB
-IJ-->IP
-IJ-->J9
-IL-->J9
-IN-->J9
-IP-->J9
-IR-->IY
-IR-->J0
-IV-->J5
-IY-->J5
-IZ-->J0
-J0-->IY
-J0-->J5
-J4-->J5
-J5-->10
-J9-->IR
-J9-->IS
-J9-->IT
-J9-->IU
-J9-->IV
-J9-->IW
-J9-->IX
-J9-->IY
-J9-->J0
-J9-->IZ
-J9-->J1
-J9-->J2
-J9-->J3
-J9-->J5
-J9-->J6
-J9-->J7
-J9-->J8
-J9-->JA
-J9-->JB
-J9-->JC
-J9-->JD
-J9-->JE
-J9-->JF
-J9-->JG
-J9-->JH
-J9-->JI
-J9-->JJ
-J9-->JK
-J9-->JL
-J9-->JM
-J9-->JN
-J9-->JS
-J9-->JT
-JD-->J5
-JG-->IY
-JG-->JH
-JH-->IY
-JK-->IV
+GO-->5A
+GP-->15
+GP-->JA
+GQ-->GK
+GR-->15
+GR-->5A
+GY-->GU
+GY-->GV
+GY-->GX
+GY-->GZ
+GY-->H0
+H0-->JA
+H3-->H9
+H3-->HN
+H3-->HP
+H3-->HY
+H3-->IQ
+H3-->15
+H3-->JA
+H5-->JA
+H7-->JA
+H9-->JA
+HB-->JA
+HD-->H9
+HD-->I0
+HD-->I4
+HD-->IQ
+HF-->JA
+HH-->H9
+HH-->HL
+HH-->JA
+HJ-->JA
+HL-->JA
+HN-->HR
+HN-->IQ
+HP-->JA
+HR-->JA
+HV-->H9
+HV-->I2
+HW-->H3
+HW-->H5
+HW-->H7
+HW-->H9
+HW-->HB
+HW-->HD
+HW-->HF
+HW-->HH
+HW-->HJ
+HW-->HL
+HW-->HN
+HW-->HP
+HW-->HR
+HW-->HT
+HW-->HV
+HW-->HY
+HW-->I0
+HW-->I2
+HW-->I4
+HW-->I6
+HW-->I8
+HW-->IA
+HW-->IC
+HW-->IE
+HW-->IG
+HW-->II
+HW-->IK
+HW-->IM
+HW-->IO
+HW-->IQ
+HY-->JA
+I0-->JA
+I2-->HR
+I4-->JA
+I6-->HR
+I6-->IQ
+I8-->H9
+I8-->HR
+I8-->IQ
+I8-->JA
+IA-->JA
+IC-->JA
+IE-->H9
+IE-->3F
+IG-->H3
+IG-->H9
+IG-->HR
+IG-->IA
+IG-->IQ
+IG-->15
+IG-->JA
+II-->JA
+IK-->IC
+IK-->IQ
+IK-->JA
+IM-->JA
+IO-->JA
+IQ-->JA
+IS-->IZ
+IS-->J1
+IW-->J6
+IZ-->J6
+J0-->J1
+J1-->IZ
+J1-->J6
+J5-->J6
+J6-->10
+JA-->IS
+JA-->IT
+JA-->IU
+JA-->IV
+JA-->IW
+JA-->IX
+JA-->IY
+JA-->IZ
+JA-->J1
+JA-->J0
+JA-->J2
+JA-->J3
+JA-->J4
+JA-->J6
+JA-->J7
+JA-->J8
+JA-->J9
+JA-->JB
+JA-->JC
+JA-->JD
+JA-->JE
+JA-->JF
+JA-->JG
+JA-->JH
+JA-->JI
+JA-->JJ
+JA-->JK
+JA-->JL
+JA-->JM
+JA-->JN
+JA-->JO
+JA-->JT
+JA-->JU
+JE-->J6
+JH-->IZ
+JH-->JI
+JI-->IZ
+JL-->IW
 ```

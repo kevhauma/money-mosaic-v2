@@ -1528,4 +1528,12 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
       "Only real repayments count toward a loan's progress: a payout, a nullified row or a payment from before the loan started no longer makes it look paid off",
     area: 'Loans',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-FUT-10'],
+    title:
+      'The "What do I need to save" chart now runs until your latest goal date, so a goal wanted years out shows its step down instead of falling off the end',
+    area: 'Goals & forecast',
+  },
 ];

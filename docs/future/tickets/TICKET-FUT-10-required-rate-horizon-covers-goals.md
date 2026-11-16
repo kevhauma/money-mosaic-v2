@@ -28,14 +28,14 @@ The chart's length is set from the **measured-rate** ETAs only. In required-rate
 
 ## Acceptance criteria
 
-- [ ] In the example, required-rate mode draws the line to at least 2030-04 and shows the €30,000 step down in 2030-01.
-- [ ] Two goals wanted by 2027-06-30 and 2029-09-30: the line reaches at least 2029-12, and both step-downs are drawn.
-- [ ] When-affordable mode's horizon is unchanged for the same data (13 months in the example).
-- [ ] An undated goal is still counted in `omittedGoalCount` and doesn't stretch the horizon.
-- [ ] The horizon stays capped by a backstop: a goal wanted in 9999 doesn't produce a 95,000-month chart. Reuse the ETA's 600-month `DEFAULT_HORIZON_MONTHS` (`goal-affordability.ts`) rather than inventing a new limit.
-- [ ] Unit tests (forecast store or a pure horizon helper) cover: the example, two dated goals, when-affordable unchanged, the undated goal, and the cap.
-- [ ] `ng lint`, `ng test` and `ng build --configuration development` pass. Verified via the fallow skill and coding-conventions skill.
-- [ ] Browser check: on `/future` in "What do I need to save" mode, a goal dated three years out shows its step down on the chart.
+- [x] In the example, required-rate mode draws the line to at least 2030-04 and shows the €30,000 step down in 2030-01. (`projection-horizon.spec.ts` › "reaches a goal wanted after every measured ETA": last point `2030-04`, the €30,000 purchase in `2030-01`; the store now builds its horizon from [`projectionHorizonMonths`](../../../src/app/feature-future/projection-horizon.ts), passing `requiredPlan().goals` in required-rate mode)
+- [x] Two goals wanted by 2027-06-30 and 2029-09-30: the line reaches at least 2029-12, and both step-downs are drawn. (`projection-horizon.spec.ts` › "reaches the later of two dated goals": steps in `2027-06` and `2029-09`, last point ≥ `2029-12`)
+- [x] When-affordable mode's horizon is unchanged for the same data (13 months in the example). (`projection-horizon.spec.ts` › "leaves the when-affordable horizon on the measured ETAs" = 13; the store passes `[]` for required goals outside required-rate mode, which is the old `max(12, monthsAway + 3)` formula. In required-rate mode the dashed comparison uses the same longer horizon — both lines read the one `horizonMonths` computed in `forecast.store.ts`)
+- [x] An undated goal is still counted in `omittedGoalCount` and doesn't stretch the horizon. (`projection-horizon.spec.ts` › "does not stretch for an undated goal": horizon stays 13 and its plan reason is `no-target-date`, which `omittedGoalCount` in `forecast.store.ts` still counts unchanged; only `required` entries stretch the horizon)
+- [x] The horizon stays capped by a backstop: a goal wanted in 9999 doesn't produce a 95,000-month chart. Reuse the ETA's 600-month `DEFAULT_HORIZON_MONTHS` (`goal-affordability.ts`) rather than inventing a new limit. (`DEFAULT_HORIZON_MONTHS` is now exported from `goal-affordability.ts` and caps each goal's `monthsAvailable` in `projection-horizon.ts`; `projection-horizon.spec.ts` › "caps a goal wanted in 9999" = 603 = 600 + the 3-month headroom)
+- [x] Unit tests (forecast store or a pure horizon helper) cover: the example, two dated goals, when-affordable unchanged, the undated goal, and the cap. (`src/app/feature-future/projection-horizon.spec.ts`: 6 tests, one per case plus the empty 12-month floor, built on the real `computeGoalAffordability`/`computeRequiredSavingRate`/`computeNetWorthProjection`)
+- [x] `ng lint`, `ng test` and `ng build --configuration development` pass. Verified via the fallow skill and coding-conventions skill. (2026-11-16: lint clean, 354 files / 4123 tests pass, dev build complete; `fallow dead-code --baseline` and `fallow health --complexity` both exit 0)
+- [ ] Browser check: on `/future` in "What do I need to save" mode, a goal dated three years out shows its step down on the chart. — not ticked: browser check waived by the user for the v3_code_review_2 batch; ran headless in ticket-worker
 
 ## Notes
 

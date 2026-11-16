@@ -19,6 +19,7 @@ import {
   TransactionsStore,
 } from '@/core/state';
 import { todayIso } from '@/shared/utils';
+import { projectionHorizonMonths } from './projection-horizon';
 
 /**
  * One affordability verdict turned into a purchase the chart can draw. A goal that is affordable
@@ -159,17 +160,24 @@ export const ForecastStore = signalStore(
       }),
     );
 
-    /**
-     * How far the chart looks: to the last drawable purchase plus a little headroom, so the line
-     * after the final goal is visible rather than ending on the step down. With nothing to plot it
-     * still draws a year, which is a forecast rather than an empty frame.
-     */
-    const projectionHorizonMonths = computed(() => {
-      const lastMonthsAway = affordability()
-        .filter((entry) => entry.monthsAway != null)
-        .reduce((max, entry) => Math.max(max, entry.monthsAway as number), 0);
-      return Math.max(12, lastMonthsAway + 3);
-    });
+    /** FUT-05's question read backwards: fix each goal's date, solve for the rate (TICKET-FUT-09). */
+    const requiredPlan = computed(() =>
+      computeRequiredSavingRate(goalsStore.activeGoals(), {
+        today: todayIso(),
+        startingBalance: startingBalance(),
+        safetyNetAmount: forecastSettingsStore.safetyNetAmount(),
+        perMonth: velocity().perMonth,
+      }),
+    );
+
+    const isRequiredRateMode = computed(
+      () => forecastSettingsStore.activeMode() === 'required-rate',
+    );
+
+    /** One horizon for both lines; required-rate mode also reaches each wanted-by date (TICKET-FUT-10). */
+    const horizonMonths = computed(() =>
+      projectionHorizonMonths(affordability(), isRequiredRateMode() ? requiredPlan().goals : []),
+    );
 
     /** The month grid alone, with nothing bought — what the purchase dates below are placed on. */
     const baseProjection = computed(() =>
@@ -178,7 +186,7 @@ export const ForecastStore = signalStore(
         startingBalance: startingBalance(),
         perMonth: velocity().perMonth,
         purchases: [],
-        horizonMonths: projectionHorizonMonths(),
+        horizonMonths: horizonMonths(),
       }),
     );
 
@@ -194,7 +202,7 @@ export const ForecastStore = signalStore(
       // projection that never subtracts goal 1 draws a balance nobody will ever have. It lands on
       // the first plotted month-end rather than on month 0, which stays the untouched starting
       // balance — "here is what you have, here is what happens once you act on this plan".
-      // Index 1 always exists: `projectionHorizonMonths` is never below 12.
+      // Index 1 always exists: the horizon is never below 12.
       const firstMonthEnd = baseProjection()[1].date;
 
       // Every id came from `activeGoals()` a line above, so the lookup cannot miss.
@@ -210,17 +218,7 @@ export const ForecastStore = signalStore(
         startingBalance: startingBalance(),
         perMonth: velocity().perMonth,
         purchases: plottablePurchases(),
-        horizonMonths: projectionHorizonMonths(),
-      }),
-    );
-
-    /** FUT-05's question read backwards: fix each goal's date, solve for the rate (TICKET-FUT-09). */
-    const requiredPlan = computed(() =>
-      computeRequiredSavingRate(goalsStore.activeGoals(), {
-        today: todayIso(),
-        startingBalance: startingBalance(),
-        safetyNetAmount: forecastSettingsStore.safetyNetAmount(),
-        perMonth: velocity().perMonth,
+        horizonMonths: horizonMonths(),
       }),
     );
 
@@ -253,13 +251,9 @@ export const ForecastStore = signalStore(
         startingBalance: startingBalance(),
         perMonth: requiredPlan().planRequiredPerMonth ?? velocity().perMonth,
         purchases: dated,
-        horizonMonths: projectionHorizonMonths(),
+        horizonMonths: horizonMonths(),
       });
     });
-
-    const isRequiredRateMode = computed(
-      () => forecastSettingsStore.activeMode() === 'required-rate',
-    );
 
     return {
       velocity,

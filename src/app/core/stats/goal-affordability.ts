@@ -24,7 +24,7 @@ export type GoalAffordability = {
  * 50 years — a backstop against an absurd date, not a product limit: nobody plans a purchase half
  * a century out, and a date past it is noise dressed up as an answer.
  */
-const DEFAULT_HORIZON_MONTHS = 600;
+export const DEFAULT_HORIZON_MONTHS = 600;
 
 /**
  * Which of the three answers this goal gets. `months` is `Infinity` when the rate is non-positive,

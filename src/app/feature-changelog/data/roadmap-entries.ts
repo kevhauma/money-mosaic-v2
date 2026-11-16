@@ -124,11 +124,6 @@ export const ROADMAP_ENTRIES: readonly RoadmapEntry[] = [
     area: 'Loans',
   },
   {
-    ticketId: 'TICKET-FUT-10',
-    title: 'The "what do I need to save" chart reaches every goal',
-    area: 'Goals & forecast',
-  },
-  {
     ticketId: 'TICKET-STAT-48',
     title: 'Year-over-year comparisons only appear once last year is fully covered by your data',
     area: 'Dashboard',
