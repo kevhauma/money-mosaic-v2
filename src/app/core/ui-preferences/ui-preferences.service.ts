@@ -56,6 +56,12 @@ export class UiPreferencesService {
    */
   private generation = 0;
 
+  /**
+   * The current account's read, shared by every `restore()` until the next reset — so the login
+   * page waiting on it and `rehydrateAll` firing it send one request, not two (TICKET-AUTH-05).
+   */
+  private reading: Promise<void> | null = null;
+
   /** The stored theme, or `undefined` for "never picked" — `ThemeService` resolves the default. */
   readonly themeStyle = computed<ThemeStyleId | undefined>(() => this.preferences().themeStyle);
   readonly hasVisited = computed(() => this.preferences().hasVisited ?? false);
@@ -80,12 +86,12 @@ export class UiPreferencesService {
     if (!this.session.isAuthenticated()) return Promise.resolve();
 
     const generation = this.generation;
-    return this.repository.get().then(
+    return (this.reading ??= this.repository.get().then(
       (stored) => {
         if (generation === this.generation) this.preferences.set({ ...stored, ...this.written });
       },
       (error: unknown) => reportIfUnexpected(error),
-    );
+    ));
   }
 
   setThemeStyle(themeStyle: ThemeStyleId): Promise<void> {
@@ -121,6 +127,7 @@ export class UiPreferencesService {
 
   private reset(): void {
     this.generation += 1;
+    this.reading = null;
     this.written = {};
     this.preferences.set(DEFAULT_UI_PREFERENCES);
   }

@@ -1,10 +1,18 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { Component } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { vi, type MockInstance } from 'vitest';
 import { AuthApiService, type PublicUser } from '@/core/auth';
+import { DEFAULT_UI_PREFERENCES, type UiPreferences } from '@/core/data-access';
+import { UiPreferencesRepository } from '@/core/data-access/ui-preferences.repository';
+import { homeRedirectGuard, markVisitedGuard } from '@/core/onboarding';
+import { fakeUiPreferences } from '@/core/ui-preferences/ui-preferences.testing';
 import { LoginPageComponent } from './login-page.component';
 import { provideFakeApi } from '@/core/data-access/fake-api.testing';
+
+@Component({ template: '' })
+class BlankPage {}
 
 const ADMIN: PublicUser = {
   id: 1,
@@ -17,6 +25,8 @@ describe('LoginPageComponent', () => {
   const api = { login: vi.fn(), logout: vi.fn(), me: vi.fn() };
   let fixture: ComponentFixture<LoginPageComponent>;
   let navigateByUrl: MockInstance<Router['navigateByUrl']>;
+  /** A returning account: it has reached the dashboard before. */
+  let preferences: ReturnType<typeof fakeUiPreferences>['repository'];
 
   /** Types into the two `mm-input`s the way the form's value accessors receive it. */
   const fillIn = (email: string, password: string): void => {
@@ -41,12 +51,14 @@ describe('LoginPageComponent', () => {
 
   beforeEach(async () => {
     vi.clearAllMocks();
+    preferences = fakeUiPreferences({ hasVisited: true }).repository;
     await TestBed.configureTestingModule({
       imports: [LoginPageComponent],
       providers: [
         ...provideFakeApi(),
         provideRouter([]),
         { provide: AuthApiService, useValue: api },
+        { provide: UiPreferencesRepository, useValue: preferences },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(LoginPageComponent);
@@ -98,6 +110,54 @@ describe('LoginPageComponent', () => {
     await submit();
 
     expect(navigateByUrl).toHaveBeenCalledWith('/dashboard');
+  });
+
+  it("navigates only once the account's UI preferences have loaded", async () => {
+    let answer!: (stored: UiPreferences) => void;
+    preferences.get.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    api.login.mockResolvedValue(ADMIN);
+    fillIn('admin', 'admin');
+
+    await submit();
+    expect(navigateByUrl).not.toHaveBeenCalled();
+
+    answer({ id: 1, themeStyle: 'cyberpunk', hasVisited: true, backupReminderDismissed: true });
+    await vi.waitFor(() => expect(navigateByUrl).toHaveBeenCalledWith('/dashboard'));
+  });
+
+  it('still navigates when the preferences read fails', async () => {
+    preferences.get.mockRejectedValueOnce(new HttpErrorResponse({ status: 500 }));
+    api.login.mockResolvedValue(ADMIN);
+    fillIn('admin', 'admin');
+
+    await submit();
+
+    await vi.waitFor(() => expect(navigateByUrl).toHaveBeenCalledWith('/dashboard'));
+  });
+
+  it('takes a returning account from `/` to the dashboard, with one read and no visited write', async () => {
+    navigateByUrl.mockRestore();
+    const router = TestBed.inject(Router);
+    router.resetConfig([
+      { path: '', component: BlankPage, canActivate: [homeRedirectGuard] },
+      { path: 'dashboard', component: BlankPage, canActivate: [markVisitedGuard] },
+    ]);
+    // Answers a macrotask later, as a real request would — after the router's guards, unless awaited.
+    preferences.get.mockImplementationOnce(
+      () =>
+        new Promise((resolve) =>
+          setTimeout(() => resolve({ ...DEFAULT_UI_PREFERENCES, hasVisited: true })),
+        ),
+    );
+    api.login.mockResolvedValue(ADMIN);
+    fixture.componentRef.setInput('returnUrl', '/');
+    fillIn('admin', 'admin');
+
+    await submit();
+
+    await vi.waitFor(() => expect(router.url).toBe('/dashboard'));
+    expect(preferences.get).toHaveBeenCalledOnce();
+    expect(preferences.setHasVisited).not.toHaveBeenCalled();
   });
 
   it("shows the server's message inline, keeps the form usable and clears the password", async () => {

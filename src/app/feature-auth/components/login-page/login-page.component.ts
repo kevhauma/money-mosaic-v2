@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { SessionStore } from '@/core/auth';
+import { UiPreferencesService } from '@/core/ui-preferences';
 // Imported straight from their files rather than through the `@/shared/ui` barrel: that barrel
 // re-exports `mm-privacy-toggle`, which injects `AppSettingsStore` — importing it here would drag
 // `@/core/state` (and every repository behind it) into the login chunk, which is meant to carry
@@ -47,6 +48,7 @@ export class LoginPageComponent {
 
   private readonly sessionStore = inject(SessionStore);
   private readonly router = inject(Router);
+  private readonly uiPreferences = inject(UiPreferencesService);
 
   protected readonly pending = this.sessionStore.pending;
   protected readonly error = this.sessionStore.error;
@@ -80,6 +82,9 @@ export class LoginPageComponent {
       return;
     }
 
+    // The theme and the landing-page / backup-reminder flags must be the new account's before the
+    // guards read them. Shares the read `login` already started, and never rejects (TICKET-AUTH-05).
+    await this.uiPreferences.restore();
     await this.router.navigateByUrl(this.returnUrl() ?? DEFAULT_LANDING_URL);
   }
 }

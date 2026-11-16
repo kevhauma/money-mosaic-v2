@@ -31,14 +31,14 @@ Sign-in starts reloading the account's data but doesn't wait for it. The login p
 
 ## Acceptance criteria
 
-- [ ] After a successful `login`, the login page doesn't call `navigateByUrl` until the preferences read has settled. (`login-page.component.spec.ts` → new case "navigates only once the account's UI preferences have loaded".)
-- [ ] A failed preferences read still navigates. (Same spec, second case.)
-- [ ] Signing in as an account with `hasVisited: true` and `returnUrl=/` lands on `/dashboard`, and sends no `hasVisited` write. (Spec on the guard path or `session.store.spec.ts`.)
-- [ ] The preferences endpoint is called once per sign-in. (Asserted in the same spec through the fake repository.)
-- [ ] Persistence stays behind `UiPreferencesRepository`; no direct API calls from the store or the page.
-- [ ] `ng lint`, `ng test` and `ng build --configuration development` pass, and the bundle budget is unchanged.
-- [ ] Verified via the fallow skill and coding-conventions skill.
-- [ ] Verified live in the browser: sign in as an account with a non-default theme, a dismissed reminder and `hasVisited` set, from `/login?returnUrl=/`. No default-theme flash, no landing page, no reminder, and no preferences write in the network log.
+- [x] After a successful `login`, the login page doesn't call `navigateByUrl` until the preferences read has settled. (`login-page.component.spec.ts` → new case "navigates only once the account's UI preferences have loaded".) (`LoginPageComponent.submit` awaits `UiPreferencesService.restore()` before navigating; the spec holds the read open and asserts no navigation until it resolves, and fails with the await removed.)
+- [x] A failed preferences read still navigates. (Same spec, second case.) ("still navigates when the preferences read fails": a 500 from the fake repository, `restore()` resolves anyway, `navigateByUrl('/dashboard')` is called.)
+- [x] Signing in as an account with `hasVisited: true` and `returnUrl=/` lands on `/dashboard`, and sends no `hasVisited` write. (Spec on the guard path or `session.store.spec.ts`.) (`login-page.component.spec.ts` → "takes a returning account from `/` to the dashboard, with one read and no visited write": real router with `homeRedirectGuard` on `''` and `markVisitedGuard` on `dashboard`, the read answers a macrotask later; ends on `/dashboard`, `setHasVisited` never called. Fails with the await removed.)
+- [x] The preferences endpoint is called once per sign-in. (Asserted in the same spec through the fake repository.) (`UiPreferencesService.restore()` now shares one in-flight read per account (`reading`, dropped by `reset()`), so `rehydrateAll`'s call and the page's await are one `get`; the same spec asserts `preferences.get` was called once.)
+- [x] Persistence stays behind `UiPreferencesRepository`; no direct API calls from the store or the page. (The page only injects `UiPreferencesService` from `@/core/ui-preferences`; `SessionStore` is unchanged; no `ApiClient`/`HttpClient` in either diff.)
+- [x] `ng lint`, `ng test` and `ng build --configuration development` pass, and the bundle budget is unchanged. (2026-11-16: lint clean, 352 files / 4065 tests passed, dev build complete; `angular.json` untouched, production initial total 787.27 kB vs 787.35 kB before the change, the pre-existing budget warning is unchanged.)
+- [x] Verified via the fallow skill and coding-conventions skill. (`fallow dead-code --baseline` and `fallow health --complexity` both exit 0; spec uses the colocated `ui-preferences.testing.ts` fake like the other onboarding specs.)
+- [ ] Verified live in the browser: sign in as an account with a non-default theme, a dismissed reminder and `hasVisited` set, from `/login?returnUrl=/`. No default-theme flash, no landing page, no reminder, and no preferences write in the network log. — not ticked: browser check waived by the user for the v3_code_review_2 batch; ran headless in ticket-worker.
 
 ## Notes
 

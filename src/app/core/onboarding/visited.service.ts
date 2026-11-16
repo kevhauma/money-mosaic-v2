@@ -7,8 +7,8 @@ import { UiPreferencesService } from '@/core/ui-preferences';
  *
  * Per account and on the server since TICKET-SRV-10 (`UiPreferences.hasVisited`) — it was a
  * per-browser `localStorage` flag. Both guards that read it sit behind `authGuard`, so there is
- * always an account to ask, and the app initializer has already loaded the answer by the time
- * either runs: `hasVisited()` stays a synchronous read.
+ * always an account to ask, and the app initializer (or, after a sign-in, the login page) has
+ * already loaded the answer by the time either runs: `hasVisited()` stays a synchronous read.
  */
 @Injectable({ providedIn: 'root' })
 export class VisitedService {

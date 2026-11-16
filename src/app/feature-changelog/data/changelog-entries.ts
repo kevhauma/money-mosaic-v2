@@ -1456,4 +1456,12 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
       'A save the server refuses now says why: goal and loan dialogs stay open with your input, and other changes show a message',
     area: 'Interface',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-AUTH-05'],
+    title:
+      'Signing in opens in your own theme and on your usual page, without a reminder you already dismissed',
+    area: 'Auth & Accounts',
+  },
 ];
