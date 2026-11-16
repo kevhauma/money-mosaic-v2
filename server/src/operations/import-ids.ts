@@ -89,7 +89,7 @@ const isJson = (value: unknown): value is Json => typeof value === 'object' && v
 /**
  * Ids no foreign key declares, so `referencesOf` cannot find them: settings columns, and ids inside
  * JSON. A new id-carrying field of this kind belongs here, or a cross-account restore leaves it
- * pointing at the other account's row.
+ * pointing at the other account's row; the guard in `import-ids.spec.ts` fails until it is here.
  */
 const EMBEDDED = new Map<SQLiteTable, readonly Rewrite[]>([
   [

@@ -30,12 +30,12 @@ A restore into another account renumbers colliding rows and rewrites the referen
 
 ## Acceptance criteria
 
-- [ ] The guard spec passes with every current field covered, including `jointAccountId` once SRV-16 has landed.
-- [ ] Deleting any one rewrite from `EMBEDDED` locally makes the guard fail and name the field. (Check this once by hand when building.)
-- [ ] Adding a column ending in `Id` to a per-user table without a reference or rewrite makes the guard fail.
-- [ ] Adding a new key to `attributionOverride`'s type in `shared/entities.ts` fails `npm --prefix server run typecheck` until the guard fixture names it.
-- [ ] `npm run test:server`, `npm --prefix server run lint` and `npm --prefix server run typecheck` pass.
-- [ ] Verified via the fallow skill and coding-conventions skill.
+- [x] The guard spec passes with every current field covered, including `jointAccountId` once SRV-16 has landed. (`server/src/operations/import-ids.spec.ts` › "remapReferences covers every id-bearing field" › "renumbers every one of them" passes; "walks the fields it guards" pins that the walk reaches `transactions.attributionOverride.jointAccountId`, `rules.conditions.0.value`, `rules.action.setCategoryId` and the settings columns)
+- [x] Deleting any one rewrite from `EMBEDDED` locally makes the guard fail and name the field. (Check this once by hand when building.) (Checked 2026-11-16 by removing each of the ten rewrites in turn and restoring: each failed naming its path, e.g. `appSettings.smoothedBonusCategoryIds.0`, `forecastSettings.scopeAccountIds.0`, `rules.conditions.0.value`, `transactions.attributionOverride.jointAccountId`)
+- [x] Adding a column ending in `Id` to a per-user table without a reference or rewrite makes the guard fail. (Checked 2026-11-16 by adding `budgetId: integer('budgetId')` to `server/src/schema/transactions.ts`: the guard failed with `transactions.budgetId`; reverted)
+- [x] Adding a new key to `attributionOverride`'s type in `shared/entities.ts` fails `npm --prefix server run typecheck` until the guard fixture names it. (Checked 2026-11-16 by adding `payerAccountId?: number`: `tsc --noEmit` failed with TS1360 "Property 'payerAccountId' is missing" on the `satisfies Required<…>` fixture; reverted. `RuleAction` and `RuleCondition` fixtures use the same `satisfies`)
+- [x] `npm run test:server`, `npm --prefix server run lint` and `npm --prefix server run typecheck` pass. (2026-11-16: 40 files / 507 tests pass; lint and typecheck clean)
+- [x] Verified via the fallow skill and coding-conventions skill. (Both fallow CI gates exit 0; the spec sits beside its source, tests the pure function without setup, and derives its column inventory from the schema like `ownership.spec.ts`)
 
 ## Notes
 
