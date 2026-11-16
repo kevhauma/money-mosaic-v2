@@ -14,8 +14,10 @@
        The shared control since TICKET-PRIV-02 — the same one Income, Recurring and Explore project,
        so its label and icon can't drift from theirs. -->
   <mm-privacy-toggle actions-end />
-  <!-- Nothing to reorder or hide while the empty state is showing, so customize mode is unreachable there (TICKET-STAT-22). -->
-  @if (!hasNoTransactions()) {
+  <!-- Nothing to reorder or hide while the empty state is showing, so customize mode is unreachable there (TICKET-STAT-22).
+       Nor before the settings have loaded: every toggle in the panel writes a whole list, and one
+       built from the defaults would overwrite the saved layout (TICKET-NG-11). -->
+  @if (hydrated() && !hasNoTransactions()) {
     <!-- The visible label *is* the accessible name (TICKET-STAT-25) — a bare pencil left a sighted
          user guessing, and the ariaLabel it used to carry only helped a screen reader. -->
     <mm-button actions-end variant="ghost" size="sm" (click)="toggleCustomizeMode()">
@@ -225,7 +227,8 @@
      inside an `@if`, and a template reference declared in a block isn't reachable from out here. Same
      lazy chunk, loaded at the same moment — the click that flips `customizeMode()` (TICKET-STAT-22). -->
 @defer (when customizeMode()) {
-  @if (customizeMode()) {
+  <!-- Gated like the toggle (TICKET-NG-11), so a store that goes back to loading or fails takes the panel with it. -->
+  @if (customizeMode() && hydrated()) {
     <app-dashboard-customize-panel />
   }
 } @loading {

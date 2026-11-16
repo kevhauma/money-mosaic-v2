@@ -29,7 +29,7 @@ import {
 } from '@/shared/ui';
 import { DashboardLayoutSettingsStore } from '../../dashboard-layout-settings.store';
 import { visibleDashboardRows } from '../../dashboard-row-order';
-import { StatsStore } from '../../stats.store';
+import { StatsStore, statsInputsHydration } from '../../stats.store';
 import { AccountBalanceStripComponent } from '../account-balance-strip/account-balance-strip.component';
 import { ActionQueuePanelComponent } from '../action-queue-panel/action-queue-panel.component';
 import { CategoryBreakdownPanelComponent } from '../category-breakdown-panel/category-breakdown-panel.component';
@@ -95,10 +95,23 @@ export class DashboardOverviewComponent {
 
   /**
    * Whether the page can be believed yet (TICKET-SRV-06). Its empty state and every figure on it
-   * are derived from these two stores, and an un-hydrated store renders as "No transactions yet" —
+   * are derived from these stores, and an un-hydrated store renders as "No transactions yet" —
    * a sentence about the user's finances, delivered when the truth is "we could not read them".
+   *
+   * The settings stores are in it too (TICKET-NG-11): their toggles write a whole list built from
+   * what the store holds, so one clicked while the store still held its defaults would replace
+   * the saved layout or exclusions with "only this one".
    */
-  protected readonly hydration = hydrationOf(this.transactionsStore, this.accountsStore);
+  protected readonly hydration = hydrationOf(
+    statsInputsHydration(),
+    this.dashboardLayoutSettingsStore,
+    this.appSettingsStore,
+  );
+
+  /** Every store above has loaded — the only state in which a settings toggle may write. */
+  protected readonly hydrated = computed(
+    () => !this.hydration.loading() && this.hydration.error() === null,
+  );
 
   /**
    * Deliberately read off `TransactionsStore` rather than `StatsStore`'s period-filtered stats

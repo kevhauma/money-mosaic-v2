@@ -28,15 +28,15 @@ The dashboard's hydration boundary waits only for transactions and accounts. Its
 
 ## Acceptance criteria
 
-- [ ] `DashboardLayoutSettingsStore` load rejects: the dashboard shows the boundary error with Retry, no rows, and no "Dashboard settings" button; no `PATCH` to the layout settings is sent.
-- [ ] Same for a rejected `CategoryComparisonSettingsStore` or `AppSettingsStore` load.
-- [ ] Retry after the load succeeds renders the saved layout (e.g. rows `[A, B]` hidden stay hidden).
-- [ ] While those stores are loading, the boundary shows its skeleton.
-- [ ] Persistence stays in the stores/repositories; no component calls the API.
-- [ ] Component spec covers the failed-load and retry cases.
-- [ ] `ng lint`, `ng test`, `ng build --configuration development` pass.
-- [ ] Live browser check: block `/api/settings/dashboardLayoutSettings` in devtools, load `/`, see the error; unblock, Retry, see the saved layout.
-- [ ] Verified via the fallow skill and coding-conventions skill.
+- [x] `DashboardLayoutSettingsStore` load rejects: the dashboard shows the boundary error with Retry, no rows, and no "Dashboard settings" button; no `PATCH` to the layout settings is sent. (`dashboard-overview.component.ts` `hydration = hydrationOf(statsInputsHydration(), dashboardLayoutSettingsStore, appSettingsStore)`; the header toggle and the customize panel are gated on the new `hydrated()` in the template; `dashboard-overview.component.spec.ts` › "DashboardOverviewComponent waits for its settings stores (TICKET-NG-11)" "a rejected DashboardLayoutSettingsStore load…" asserts the server-unreachable message, Try again, no `mm-stat-card`, no settings button and zero `PATCH` calls on the fake API)
+- [x] Same for a rejected `CategoryComparisonSettingsStore` or `AppSettingsStore` load. (same `it.each` in `dashboard-overview.component.spec.ts` › "DashboardOverviewComponent waits for its settings stores (TICKET-NG-11)", one case per store, same assertions)
+- [x] Retry after the load succeeds renders the saved layout (e.g. rows `[A, B]` hidden stay hidden). (`dashboard-overview.component.spec.ts` › "DashboardOverviewComponent waits for its settings stores (TICKET-NG-11)" "Try again, once the load succeeds, renders the saved layout…": seeded `hiddenRowIds: ['stats', 'action-queue']`, first read rejected, Try again clicked; both rows stay absent, top-transactions renders, the settings button appears)
+- [x] While those stores are loading, the boundary shows its skeleton. (`dashboard-overview.component.spec.ts` › "DashboardOverviewComponent waits for its settings stores (TICKET-NG-11)" "shows the skeleton and no settings button while a settings store is still loading": a never-resolving layout read leaves `mm-loading-skeleton`, no stat cards, no settings button)
+- [x] Persistence stays in the stores/repositories; no component calls the API. (the diff touches only the component's hydration join and template gates, plus `HydratingStore.retry` widened to `() => unknown` in `shared/utils/hydration-status.ts` so a `HydrationStatus` nests inside `hydrationOf`; no store, repository or API code changed)
+- [x] Component spec covers the failed-load and retry cases. (`dashboard-overview.component.spec.ts` › "DashboardOverviewComponent waits for its settings stores (TICKET-NG-11)", 5 tests; the existing "shows a skeleton, not a zero, while accounts are still loading" test now expects the whole-page skeleton, since transfers are part of `statsInputsHydration()`)
+- [x] `ng lint`, `ng test`, `ng build --configuration development` pass. (2026-11-16: lint clean, 351 files / 4020 tests passed, development build complete)
+- [ ] Live browser check: block `/api/settings/dashboardLayoutSettings` in devtools, load `/`, see the error; unblock, Retry, see the saved layout. — not ticked: the user waived the browser check for the v3_code_review_2 batch; ran headless in ticket-worker
+- [x] Verified via the fallow skill and coding-conventions skill. (2026-11-16: `fallow dead-code --baseline` and `fallow health --complexity` both exit 0; follows coding-conventions "a page renders its stores' loading and error states" — joined with `hydrationOf`, wrapped in `mm-hydration-boundary`, repository mocked before the component is created)
 
 ## Notes
 

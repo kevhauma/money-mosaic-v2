@@ -184,11 +184,6 @@ export const ROADMAP_ENTRIES: readonly RoadmapEntry[] = [
     area: 'Dashboard',
   },
   {
-    ticketId: 'TICKET-NG-11',
-    title: 'The dashboard waits for your saved layout before letting you change it',
-    area: 'Dashboard',
-  },
-  {
     ticketId: 'TICKET-SOLID-12',
     title: 'Percentage changes are calculated the same way on every chart',
     area: 'Dashboard',

@@ -7,15 +7,23 @@ import {
 import { provideRouter } from '@angular/router';
 import { provideEchartsCore } from 'ngx-echarts';
 import { vi } from 'vitest';
-import { TransactionsRepository, TransfersRepository, type Transaction } from '@/core/data-access';
+import {
+  AppSettingsRepository,
+  CategoryComparisonSettingsRepository,
+  DashboardLayoutSettingsRepository,
+  TransactionsRepository,
+  TransfersRepository,
+  type Transaction,
+} from '@/core/data-access';
 import { ServerUnreachableError } from '@/core/server-status';
 import { AccountsStore, AppSettingsStore, RangeStore, TransactionsStore } from '@/core/state';
 import { echarts } from '@/shared/echarts';
 import { stubEchartsBrowserApis } from '@/shared/echarts/echarts-jsdom.testing';
 import { formatCurrency } from '@/shared/utils';
+import { CategoryComparisonSettingsStore } from '../../category-comparison-settings.store';
 import { DashboardLayoutSettingsStore } from '../../dashboard-layout-settings.store';
 import { DashboardOverviewComponent } from './dashboard-overview.component';
-import { provideFakeApi } from '@/core/data-access/fake-api.testing';
+import { apiCalls, provideFakeApi, seedApi } from '@/core/data-access/fake-api.testing';
 
 const transaction = (overrides: Partial<Transaction> = {}): Transaction => ({
   id: 1,
@@ -215,11 +223,10 @@ describe('DashboardOverviewComponent', () => {
       expect(netWorthCard()?.querySelector('a')?.getAttribute('href')).toBe('/accounts');
     });
 
-    it('shows its own skeleton, not a zero, while accounts are still loading', async () => {
-      // The two gates are separate on purpose: the row rides `StatsStore.dataReady()` (transactions
-      // only), the card rides `AccountsStore.dataReady()` (transactions AND transfers). Hanging the
-      // transfers read alone leaves the four range-scoped cards rendered and the net-worth slot on
-      // its placeholder — which is the whole point, since a zero there would read as real.
+    it('shows a skeleton, not a zero, while accounts are still loading', async () => {
+      // Hanging the transfers read leaves `AccountsStore.dataReady()` false, and a zero net worth
+      // would read as real. Since TICKET-NG-11 the page boundary joins `statsInputsHydration()`,
+      // which includes transfers, so the whole page waits on its skeleton — no card renders at all.
       TestBed.resetTestingModule();
       await TestBed.configureTestingModule({
         imports: [DashboardOverviewComponent],
@@ -244,10 +251,7 @@ describe('DashboardOverviewComponent', () => {
       fresh.detectChanges();
 
       expect(TestBed.inject(AccountsStore).dataReady()).toBe(false);
-      const labels = Array.from(
-        fresh.nativeElement.querySelectorAll('mm-stat-card') as NodeListOf<HTMLElement>,
-      ).map((card) => card.querySelector('.stat-title')?.textContent?.trim());
-      expect(labels).toEqual(['Income', 'Expense', 'Net cash flow', 'Moved to savings']);
+      expect(fresh.nativeElement.querySelector('mm-stat-card')).toBeNull();
       expect(fresh.nativeElement.querySelector('mm-loading-skeleton')).not.toBeNull();
     });
   });
@@ -705,5 +709,116 @@ describe('DashboardOverviewComponent before hydration (TICKET-STAT-22)', () => {
     expect([...page.querySelectorAll('button')].map((b) => b.textContent?.trim())).toContain(
       'Try again',
     );
+  });
+});
+
+describe('DashboardOverviewComponent waits for its settings stores (TICKET-NG-11)', () => {
+  const LAYOUT_PATH = '/api/settings/dashboardLayoutSettings';
+  const SAVED_LAYOUT = { hiddenRowIds: ['stats', 'action-queue'] };
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [DashboardOverviewComponent],
+      providers: [
+        ...provideFakeApi({ [LAYOUT_PATH]: SAVED_LAYOUT }),
+        provideRouter([]),
+        provideEchartsCore({ echarts }),
+      ],
+      deferBlockBehavior: DeferBlockBehavior.Manual,
+    }).compileComponents();
+    // A real transaction, so a loaded page renders rows rather than the empty state.
+    seedApi('/api/transactions', [transaction()]);
+  });
+
+  /**
+   * Mounts the page and waits out every hydration it started. Called right after mounting, so each
+   * `hydrate()` hands back the in-flight load — after a failure it would start a fresh one.
+   */
+  const mount = async (): Promise<ComponentFixture<DashboardOverviewComponent>> => {
+    const fixture = TestBed.createComponent(DashboardOverviewComponent);
+    await Promise.all(
+      [
+        TransactionsStore,
+        DashboardLayoutSettingsStore,
+        CategoryComparisonSettingsStore,
+        AppSettingsStore,
+      ].map((store) =>
+        TestBed.inject(store)
+          .hydrate()
+          .catch(() => undefined),
+      ),
+    );
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return fixture;
+  };
+
+  const buttonLabels = (fixture: ComponentFixture<unknown>): string[] =>
+    [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].map(
+      (button) => button.textContent?.trim() ?? '',
+    );
+
+  type SettingsRepository = { get: () => Promise<unknown> };
+
+  it.each<[string, () => SettingsRepository]>([
+    ['DashboardLayoutSettingsStore', () => TestBed.inject(DashboardLayoutSettingsRepository)],
+    ['CategoryComparisonSettingsStore', () => TestBed.inject(CategoryComparisonSettingsRepository)],
+    ['AppSettingsStore', () => TestBed.inject(AppSettingsRepository)],
+  ])(
+    'a rejected %s load shows the error and Try again — no rows, no settings button, no write',
+    async (_store, repository) => {
+      vi.spyOn(repository(), 'get').mockRejectedValueOnce(new ServerUnreachableError());
+
+      const fixture = await mount();
+      const page = fixture.nativeElement as HTMLElement;
+
+      expect(page.textContent).toContain('Cannot reach the server. Is it running?');
+      expect(buttonLabels(fixture)).toContain('Try again');
+      expect(buttonLabels(fixture)).not.toContain('Dashboard settings');
+      expect(page.querySelector('mm-stat-card')).toBeNull();
+      expect(page.querySelector('mm-empty-state')).toBeNull();
+      expect(apiCalls().filter((call) => call.method === 'PATCH')).toEqual([]);
+    },
+  );
+
+  it('Try again, once the load succeeds, renders the saved layout rather than the defaults', async () => {
+    vi.spyOn(TestBed.inject(DashboardLayoutSettingsRepository), 'get').mockRejectedValueOnce(
+      new ServerUnreachableError(),
+    );
+    const fixture = await mount();
+
+    const retry = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find(
+      (button) => button.textContent?.trim() === 'Try again',
+    );
+    retry?.click();
+    // `retry` forced a re-read; `hydrate()` hands back that same in-flight load.
+    await TestBed.inject(DashboardLayoutSettingsStore).hydrate();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    await renderAllDeferBlocks(fixture);
+    fixture.detectChanges();
+
+    const page = fixture.nativeElement as HTMLElement;
+    expect(page.textContent).not.toContain('Try again');
+    // Both saved hidden rows stay hidden; a row the user left visible renders.
+    expect(page.querySelector('mm-stat-card')).toBeNull();
+    expect(page.querySelector('app-action-queue-panel')).toBeNull();
+    expect(page.querySelector('app-top-transactions-panel')).not.toBeNull();
+    expect(buttonLabels(fixture)).toContain('Dashboard settings');
+  });
+
+  it('shows the skeleton and no settings button while a settings store is still loading', async () => {
+    vi.spyOn(TestBed.inject(DashboardLayoutSettingsRepository), 'get').mockReturnValue(
+      new Promise(() => {}),
+    );
+    const fixture = TestBed.createComponent(DashboardOverviewComponent);
+    await TestBed.inject(TransactionsStore).hydrate();
+    fixture.detectChanges();
+
+    const page = fixture.nativeElement as HTMLElement;
+    expect(TestBed.inject(DashboardLayoutSettingsStore).loading()).toBe(true);
+    expect(page.querySelector('mm-loading-skeleton')).not.toBeNull();
+    expect(page.querySelector('mm-stat-card')).toBeNull();
+    expect(buttonLabels(fixture)).not.toContain('Dashboard settings');
   });
 });

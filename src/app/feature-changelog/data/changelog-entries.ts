@@ -1416,4 +1416,12 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
       "Signing out and in as someone else never mixes in the previous person's data, even from a slow load or a model still training",
     area: 'Interface',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-NG-11'],
+    title:
+      'If your dashboard settings fail to load, the dashboard says so instead of letting a change overwrite your saved layout',
+    area: 'Dashboard',
+  },
 ];

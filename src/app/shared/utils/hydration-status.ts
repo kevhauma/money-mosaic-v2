@@ -9,11 +9,14 @@ import { computed, type Signal } from '@angular/core';
  * once, here, and the page branches on the answer.
  */
 
-/** The slice of a hydrating store this reads — every store built by `createHydration` matches it. */
+/**
+ * The slice of a hydrating store this reads — every store built by `createHydration` matches it,
+ * and so does a `HydrationStatus`, so one join can nest inside another (TICKET-NG-11).
+ */
 export type HydratingStore = {
   readonly loading: Signal<boolean>;
   readonly error: Signal<string | null>;
-  readonly retry: () => Promise<void>;
+  readonly retry: () => unknown;
 };
 
 export type HydrationStatus = {
