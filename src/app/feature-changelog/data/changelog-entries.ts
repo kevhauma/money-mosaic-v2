@@ -1329,4 +1329,12 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
     title: 'Shared expenses keep pointing at your joint account after restoring a backup',
     area: 'Data management',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-SRV-17'],
+    title:
+      'Restoring an old backup no longer fails over dismissed or merged marks on deleted recurring payments',
+    area: 'Data management',
+  },
 ];

@@ -31,6 +31,7 @@ import {
   TRANSPORT_TABLES,
   type PerUserTable,
 } from '../operations/user-rows.js';
+import { recurringOverrides } from '../schema/recurring-overrides.js';
 import { transactions } from '../schema/transactions.js';
 import { transfers } from '../schema/transfers.js';
 import { DERIVED_COLUMNS, deriveReimbursementTransferId } from './transactions.js';
@@ -254,6 +255,30 @@ const pruneOrphanTransfer = (
 };
 
 /**
+ * Removes a written recurring override whose anchor transaction is not the importer's. The pre-v3
+ * app never deleted overrides with their transactions; here the anchor's cascade would already have
+ * removed them, so they are pruned like orphan transfers (TICKET-SRV-17). `mergedIntoTransactionId`
+ * is a soft reference and keeps the `isGone` rule below.
+ */
+const pruneOrphanOverride = (
+  tx: DbOrTx,
+  table: PerUserTable,
+  values: EntityValues,
+  id: number | undefined,
+  userId: number,
+): boolean => {
+  if (table !== (recurringOverrides as unknown as PerUserTable) || id === undefined) return false;
+  const anchor = values['anchorTransactionId'];
+  if (typeof anchor !== 'number' || ownsRow(tx, transactions, anchor, userId)) return false;
+
+  tx.delete(recurringOverrides).where(eq(recurringOverrides.id, id)).run();
+  return true;
+};
+
+/** One rule per table whose hard reference the server would have cascaded away. */
+const PRUNERS = [pruneOrphanTransfer, pruneOrphanOverride];
+
+/**
  * The whole document, in one transaction (NFR-RESIL-1): a failure anywhere — a malformed row, a
  * reference to a row that is not in the document — leaves every table exactly as it was. A row whose
  * id another account holds is written under a fresh id, never over theirs (TICKET-SRV-14).
@@ -310,9 +335,10 @@ const importDocument = (
     // envelope — `assertReferencesOwned` answers a *path* with 404, and a document is not a path,
     // so a dangling reference is reported as the malformed payload it is. The wording keeps the
     // 404 rule's intent: it does not say which of the two happened.
-    // Pruned first: a leg may be written after its transfer, so only now is "not there" final.
+    // Pruned first: a referenced row may be written after its referrer, so only now is "not there"
+    // final.
     const kept = written.filter(
-      ({ table, values, id }) => !pruneOrphanTransfer(tx, table, values, id, userId),
+      ({ table, values, id }) => !PRUNERS.some((prune) => prune(tx, table, values, id, userId)),
     );
     // A soft reference to a row the document does not carry names a row deleted before the export.
     // Ids are shared across accounts here, so that id may already be another user's row; it was

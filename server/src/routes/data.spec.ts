@@ -517,6 +517,65 @@ describe('POST /api/data/import', () => {
     ).toEqual(transactionIds.map((id) => [id, bobTransferId]));
   });
 
+  /** A pre-v3 override, as a backup carries it: the anchor id is whatever the old app stored. */
+  const override = (id: number, anchorTransactionId: number) => ({
+    id,
+    kind: 'dismissed',
+    anchorTransactionId,
+    createdAt: '2026-03-02T09:00:00.000Z',
+  });
+
+  it('drops a recurring override whose anchor transaction is not in the backup', async () => {
+    const { app, alice } = await startTwoUserApp();
+    const backup = (await exportAs(app, alice.session)).body;
+    const kept = override(999_998, alice.fixtures.transactionIds[0]);
+    const orphan = override(999_999, 999_997);
+
+    const restored = await importAs(app, alice.session, {
+      mode: 'replace',
+      data: { ...backup, tables: { ...backup.tables, recurringOverrides: [kept, orphan] } },
+    });
+
+    expect(restored.status).toBe(204);
+    expect(
+      (await apiJson<Row[]>(app, '/api/recurringOverrides', { as: alice.session })).body.map(
+        (row) => row.id,
+      ),
+    ).toEqual([kept.id]);
+  });
+
+  it("drops a recurring override whose anchor id is now another user's transaction", async () => {
+    const { app, alice, bob } = await startTwoUserApp();
+    const { transactionIds } = bob.fixtures;
+    const bobOverride = await apiJson<Row>(app, '/api/recurringOverrides', {
+      as: bob.session,
+      method: 'POST',
+      body: { kind: 'dismissed', anchorTransactionId: transactionIds[0], createdAt: '2026-03-02' },
+    });
+    const backup = (await exportAs(app, alice.session)).body;
+
+    const restored = await importAs(app, alice.session, {
+      mode: 'replace',
+      data: {
+        ...backup,
+        tables: { ...backup.tables, recurringOverrides: [override(999_999, transactionIds[0])] },
+      },
+    });
+
+    expect(restored.status).toBe(204);
+    expect(
+      (await apiJson<Row[]>(app, '/api/recurringOverrides', { as: alice.session })).body,
+    ).toEqual([]);
+    expect(
+      (await apiJson<Row[]>(app, '/api/recurringOverrides', { as: bob.session })).body.map(
+        (row) => row.id,
+      ),
+    ).toEqual([bobOverride.body.id]);
+    expect(
+      (await apiJson<Row[]>(app, '/api/transactions', { as: bob.session })).body.map((t) => t.id),
+    ).toEqual([...transactionIds]);
+  });
+
   it('writes nothing when a later table fails', async () => {
     const { app, alice } = await startTwoUserApp();
     const backup = (await exportAs(app, alice.session)).body;

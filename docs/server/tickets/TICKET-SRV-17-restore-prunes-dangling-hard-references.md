@@ -26,11 +26,11 @@ The pre-v3 app never deleted recurring overrides when their transactions went aw
 
 ## Acceptance criteria
 
-- [ ] A backup with a recurring override whose anchor transaction isn't in it restores with 204, without that override. The other overrides are kept. (`data.spec.ts` → new case "drops a recurring override whose anchor transaction is not in the backup".)
-- [ ] The same holds when the anchor id belongs to **another user's** transaction, and that user's rows are untouched. (`data.spec.ts`, second case.)
-- [ ] The orphan-transfer cases from [TICKET-SRV-15](./TICKET-SRV-15-restore-prunes-orphan-transfers-by-ownership.md) and the existing "writes nothing when a later table fails" case still pass.
-- [ ] `npm run test:server`, `npm --prefix server run lint` and `npm --prefix server run typecheck` pass.
-- [ ] Verified via the fallow skill and coding-conventions skill.
+- [x] A backup with a recurring override whose anchor transaction isn't in it restores with 204, without that override. The other overrides are kept. (`data.spec.ts` → new case "drops a recurring override whose anchor transaction is not in the backup".) (`server/src/routes/data.ts` → `pruneOrphanOverride`, run alongside `pruneOrphanTransfer` through one `PRUNERS` pass; the case keeps the override anchored on alice's own transaction and drops the one anchored on 999_997 — failed on the unfixed code, passes now.)
+- [x] The same holds when the anchor id belongs to **another user's** transaction, and that user's rows are untouched. (`data.spec.ts`, second case.) ("drops a recurring override whose anchor id is now another user's transaction": the anchor is bob's transaction id; alice ends with no overrides, bob keeps his override and both transactions — `ownsRow` checks the importer, not mere existence. Failed on the unfixed code, passes now.)
+- [x] The orphan-transfer cases from [TICKET-SRV-15](./TICKET-SRV-15-restore-prunes-orphan-transfers-by-ownership.md) and the existing "writes nothing when a later table fails" case still pass. (`data.spec.ts`: 29/29, including "drops a transfer whose legs are not in the backup…", "prunes an orphan transfer whose leg ids another account holds" and "writes nothing when a later table fails".)
+- [x] `npm run test:server`, `npm --prefix server run lint` and `npm --prefix server run typecheck` pass. (2026-11-16: 40 files / 509 tests pass; lint and `tsc --noEmit` exit 0. `ng lint`, `ng test` (3980 tests) and `ng build --configuration development` also pass.)
+- [x] Verified via the fallow skill and coding-conventions skill. (`fallow dead-code --baseline` and `fallow health --complexity` both exit 0; the new pruner mirrors `pruneOrphanTransfer`'s shape and the existing `as unknown as PerUserTable` table check, with a why-comment and no new exports.)
 
 ## Notes
 
