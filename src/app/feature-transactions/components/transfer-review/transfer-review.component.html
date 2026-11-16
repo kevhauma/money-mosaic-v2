@@ -20,7 +20,9 @@
         >
       </mm-label>
 
-      <mm-button type="submit" size="sm" variant="outline">Save settings</mm-button>
+      <mm-button type="submit" size="sm" variant="outline" [disabled]="settingsLocked()"
+        >Save settings</mm-button
+      >
     </form>
 
     <mm-flex align="center" gap="2">

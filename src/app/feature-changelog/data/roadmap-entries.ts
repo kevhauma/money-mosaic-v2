@@ -84,11 +84,6 @@ export const ROADMAP_ENTRIES: readonly RoadmapEntry[] = [
     area: 'Transactions',
   },
   {
-    ticketId: 'TICKET-TRF-08',
-    title: 'The transfer settings form shows your saved settings',
-    area: 'Transfers',
-  },
-  {
     ticketId: 'TICKET-CAT-14',
     title: 'Rules on an IBAN match however the bank spaced it',
     area: 'Categories',

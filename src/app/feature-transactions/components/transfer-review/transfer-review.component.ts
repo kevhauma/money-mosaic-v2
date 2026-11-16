@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { tablerRefresh } from '@ng-icons/tabler-icons';
@@ -59,6 +66,27 @@ export class TransferReviewComponent {
     matchWindowDays: [this.settingsStore.matchWindowDays()],
     autoLinkMediumConfidence: [this.settingsStore.autoLinkMediumConfidence()],
   });
+
+  /**
+   * Save is off until the settings have loaded (TICKET-TRF-08). Until then the store holds
+   * `DEFAULT_TRANSFER_SETTINGS`, and on a failed load it keeps them — saving the form then would
+   * write the defaults over the user's stored settings.
+   */
+  protected readonly settingsLocked = computed(
+    () => this.settingsStore.loading() || this.settingsStore.error() !== null,
+  );
+
+  constructor() {
+    // The form is built while the store may still be loading, so it follows the store rather than
+    // copying it once — but only while pristine, so a late load never overwrites a user's edit.
+    effect(() => {
+      const settings = {
+        matchWindowDays: this.settingsStore.matchWindowDays(),
+        autoLinkMediumConfidence: this.settingsStore.autoLinkMediumConfidence(),
+      };
+      if (this.settingsForm.pristine) this.settingsForm.patchValue(settings);
+    });
+  }
 
   protected readonly reviewExpanded = signal(false);
 
@@ -128,8 +156,11 @@ export class TransferReviewComponent {
   }
 
   protected async saveSettings(): Promise<void> {
-    const value = this.settingsForm.getRawValue();
-    await this.settingsStore.update(value);
+    // The disabled button already blocks this; the guard covers a submit that bypasses it.
+    if (this.settingsLocked()) return;
+    await this.settingsStore.update(this.settingsForm.getRawValue());
+    // Saved values now match the store, so later store changes may re-fill the form again.
+    this.settingsForm.markAsPristine();
   }
 
   protected async runAutoLink(): Promise<void> {

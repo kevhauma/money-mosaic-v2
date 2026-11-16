@@ -1440,4 +1440,12 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
       'The Future page shows it is loading, or that loading failed, before any control can overwrite your saved forecast settings',
     area: 'Goals & forecast',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-TRF-08'],
+    title:
+      'The transfer settings form shows your saved match window, and saving it no longer resets the window to the default',
+    area: 'Transfers',
+  },
 ];

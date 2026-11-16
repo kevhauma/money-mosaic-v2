@@ -1,17 +1,26 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { FormControl, FormGroup } from '@angular/forms';
 import { provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 import {
   AccountsRepository,
   CategoriesRepository,
+  DEFAULT_TRANSFER_SETTINGS,
   TransactionsRepository,
+  TransferSettingsRepository,
   TransfersRepository,
   type Account,
   type RejectedTransferPair,
   type Transaction,
   type Transfer,
+  type TransferSettings,
 } from '@/core/data-access';
-import { AccountsStore, TransactionsStore, TransfersStore } from '@/core/state';
+import {
+  AccountsStore,
+  TransactionsStore,
+  TransfersStore,
+  TransferSettingsStore,
+} from '@/core/state';
 
 import { TransferReviewComponent } from './transfer-review.component';
 import { provideFakeApi } from '@/core/data-access/fake-api.testing';
@@ -220,5 +229,134 @@ describe('TransferReviewComponent: the review trigger states its status (TICKET-
     // review yet, and saying "none to review" there would claim a step was done that never ran.
     expect(element.textContent).toContain('No transfers found yet.');
     expect(element.textContent).not.toContain('none to review');
+  });
+});
+
+/**
+ * TICKET-TRF-08 — the settings form was filled once at construction, from a store that may still
+ * hold `DEFAULT_TRANSFER_SETTINGS` while its load is in flight, and Save wrote those defaults back.
+ */
+describe('TransferReviewComponent: the settings form follows the store (TICKET-TRF-08)', () => {
+  type Internals = {
+    settingsForm: FormGroup<{
+      matchWindowDays: FormControl<number>;
+      autoLinkMediumConfidence: FormControl<boolean>;
+    }>;
+    saveSettings: () => Promise<void>;
+  };
+
+  const render = async () => {
+    let resolveLoad!: (settings: TransferSettings) => void;
+    let rejectLoad!: (error: Error) => void;
+    const repository = {
+      get: vi.fn(
+        () =>
+          new Promise<TransferSettings>((resolve, reject) => {
+            resolveLoad = resolve;
+            rejectLoad = reject;
+          }),
+      ),
+      update: vi.fn().mockResolvedValue(1),
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [TransferReviewComponent],
+      providers: [
+        ...provideFakeApi(),
+        provideRouter([]),
+        { provide: TransferSettingsRepository, useValue: repository },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(TransferReviewComponent);
+    fixture.detectChanges();
+    const internals = fixture.componentInstance as unknown as Internals;
+    const saveButton = (): HTMLButtonElement =>
+      (fixture.nativeElement as HTMLElement).querySelector('button[type="submit"]')!;
+    const settle = async (): Promise<void> => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+
+    return {
+      repository,
+      internals,
+      saveButton,
+      settle,
+      resolveLoad: (settings: Partial<TransferSettings>) =>
+        resolveLoad({ ...DEFAULT_TRANSFER_SETTINGS, ...settings }),
+      rejectLoad: () => rejectLoad(new Error('Server unreachable')),
+    };
+  };
+
+  it('re-fills the form when the store hydrates after construction', async () => {
+    const { internals, resolveLoad, settle } = await render();
+    expect(internals.settingsForm.getRawValue().matchWindowDays).toBe(
+      DEFAULT_TRANSFER_SETTINGS.matchWindowDays,
+    );
+
+    resolveLoad({ matchWindowDays: 7, autoLinkMediumConfidence: false });
+    await settle();
+
+    expect(internals.settingsForm.getRawValue()).toEqual({
+      matchWindowDays: 7,
+      autoLinkMediumConfidence: false,
+    });
+  });
+
+  it('keeps the stored match window when only the checkbox is toggled and saved', async () => {
+    const { internals, repository, resolveLoad, settle } = await render();
+    resolveLoad({ matchWindowDays: 7, autoLinkMediumConfidence: true });
+    await settle();
+
+    const toggle = internals.settingsForm.controls.autoLinkMediumConfidence;
+    toggle.setValue(false);
+    toggle.markAsDirty();
+    await internals.saveSettings();
+
+    expect(repository.update).toHaveBeenCalledWith({
+      matchWindowDays: 7,
+      autoLinkMediumConfidence: false,
+    });
+  });
+
+  it('disables Save while the settings are loading, and never writes', async () => {
+    const { internals, repository, saveButton } = await render();
+
+    expect(TestBed.inject(TransferSettingsStore).loading()).toBe(true);
+    expect(saveButton().disabled).toBe(true);
+    await internals.saveSettings();
+    expect(repository.update).not.toHaveBeenCalled();
+  });
+
+  it('keeps Save disabled after a failed load, so the defaults are never written', async () => {
+    const { internals, repository, saveButton, rejectLoad, settle } = await render();
+    rejectLoad();
+    await settle();
+
+    expect(TestBed.inject(TransferSettingsStore).error()).not.toBeNull();
+    expect(saveButton().disabled).toBe(true);
+    await internals.saveSettings();
+    expect(repository.update).not.toHaveBeenCalled();
+  });
+
+  it('enables Save once the settings have loaded', async () => {
+    const { saveButton, resolveLoad, settle } = await render();
+    resolveLoad({ matchWindowDays: 7 });
+    await settle();
+
+    expect(saveButton().disabled).toBe(false);
+  });
+
+  it('does not overwrite an edit the user made before the load landed', async () => {
+    const { internals, resolveLoad, settle } = await render();
+    const window = internals.settingsForm.controls.matchWindowDays;
+    window.setValue(10);
+    window.markAsDirty();
+
+    resolveLoad({ matchWindowDays: 7 });
+    await settle();
+
+    expect(window.value).toBe(10);
   });
 });

@@ -27,14 +27,14 @@ The transfer review's settings form is filled once, when the component is create
 
 ## Acceptance criteria
 
-- [ ] With a stored match window of 7 days, opening `/transactions` directly (fresh load) shows 7 once the store loads, not the default.
-- [ ] Toggling "auto-link medium confidence" and saving keeps the stored match window.
-- [ ] While `TransferSettingsStore.loading()` is true, or `error()` is set, Save is disabled. A failed load never leads to a write.
-- [ ] A user edit made before the load lands isn't overwritten by it (the form re-fills only while pristine).
-- [ ] Writes still go through `TransferSettingsStore.update` → `TransferSettingsRepository`.
-- [ ] Unit tests in `transfer-review.component.spec.ts` cover: form re-fills when the store hydrates after construction; Save disabled while loading and after a failed load; a dirty form isn't overwritten by a late load.
-- [ ] Live browser check: set a non-default window, reload directly on `/transactions`, and confirm the form shows it.
-- [ ] Verified via the fallow skill and coding-conventions skill.
+- [x] With a stored match window of 7 days, opening `/transactions` directly (fresh load) shows 7 once the store loads, not the default. (constructor `effect` in `transfer-review.component.ts` patches the form from `matchWindowDays()`/`autoLinkMediumConfidence()` while pristine; `transfer-review.component.spec.ts` "re-fills the form when the store hydrates after construction" resolves a deferred load of 7 after the component is created and sees 7)
+- [x] Toggling "auto-link medium confidence" and saving keeps the stored match window. (`transfer-review.component.spec.ts` "keeps the stored match window when only the checkbox is toggled and saved": `TransferSettingsRepository.update` receives `{ matchWindowDays: 7, autoLinkMediumConfidence: false }`)
+- [x] While `TransferSettingsStore.loading()` is true, or `error()` is set, Save is disabled. A failed load never leads to a write. (`settingsLocked` computed bound to the Save button's `[disabled]`, plus an early return in `saveSettings` for a submit that bypasses the button; `transfer-review.component.spec.ts` "disables Save while the settings are loading, and never writes" and "keeps Save disabled after a failed load…" assert the native button is disabled and `update` is never called, "enables Save once the settings have loaded" covers the other side)
+- [x] A user edit made before the load lands isn't overwritten by it (the form re-fills only while pristine). (the effect checks `settingsForm.pristine`; `saveSettings` marks the form pristine again after a successful write; `transfer-review.component.spec.ts` "does not overwrite an edit the user made before the load landed")
+- [x] Writes still go through `TransferSettingsStore.update` → `TransferSettingsRepository`. (`saveSettings` calls `settingsStore.update(...)` unchanged; the spec asserts the write on the mocked `TransferSettingsRepository.update`)
+- [x] Unit tests in `transfer-review.component.spec.ts` cover: form re-fills when the store hydrates after construction; Save disabled while loading and after a failed load; a dirty form isn't overwritten by a late load. (new describe block "the settings form follows the store (TICKET-TRF-08)", 6 cases, all passing; full `ng test` 351 files / 4037 tests green)
+- [ ] Live browser check: set a non-default window, reload directly on `/transactions`, and confirm the form shows it. — not ticked: browser check waived by the user for the v3_code_review_2 batch; ran headless in ticket-worker
+- [x] Verified via the fallow skill and coding-conventions skill. (`fallow dead-code --baseline` and `fallow health --complexity` both exit 0; the effect flows store → form only, so it is not the persistence/store mirror the coding-conventions skill forbids, and writes stay explicit awaited repository calls)
 
 ## Notes
 
