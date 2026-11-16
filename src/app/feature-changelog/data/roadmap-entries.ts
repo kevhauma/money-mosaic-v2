@@ -184,11 +184,6 @@ export const ROADMAP_ENTRIES: readonly RoadmapEntry[] = [
     area: 'Date ranges',
   },
   {
-    ticketId: 'TICKET-STAT-53',
-    title: '"All time" always covers all your data up to today, and resets when you sign out',
-    area: 'Date ranges',
-  },
-  {
     ticketId: 'TICKET-SOLID-08',
     title: '"Today" follows your local date, so just after midnight the new month shows',
     area: 'Date ranges',

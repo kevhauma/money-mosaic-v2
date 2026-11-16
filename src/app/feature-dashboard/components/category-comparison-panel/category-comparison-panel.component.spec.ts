@@ -364,10 +364,7 @@ describe('CategoryComparisonPanelComponent', () => {
   });
 
   it('hides the panel entirely for the all-time preset', () => {
-    TestBed.inject(RangeStore).setPreset('dashboard', 'all-time', {
-      from: '2020-01-01',
-      to: '2026-07-12',
-    });
+    TestBed.inject(RangeStore).setPreset('dashboard', 'all-time');
 
     fixture.detectChanges();
 

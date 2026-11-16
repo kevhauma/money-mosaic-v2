@@ -1,14 +1,9 @@
 import { computed, effect, inject, type Signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import type { RecentRange } from '@/core/data-access';
-import { computeFullHistoryRange } from '@/core/stats';
-import { ALL_TIME_QUICK_RANGE_ID, quickRangeById, STAT_QUERY_PARAMS } from '@/shared/utils';
-import { AccountsStore } from './accounts.store';
+import { quickRangeById, STAT_QUERY_PARAMS } from '@/shared/utils';
 import { AppSettingsStore } from './app-settings.store';
 import { RangeStore, type RangePageKey } from './range-state.store';
-import { TransactionsStore } from './transactions.store';
-
-const todayIso = (): string => new Date().toISOString().slice(0, 10);
 
 /**
  * Structurally the `mm-range-picker`'s `value` input and its outputs. Declared here rather than
@@ -39,9 +34,9 @@ export type PageRangeControl = {
  * Everything a range-owning page needs to render its own `mm-range-picker` (TICKET-UI-23): the
  * bound value, the output handlers, and the URL mirroring that used to live in the app shell.
  *
- * Lives here, not duplicated per page, because `all-time` resolution needs the account/transaction
- * stores (`RangeStore` can't reach them) and the query-param round trip has a skip-if-already-
- * mirrored guard that is easy to get subtly wrong twice. Must be called from an injection context
+ * Lives here, not duplicated per page, because the query-param round trip has a skip-if-already-
+ * mirrored guard that is easy to get subtly wrong twice. `all-time` is resolved by `RangeStore`
+ * itself, live, so every reader of the range follows the data (TICKET-STAT-53). Must be called from an injection context
  * — a component field initializer — same as `balanceTrendSignals`.
  *
  * `page` scopes every read and write, so two pages calling this never touch each other's range.
@@ -51,8 +46,6 @@ export type PageRangeControl = {
  */
 export const pageRangeControl = (page: RangePageKey): PageRangeControl => {
   const rangeStore = inject(RangeStore);
-  const accountsStore = inject(AccountsStore);
-  const transactionsStore = inject(TransactionsStore);
   const appSettingsStore = inject(AppSettingsStore);
   const route = inject(ActivatedRoute);
   const router = inject(Router);
@@ -123,19 +116,6 @@ export const pageRangeControl = (page: RangePageKey): PageRangeControl => {
     onPresetChange: (preset: string): void => {
       if (preset === 'custom') {
         rangeStore.selectCustomPreset(page);
-        return;
-      }
-      if (preset === ALL_TIME_QUICK_RANGE_ID) {
-        rangeStore.setPreset(
-          page,
-          preset,
-          computeFullHistoryRange(
-            accountsStore.activeAccounts(),
-            transactionsStore.transactions(),
-            todayIso(),
-          ),
-        );
-        recordAppliedQuickRange(preset);
         return;
       }
       rangeStore.setPreset(page, preset);

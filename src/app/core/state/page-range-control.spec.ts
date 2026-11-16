@@ -9,6 +9,7 @@ import {
   STAT_QUERY_PARAMS,
   type QuickRangeExpressionEntry,
 } from '@/shared/utils';
+import { StoreResetService } from '@/core/store-reset';
 import { AccountsStore } from './accounts.store';
 import { AppSettingsStore } from './app-settings.store';
 import { pageRangeControl } from './page-range-control';
@@ -187,6 +188,23 @@ describe('pageRangeControl (TICKET-UI-23)', () => {
     const rangeStore = TestBed.inject(RangeStore);
     expect(rangeStore.preset('dashboard')).toBe('all-time');
     expect(rangeStore.from('dashboard')).toBe('2018-05-01');
+  });
+
+  it('a page that never picks "all-time" never hydrates TransactionsStore (TICKET-PERF-07, TICKET-STAT-53)', async () => {
+    await setup();
+    const fixture = TestBed.createComponent(DashboardRangeHostComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.componentInstance.range.onPresetChange('previous-year');
+    fixture.componentInstance.range.value();
+    const storeReset = TestBed.inject(StoreResetService);
+
+    expect(storeReset.registeredStoreNames()).not.toContain('TransactionsStore');
+
+    fixture.componentInstance.range.onPresetChange('all-time');
+    fixture.componentInstance.range.value();
+
+    expect(storeReset.registeredStoreNames()).toContain('TransactionsStore');
   });
 
   it('selecting "custom" flips the preset without altering the current from/to', async () => {

@@ -1,7 +1,36 @@
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
+import type { Account, Transaction } from '@/core/data-access';
+import { StoreResetService } from '@/core/store-reset';
+import { AccountsStore } from './accounts.store';
 import { RangeStore } from './range-state.store';
-import { provideFakeApi } from '@/core/data-access/fake-api.testing';
+import { TransactionsStore } from './transactions.store';
+import { provideFakeApi, seedApi } from '@/core/data-access/fake-api.testing';
+
+const account = (overrides: Partial<Account> = {}): Account => ({
+  id: 1,
+  name: 'Checking',
+  type: 'checking',
+  currency: 'EUR',
+  openingBalance: 0,
+  openingBalanceDate: '2020-01-05',
+  color: '#000000',
+  icon: 'wallet',
+  archived: false,
+  ...overrides,
+});
+
+const transaction = (overrides: Partial<Transaction> = {}): Transaction => ({
+  id: 1,
+  accountId: 1,
+  bookingDate: '2021-06-01',
+  amount: 100,
+  currency: 'EUR',
+  rawDescription: 'Deposit',
+  fingerprint: 'fp',
+  createdAt: '2021-06-01T00:00:00.000Z',
+  ...overrides,
+});
 
 // Every case below runs against the `dashboard` page; the page argument is the only thing
 // TICKET-UI-23 changed about these behaviours, and the isolation describe at the bottom is what
@@ -19,16 +48,6 @@ describe('RangeStore', () => {
     rangeStore.setPreset('dashboard', 'this-year');
 
     expect(rangeStore.preset('dashboard')).toBe('this-year');
-  });
-
-  it('setPreset("all-time") uses the caller-supplied range', () => {
-    const rangeStore = TestBed.inject(RangeStore);
-
-    rangeStore.setPreset('dashboard', 'all-time', { from: '2015-03-01', to: '2026-07-08' });
-
-    expect(rangeStore.preset('dashboard')).toBe('all-time');
-    expect(rangeStore.from('dashboard')).toBe('2015-03-01');
-    expect(rangeStore.to('dashboard')).toBe('2026-07-08');
   });
 
   it('setCustomRange applies the custom preset and range', () => {
@@ -251,15 +270,104 @@ describe('RangeStore: one range per page (TICKET-UI-23)', () => {
     expect(rangeStore.to('account-detail')).toBe('2025-03-31');
   });
 
-  it('all-time resolves per page from the caller-supplied full-history range', () => {
+  it('all-time is per page: picking it on one page leaves the others on their own range', async () => {
+    seedApi('/api/accounts', [account({ openingBalanceDate: '2015-03-01' })]);
     const rangeStore = TestBed.inject(RangeStore);
+    await TestBed.inject(AccountsStore).hydrate();
 
-    rangeStore.setPreset('accounts', 'all-time', { from: '2015-03-01', to: '2026-07-08' });
+    rangeStore.setPreset('accounts', 'all-time');
 
     expect(rangeStore.preset('accounts')).toBe('all-time');
     expect(rangeStore.from('accounts')).toBe('2015-03-01');
     expect(rangeStore.preset('dashboard')).toBe('this-month');
     expect(rangeStore.from('dashboard')).not.toBe('2015-03-01');
+  });
+});
+
+describe('RangeStore: all-time follows the data and the date (TICKET-STAT-53)', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [...provideFakeApi()],
+    });
+    seedApi('/api/accounts', [account({ openingBalanceDate: '2020-01-05' })]);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const hydrated = async (): Promise<InstanceType<typeof RangeStore>> => {
+    const rangeStore = TestBed.inject(RangeStore);
+    await TestBed.inject(AccountsStore).hydrate();
+    await TestBed.inject(TransactionsStore).hydrate();
+    return rangeStore;
+  };
+
+  it('widens to a transaction older than the history it was picked over, without re-picking', async () => {
+    const rangeStore = await hydrated();
+    rangeStore.setPreset('dashboard', 'all-time');
+    expect(rangeStore.from('dashboard')).toBe('2020-01-05');
+
+    TestBed.inject(TransactionsStore).addMany([transaction({ bookingDate: '2018-06-01' })]);
+
+    expect(rangeStore.from('dashboard')).toBe('2018-06-01');
+    expect(rangeStore.fromExpr('dashboard')).toBe('2018-06-01');
+  });
+
+  it('ends on today as the days pass', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-14T12:00:00Z'));
+    const rangeStore = await hydrated();
+    rangeStore.setPreset('dashboard', 'all-time');
+    expect(rangeStore.to('dashboard')).toBe('2026-11-14');
+
+    vi.setSystemTime(new Date('2026-11-16T12:00:00Z'));
+
+    expect(rangeStore.to('dashboard')).toBe('2026-11-16');
+    expect(rangeStore.toExpr('dashboard')).toBe('2026-11-16');
+  });
+
+  it('picked before the stores hydrate, resolves to the real history once they do', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-14T12:00:00Z'));
+    const rangeStore = TestBed.inject(RangeStore);
+
+    rangeStore.setPreset('dashboard', 'all-time');
+    rangeStore.from('dashboard'); // the first read is what injects, and so hydrates, the stores
+    await TestBed.inject(AccountsStore).hydrate();
+    await TestBed.inject(TransactionsStore).hydrate();
+
+    expect(rangeStore.from('dashboard')).toBe('2020-01-05');
+    expect(rangeStore.to('dashboard')).toBe('2026-11-14');
+  });
+
+  it('switching to Custom keeps the range all-time resolved to, as editable dates', async () => {
+    const rangeStore = await hydrated();
+    rangeStore.setPreset('dashboard', 'all-time');
+    const to = rangeStore.to('dashboard');
+
+    rangeStore.selectCustomPreset('dashboard');
+
+    expect(rangeStore.preset('dashboard')).toBe('custom');
+    expect(rangeStore.from('dashboard')).toBe('2020-01-05');
+    expect(rangeStore.to('dashboard')).toBe(to);
+  });
+
+  it('registers for the sign-out wipe, which puts every page back on its default range', async () => {
+    const rangeStore = await hydrated();
+    const defaultFrom = rangeStore.from('dashboard');
+    rangeStore.setPreset('dashboard', 'all-time');
+    rangeStore.setCustomRange('explore', '2019-03-01', '2019-03-31');
+    rangeStore.setPreset('accounts', 'previous-year');
+
+    const storeReset = TestBed.inject(StoreResetService);
+    expect(storeReset.registeredStoreNames()).toContain('RangeStore');
+    storeReset.resetAll();
+
+    for (const page of ['dashboard', 'accounts', 'account-detail', 'explore'] as const) {
+      expect(rangeStore.preset(page)).toBe('this-month');
+      expect(rangeStore.from(page)).toBe(defaultFrom);
+    }
   });
 });
 

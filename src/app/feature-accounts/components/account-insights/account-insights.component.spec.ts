@@ -256,6 +256,8 @@ describe('AccountInsightsComponent (TICKET-ACC-14)', () => {
       expect(page.querySelector('mm-empty-state')).toBeNull();
 
       await resets.rehydrateAll();
+      // The range resets with the rest (TICKET-STAT-53), so the next user picks July themselves.
+      TestBed.inject(RangeStore).setCustomRange('account-detail', '2026-07-01', '2026-07-31');
       fixture.detectChanges();
 
       expect(statCards(page)[0].querySelector('.stat-value')?.textContent?.trim()).toBe(

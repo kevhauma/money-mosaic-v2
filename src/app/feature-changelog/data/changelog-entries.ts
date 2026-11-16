@@ -1464,4 +1464,12 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
       'Signing in opens in your own theme and on your usual page, without a reminder you already dismissed',
     area: 'Auth & Accounts',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-STAT-53'],
+    title:
+      '"All time" now always runs from your first transaction to today, and signing out resets every date range',
+    area: 'Date ranges',
+  },
 ];
