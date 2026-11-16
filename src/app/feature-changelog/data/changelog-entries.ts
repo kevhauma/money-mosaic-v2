@@ -1536,4 +1536,12 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
       'The "What do I need to save" chart now runs until your latest goal date, so a goal wanted years out shows its step down instead of falling off the end',
     area: 'Goals & forecast',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-STAT-48'],
+    title:
+      'Year-over-year comparisons only appear once last year is fully covered by your data, so a partial year no longer shows as a big jump',
+    area: 'Dashboard',
+  },
 ];

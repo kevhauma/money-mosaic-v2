@@ -64,10 +64,12 @@ const earliestBookingDate = (transactions: Transaction[]): string | null => {
 /**
  * Compares `[from, to]` to the same calendar dates 1..`yearsBack` years back (FR-STAT-11), calling
  * `computePeriodStats()` once per range so this can never disagree with the dashboard's headline
- * stats. Stops requesting years once a shifted range's `to` predates the dataset's earliest
- * transaction (the same earliest-date logic `full-history-range.ts`'s `computeFullHistoryRange`
- * uses to bound `all-time`, applied directly to the passed `transactions` since this aggregator
- * isn't account-scoped), so it never returns an all-zero "prior year" pretending to be real data.
+ * stats. A prior year qualifies only when the data covers it in full — its shifted `from` is on or
+ * after the dataset's earliest transaction — and the first year that fails stops the loop
+ * (TICKET-STAT-48: "hide, don't lie"). A partially covered year would pass a few months off as a
+ * whole year. The earliest date is the same logic `full-history-range.ts`'s
+ * `computeFullHistoryRange` uses to bound `all-time`, applied directly to the passed `transactions`
+ * since this aggregator isn't account-scoped.
  * `delta` compares `current` to only the immediately-prior year (`priorYears[0]`); `yearsBack` is a
  * soft cap on how many additional years to surface for context, not a requirement to have that
  * much history. `mode` reaches every `computePeriodStats` call unchanged (TICKET-ACC-14).
@@ -98,7 +100,7 @@ export const computeYearOverYearComparison = (
   if (earliest !== null) {
     for (let i = 1; i <= yearsBack; i++) {
       const shifted = shiftRangeByYears(from, to, i);
-      if (shifted.to < earliest) break;
+      if (shifted.from < earliest) break;
 
       priorYears.push({
         yearsBack: i,

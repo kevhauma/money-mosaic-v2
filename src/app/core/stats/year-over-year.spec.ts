@@ -98,6 +98,54 @@ describe('computeYearOverYearComparison', () => {
     expect(result.delta).toBeNull();
   });
 
+  it('drops a prior year that starts before the earliest transaction, even if it ends after it', () => {
+    const transactions = [
+      transaction({ id: 1, bookingDate: '2026-03-01', amount: 1800 }),
+      transaction({ id: 2, bookingDate: '2025-06-10', amount: 1000 }),
+    ];
+
+    const result = computeYearOverYearComparison(transactions, '2026-01-01', '2026-11-15');
+
+    // 2025-01-01..2025-11-15 holds only ~5 months of data — comparing against it would read as +80%.
+    expect(result.priorYears).toHaveLength(0);
+    expect(result.delta).toBeNull();
+  });
+
+  it('compares against a prior year whose start is exactly the earliest transaction', () => {
+    const transactions = [
+      transaction({ id: 1, bookingDate: '2026-03-01', amount: 1800 }),
+      transaction({ id: 2, bookingDate: '2025-01-01', amount: 1000 }),
+    ];
+
+    const result = computeYearOverYearComparison(transactions, '2026-01-01', '2026-11-15');
+
+    expect(result.priorYears).toEqual([
+      expect.objectContaining({ yearsBack: 1, from: '2025-01-01', to: '2025-11-15' }),
+    ]);
+    expect(result.delta?.income).toBeCloseTo(0.8);
+  });
+
+  it('stops at the first partially covered year, keeping only the fully covered ones before it', () => {
+    const transactions = [
+      transaction({ id: 1, bookingDate: '2026-03-01', amount: 100 }),
+      transaction({ id: 2, bookingDate: '2025-03-01', amount: 100 }),
+      transaction({ id: 3, bookingDate: '2024-03-01', amount: 100 }),
+    ];
+
+    const result = computeYearOverYearComparison(
+      transactions,
+      '2026-01-01',
+      '2026-11-15',
+      new Set(),
+      new Map(),
+      new Map(),
+      3,
+    );
+
+    // 2024-01-01..2024-11-15 starts before 2024-03-01, so 2024 (and 2023 behind it) is left out.
+    expect(result.priorYears.map((p) => p.yearsBack)).toEqual([1]);
+  });
+
   it('returns a null delta for a fresh dataset with less than a year of history', () => {
     const transactions = [transaction({ id: 1, bookingDate: '2026-07-01', amount: 100 })];
 

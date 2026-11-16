@@ -26,13 +26,13 @@ The comparison drops a prior year only when that whole shifted range lies before
 
 ## Acceptance criteria
 
-- [ ] History from 2025-06-10, range 2026-01-01..2026-11-15: `priorYears` is empty and `delta` is `null`.
-- [ ] History from 2025-01-01, same range: 2025-01-01..2025-11-15 qualifies and `delta` is computed against it.
-- [ ] History from 2024-03-01, `yearsBack = 3`, range 2026-01-01..2026-11-15: exactly one prior year (2025) is returned; 2024 is partial and stops the loop.
-- [ ] Existing specs in `year-over-year.spec.ts` pass; the "stops requesting years earlier than the dataset's earliest transaction" case is updated or joined by a partial-start case.
-- [ ] `ng lint`, `ng test`, `ng build --configuration development` pass.
-- [ ] Live browser check: with history starting mid-last-year, the dashboard's YoY figures are hidden; with a full prior year they show.
-- [ ] Verified via the fallow skill and coding-conventions skill.
+- [x] History from 2025-06-10, range 2026-01-01..2026-11-15: `priorYears` is empty and `delta` is `null`. (`year-over-year.ts` loop now breaks on `shifted.from < earliest`; spec `year-over-year.spec.ts` "drops a prior year that starts before the earliest transaction, even if it ends after it")
+- [x] History from 2025-01-01, same range: 2025-01-01..2025-11-15 qualifies and `delta` is computed against it. (spec "compares against a prior year whose start is exactly the earliest transaction" — one prior year, income delta 0.8)
+- [x] History from 2024-03-01, `yearsBack = 3`, range 2026-01-01..2026-11-15: exactly one prior year (2025) is returned; 2024 is partial and stops the loop. (spec "stops at the first partially covered year, keeping only the fully covered ones before it" — `yearsBack` list is `[1]`)
+- [x] Existing specs in `year-over-year.spec.ts` pass; the "stops requesting years earlier than the dataset's earliest transaction" case is updated or joined by a partial-start case. (all pre-existing cases pass unchanged; joined by the three partial-start/boundary cases above)
+- [x] `ng lint`, `ng test`, `ng build --configuration development` pass. (2026-11-16: lint clean; 354 files / 4126 tests passed; dev build OK)
+- [ ] Live browser check: with history starting mid-last-year, the dashboard's YoY figures are hidden; with a full prior year they show. — not ticked: browser check waived by the user for the v3_code_review_2 batch, ran headless in ticket-worker
+- [x] Verified via the fallow skill and coding-conventions skill. (`fallow dead-code --baseline` and `fallow health --complexity` both exit 0; one-line condition change plus docblock, specs follow the file's existing `transaction()` factory pattern)
 
 ## Notes
 
