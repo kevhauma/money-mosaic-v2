@@ -7,6 +7,7 @@ const EMPTY: ClearTransactionsResult = {
   removedTransactionIds: [],
   unlinkedTransferIds: [],
   clearedTransferTransactionIds: [],
+  clearedAttributionOverrides: [],
 };
 
 describe('AccountDeletionService', () => {
@@ -53,6 +54,7 @@ describe('AccountDeletionService', () => {
       removedTransactionIds: [10],
       unlinkedTransferIds: [5],
       clearedTransferTransactionIds: [20],
+      clearedAttributionOverrides: [],
     };
 
     expect(
@@ -84,6 +86,7 @@ describe('AccountDeletionService', () => {
       removedTransactionIds: [10],
       unlinkedTransferIds: [5],
       clearedTransferTransactionIds: [20],
+      clearedAttributionOverrides: [],
     };
 
     expect(

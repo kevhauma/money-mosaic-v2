@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { abortOn, apiFetch, apiJson, type TestApp, type TestSession } from '../app.testing.js';
-import { startTwoUserApp, transactionBody } from './samples.testing.js';
+import {
+  CLEARED_OVERRIDE,
+  reimbursedExpense,
+  startTwoUserApp,
+  transactionBody,
+} from './samples.testing.js';
 
 /**
  * `POST /api/import/commit`, `POST /api/import/:batchId/undo` and its preview (TICKET-SRV-04).
@@ -288,7 +293,11 @@ describe('POST /api/import/:batchId/undo', () => {
     }>(app, `/api/import/${committed.batch.id}/undo`, { as: alice.session, method: 'POST' });
 
     expect(undone.status).toBe(200);
-    expect(undone.body).toEqual({ unlinkedTransferIds: [], clearedTransferTransactionIds: [] });
+    expect(undone.body).toEqual({
+      unlinkedTransferIds: [],
+      clearedTransferTransactionIds: [],
+      clearedAttributionOverrides: [],
+    });
     expect(
       (await apiFetch(app, `/api/importBatches/${committed.batch.id}`, { as: alice.session }))
         .status,
@@ -329,6 +338,7 @@ describe('POST /api/import/:batchId/undo', () => {
     expect(result.body).toEqual({
       unlinkedTransferIds: [transferId],
       clearedTransferTransactionIds: [survivingLeg.id],
+      clearedAttributionOverrides: [],
     });
 
     // The other batch's row survives, with no dangling link left on it.
@@ -340,6 +350,51 @@ describe('POST /api/import/:batchId/undo', () => {
     expect(
       (await apiFetch(app, `/api/transfers/${transferId}`, { as: alice.session })).status,
     ).toBe(404);
+  });
+
+  it("clears a surviving expense's reimbursement by a transfer the undo removed (TICKET-SRV-19)", async () => {
+    const { app, alice } = await startTwoUserApp();
+    const undone = await commitRows(app, alice.session, alice.fixtures.accountId, 1);
+    const kept = await commitRows(app, alice.session, alice.fixtures.accountId, 1);
+    const link = await apiJson<{ transfer: Row }>(app, '/api/transfers/link', {
+      as: alice.session,
+      method: 'POST',
+      body: {
+        fromTransactionId: undone.addedTransactions[0]!.id,
+        toTransactionId: kept.addedTransactions[0]!.id,
+        method: 'manual',
+        confidence: 'manual',
+      },
+    });
+    const transferId = link.body.transfer.id;
+    const expense = await reimbursedExpense(
+      app,
+      alice.session,
+      alice.fixtures.accountId,
+      transferId,
+    );
+
+    const result = await apiJson<{ clearedAttributionOverrides: unknown[] }>(
+      app,
+      `/api/import/${undone.batch.id}/undo`,
+      { as: alice.session, method: 'POST' },
+    );
+
+    expect(result.body.clearedAttributionOverrides).toEqual([
+      { id: expense, attributionOverride: CLEARED_OVERRIDE },
+    ]);
+    const stored = await apiJson<Row>(app, `/api/transactions/${expense}`, { as: alice.session });
+    expect(stored.body['attributionOverride']).toEqual(CLEARED_OVERRIDE);
+    // The user's own category choice is not the cascade's business.
+    expect(stored.body['categoryManual']).toBe(true);
+    // The extracted column went with the JSON, or the index seek would still find this row.
+    expect(
+      (
+        await apiJson<Row[]>(app, `/api/transactions?reimbursementTransferId=${transferId}`, {
+          as: alice.session,
+        })
+      ).body,
+    ).toEqual([]);
   });
 
   it('is a no-op reporting zeroes when the batch was already undone', async () => {
@@ -354,7 +409,11 @@ describe('POST /api/import/:batchId/undo', () => {
     }>(app, path, { as: alice.session, method: 'POST' });
 
     expect(second.status).toBe(200);
-    expect(second.body).toEqual({ unlinkedTransferIds: [], clearedTransferTransactionIds: [] });
+    expect(second.body).toEqual({
+      unlinkedTransferIds: [],
+      clearedTransferTransactionIds: [],
+      clearedAttributionOverrides: [],
+    });
   });
 
   it("does nothing to another user's batch", async () => {

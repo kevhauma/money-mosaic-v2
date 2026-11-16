@@ -11,6 +11,7 @@ const EMPTY = {
   removedTransactionIds: [],
   unlinkedTransferIds: [],
   clearedTransferTransactionIds: [],
+  clearedAttributionOverrides: [],
 };
 
 describe('TransactionDeletionService: removeMany', () => {
@@ -52,6 +53,7 @@ describe('TransactionDeletionService: removeMany', () => {
       removedTransactionIds: [10],
       unlinkedTransferIds: [5],
       clearedTransferTransactionIds: [20],
+      clearedAttributionOverrides: [],
     };
 
     const { result } = await removeAgainstApi([transaction(10, { transferId: 5 })], report);

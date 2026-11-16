@@ -14,11 +14,14 @@ import {
   type EntityValues,
 } from '../http/validate.js';
 import { authUserOf } from '../middleware/require-auth.js';
+import {
+  DERIVED_COLUMNS,
+  deriveReimbursementTransferId,
+} from '../operations/reimbursement-column.js';
 import { removeTransactionsWithTransferCleanup } from '../operations/transfer-cleanup.js';
 import { importBatches } from '../schema/import-batches.js';
 import { transactions } from '../schema/transactions.js';
 import { deleteOwnedRow, insertOwnedRow, selectOwnedRow, updateOwnedRow } from './entity-router.js';
-import { DERIVED_COLUMNS, deriveReimbursementTransferId } from './transactions.js';
 
 /**
  * `/api/import` (TICKET-SRV-04) — committing an import and undoing one, each in a single SQLite
@@ -206,12 +209,12 @@ export const createImportRouter = (db: DrizzleDb): Router => {
 
     const result = db.transaction((tx) => {
       const rows = batchTransactions(tx, batchId, user.id);
-      const { unlinkedTransferIds, clearedTransferTransactionIds } =
+      const { unlinkedTransferIds, clearedTransferTransactionIds, clearedAttributionOverrides } =
         removeTransactionsWithTransferCleanup(tx, rows, user.id);
 
       deleteOwnedRow(tx, importBatches, batchId, user.id);
 
-      return { unlinkedTransferIds, clearedTransferTransactionIds };
+      return { unlinkedTransferIds, clearedTransferTransactionIds, clearedAttributionOverrides };
     });
 
     res.json(result);

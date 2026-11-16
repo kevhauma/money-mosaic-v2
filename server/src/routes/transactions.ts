@@ -3,7 +3,7 @@ import { Router, type Request } from 'express';
 import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 
 import type { DrizzleDb } from '../db.js';
-import { httpError, notFound } from '../http/errors.js';
+import { notFound } from '../http/errors.js';
 import {
   asArray,
   asBulkUpdate,
@@ -12,9 +12,12 @@ import {
   inItem,
   parseEntityBody,
   parseIdQuery,
-  toId,
 } from '../http/validate.js';
 import { authUserOf } from '../middleware/require-auth.js';
+import {
+  DERIVED_COLUMNS,
+  deriveReimbursementTransferId,
+} from '../operations/reimbursement-column.js';
 import {
   doomedTransactions,
   removeTransactionsWithTransferCleanup,
@@ -25,7 +28,6 @@ import {
   deleteOwnedRow,
   insertOwnedRow,
   updateOwnedRow,
-  type DeriveColumns,
 } from './entity-router.js';
 
 /**
@@ -50,46 +52,8 @@ const EMPTY_CLEANUP = {
   removedTransactionIds: [],
   unlinkedTransferIds: [],
   clearedTransferTransactionIds: [],
+  clearedAttributionOverrides: [],
 } as const;
-
-/**
- * `attributionOverride.reimbursementTransferId`, kept in a column of its own so the lookup behind
- * `getByReimbursementTransferId` is an index seek rather than a scan of a JSON column (the index
- * Dexie has carried since TICKET-PERF-03). It is not a field of `Transaction` — the client sends
- * and reads the nested object — so the server writes it and hides it, and a body naming it is
- * rejected like any other unknown field.
- */
-export const DERIVED_COLUMNS = ['reimbursementTransferId'] as const;
-
-type AttributionOverride = { reimbursementTransferId?: number } | null;
-
-/**
- * Exported because the import commit (TICKET-SRV-04) writes transactions too, and a row written
- * through a different endpoint must land with the same extracted column as one written here — or
- * `getByReimbursementTransferId` would miss it.
- */
-export const deriveReimbursementTransferId: DeriveColumns = (values) => {
-  // Only when the override itself is being written: a patch that leaves it alone must leave the
-  // extracted copy alone too, or every unrelated patch would blank it.
-  if (!('attributionOverride' in values)) return {};
-
-  const override = values['attributionOverride'] as AttributionOverride;
-  const raw = override?.reimbursementTransferId;
-  if (raw === undefined || raw === null) return { reimbursementTransferId: null };
-
-  // This column is written by the server, so it never passes through `parseEntityBody` — and
-  // SQLite's INTEGER affinity keeps an unconvertible value as TEXT rather than rejecting it, which
-  // would permanently break the index seek this column exists for. So it is checked here, with the
-  // same "names the field" 400 the rest of the body gets.
-  const id = toId(raw);
-  if (id === undefined)
-    throw httpError(
-      400,
-      'Invalid value for "attributionOverride.reimbursementTransferId": expected a positive integer',
-    );
-
-  return { reimbursementTransferId: id };
-};
 
 /** `?accountId=`, `?importBatchId=`, `?reimbursementTransferId=` — absent means "no filter". */
 const listFilter = (req: Request): SQL[] => {

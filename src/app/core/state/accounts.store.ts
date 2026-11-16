@@ -19,7 +19,7 @@ import {
   type ContributorBreakdown,
   type JointLegContext,
 } from '@/core/stats';
-import { savingsAccountIbans } from '@/core/transfers';
+import { cleanupPatches, savingsAccountIbans } from '@/core/transfers';
 import { CategoriesStore } from './categories.store';
 import { TransactionsStore } from './transactions.store';
 import { TransfersStore } from './transfers.store';
@@ -212,18 +212,12 @@ export const AccountsStore = signalStore(
        * no orphaned rows keep skewing stats or net worth.
        */
       removeAccount: async (id: number): Promise<void> => {
-        const { removedTransactionIds, unlinkedTransferIds, clearedTransferTransactionIds } =
-          await accountDeletionService.deleteAccount(id);
+        const cascade = await accountDeletionService.deleteAccount(id);
 
         patchState(store, removeEntity(id));
-        transactionsStore.removeMany(removedTransactionIds);
-        transactionsStore.patchMany(
-          clearedTransferTransactionIds.map((txId) => ({
-            id: txId,
-            changes: { transferId: undefined },
-          })),
-        );
-        transfersStore.removeLocal(unlinkedTransferIds);
+        transactionsStore.removeMany(cascade.removedTransactionIds);
+        transactionsStore.patchMany(cleanupPatches(cascade));
+        transfersStore.removeLocal(cascade.unlinkedTransferIds);
       },
 
       /**
@@ -233,17 +227,11 @@ export const AccountsStore = signalStore(
        * balancesById/netWorth/transactionCountById recompute immediately (FR-STAT-5).
        */
       clearTransactions: async (id: number): Promise<void> => {
-        const { removedTransactionIds, unlinkedTransferIds, clearedTransferTransactionIds } =
-          await accountDeletionService.clearTransactions(id);
+        const cascade = await accountDeletionService.clearTransactions(id);
 
-        transactionsStore.removeMany(removedTransactionIds);
-        transactionsStore.patchMany(
-          clearedTransferTransactionIds.map((txId) => ({
-            id: txId,
-            changes: { transferId: undefined },
-          })),
-        );
-        transfersStore.removeLocal(unlinkedTransferIds);
+        transactionsStore.removeMany(cascade.removedTransactionIds);
+        transactionsStore.patchMany(cleanupPatches(cascade));
+        transfersStore.removeLocal(cascade.unlinkedTransferIds);
       },
     };
   }),

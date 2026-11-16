@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { ApiClient, type Transaction, type Transfer } from '@/core/data-access';
+import type { TransferCleanupResult } from './transfer-cleanup-result';
 import type { TransferCandidate } from './transfer-matching';
 
 export type TransferLinkResult = {
@@ -94,10 +95,6 @@ export class TransferLinkingService {
    */
   unlink = (
     transfer: Transfer,
-  ): Promise<{
-    clearedAttributionOverrides: {
-      id: number;
-      attributionOverride: Transaction['attributionOverride'];
-    }[];
-  }> => this.api.post(`/transfers/${transfer.id!}/unlink`, {});
+  ): Promise<Pick<TransferCleanupResult, 'clearedAttributionOverrides'>> =>
+    this.api.post(`/transfers/${transfer.id!}/unlink`, {});
 }

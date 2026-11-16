@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import { abortOn, apiFetch, apiJson } from '../app.testing.js';
-import { startTwoUserApp, transactionBody, type TwoUserApp } from './samples.testing.js';
+import {
+  CLEARED_OVERRIDE,
+  reimbursedExpense,
+  startTwoUserApp,
+  transactionBody,
+  type TwoUserApp,
+} from './samples.testing.js';
 
 /**
  * What `/api/transactions` has that no other entity does (TICKET-SRV-03): the extra reads as query
@@ -258,11 +264,18 @@ describe('POST /api/transactions/delete', () => {
   it('deletes the rows and repairs the transfer that touched them', async () => {
     const { app, alice } = await startTwoUserApp();
     const { from, to, transferId } = await linkedPair(app, alice);
+    const expense = await reimbursedExpense(
+      app,
+      alice.session,
+      alice.fixtures.accountId,
+      transferId,
+    );
 
     const result = await apiJson<{
       removedTransactionIds: number[];
       unlinkedTransferIds: number[];
       clearedTransferTransactionIds: number[];
+      clearedAttributionOverrides: unknown[];
     }>(app, '/api/transactions/delete', {
       as: alice.session,
       method: 'POST',
@@ -274,6 +287,7 @@ describe('POST /api/transactions/delete', () => {
       removedTransactionIds: [from],
       unlinkedTransferIds: [transferId],
       clearedTransferTransactionIds: [to],
+      clearedAttributionOverrides: [{ id: expense, attributionOverride: CLEARED_OVERRIDE }],
     });
 
     expect((await apiFetch(app, `/api/transactions/${from}`, { as: alice.session })).status).toBe(

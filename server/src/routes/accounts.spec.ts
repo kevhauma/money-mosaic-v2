@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import { abortOn, apiFetch, apiJson, type TestApp, type TestSession } from '../app.testing.js';
-import { startTwoUserApp, transactionBody, type TwoUserApp } from './samples.testing.js';
+import {
+  CLEARED_OVERRIDE,
+  reimbursedExpense,
+  startTwoUserApp,
+  transactionBody,
+  type TwoUserApp,
+} from './samples.testing.js';
 
 /**
  * `DELETE /api/accounts/:id` and `POST /api/accounts/:id/transactions/delete` (TICKET-SRV-04) — the
@@ -20,6 +26,7 @@ type CascadeResult = {
   removedTransactionIds: number[];
   unlinkedTransferIds: number[];
   clearedTransferTransactionIds: number[];
+  clearedAttributionOverrides: unknown[];
 };
 
 const ACCOUNT = {
@@ -81,6 +88,12 @@ describe('DELETE /api/accounts/:id', () => {
       app,
       alice,
     );
+    const expense = await reimbursedExpense(
+      app,
+      alice.session,
+      alice.fixtures.accountId,
+      transferId,
+    );
 
     const result = await apiJson<CascadeResult>(app, `/api/accounts/${doomedAccount}`, {
       as: alice.session,
@@ -92,6 +105,7 @@ describe('DELETE /api/accounts/:id', () => {
       removedTransactionIds: [doomedLeg],
       unlinkedTransferIds: [transferId],
       clearedTransferTransactionIds: [survivingLeg],
+      clearedAttributionOverrides: [{ id: expense, attributionOverride: CLEARED_OVERRIDE }],
     });
 
     expect(
@@ -166,6 +180,12 @@ describe('POST /api/accounts/:id/transactions/delete', () => {
       app,
       alice,
     );
+    const expense = await reimbursedExpense(
+      app,
+      alice.session,
+      alice.fixtures.accountId,
+      transferId,
+    );
 
     const result = await apiJson<CascadeResult>(
       app,
@@ -176,6 +196,9 @@ describe('POST /api/accounts/:id/transactions/delete', () => {
     expect(result.status).toBe(200);
     expect(result.body.removedTransactionIds).toEqual([doomedLeg]);
     expect(result.body.unlinkedTransferIds).toEqual([transferId]);
+    expect(result.body.clearedAttributionOverrides).toEqual([
+      { id: expense, attributionOverride: CLEARED_OVERRIDE },
+    ]);
 
     // The account survives, so the user can re-import onto a clean slate (TICKET-ACC-01).
     expect(

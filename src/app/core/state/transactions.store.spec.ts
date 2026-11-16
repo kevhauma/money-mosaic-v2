@@ -170,6 +170,7 @@ describe('TransactionsStore: deleteTransactions', () => {
       removedTransactionIds: [1],
       unlinkedTransferIds: [5],
       clearedTransferTransactionIds: [2],
+      clearedAttributionOverrides: [],
     });
 
     const result = await store.deleteTransactions([store.transactions()[0]]);
@@ -177,6 +178,39 @@ describe('TransactionsStore: deleteTransactions', () => {
     expect(store.transactions().map((t) => t.id)).toEqual([2, 3]);
     expect(store.transactions().find((t) => t.id === 2)?.transferId).toBeUndefined();
     expect(result.unlinkedTransferIds).toEqual([5]);
+  });
+
+  it('drops the reimbursement reference from an override that named a removed transfer, keeping the category (TICKET-SRV-19)', async () => {
+    transactionsRepository.getAll.mockResolvedValue([
+      transaction({ id: 1, transferId: 5 }),
+      transaction({
+        id: 2,
+        categoryId: 9,
+        categoryManual: true,
+        attributionOverride: { mode: 'shared', jointAccountId: 7, reimbursementTransferId: 5 },
+      }),
+    ]);
+    const store = TestBed.inject(TransactionsStore);
+    await store.hydrate();
+    transactionDeletionService.removeMany.mockResolvedValue({
+      removedTransactionIds: [1],
+      unlinkedTransferIds: [5],
+      clearedTransferTransactionIds: [],
+      clearedAttributionOverrides: [
+        { id: 2, attributionOverride: { mode: 'shared', jointAccountId: 7 } },
+      ],
+    });
+
+    await store.deleteTransactions([store.transactions()[0]]);
+
+    expect(store.transactions()).toEqual([
+      expect.objectContaining({
+        id: 2,
+        categoryId: 9,
+        categoryManual: true,
+        attributionOverride: { mode: 'shared', jointAccountId: 7 },
+      }),
+    ]);
   });
 });
 

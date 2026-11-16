@@ -6,6 +6,11 @@ import { toEntity } from '../http/entity-response.js';
 import { notFound } from '../http/errors.js';
 import { asArray, asRecord, inItem, parseEntityBody, toId } from '../http/validate.js';
 import { authUserOf } from '../middleware/require-auth.js';
+import {
+  DERIVED_COLUMNS,
+  deriveReimbursementTransferId,
+} from '../operations/reimbursement-column.js';
+import { clearDanglingOverrides } from '../operations/transfer-cleanup.js';
 import { transactions } from '../schema/transactions.js';
 import { transfers } from '../schema/transfers.js';
 import {
@@ -15,7 +20,6 @@ import {
   selectOwnedRow,
   updateOwnedRow,
 } from './entity-router.js';
-import { DERIVED_COLUMNS, deriveReimbursementTransferId } from './transactions.js';
 
 /**
  * `/api/transfers` (TICKET-SRV-03's entity router) plus the three link operations TICKET-SRV-04
@@ -81,52 +85,6 @@ const linkTransfer = (tx: DbOrTx, body: unknown, userId: number): TransferLinkRe
   }) as [Record<string, unknown>, Record<string, unknown>];
 
   return { transfer: toEntity(transfer), updatedTransactions };
-};
-
-/** The override with its `reimbursementTransferId` dropped, which is what "cleared" means here. */
-const withoutReimbursement = (override: unknown): Record<string, unknown> => {
-  const rest = { ...asRecord(override) };
-  delete rest['reimbursementTransferId'];
-  return rest;
-};
-
-/**
- * Clears every `attributionOverride.reimbursementTransferId` that pointed at this transfer
- * (TICKET-TXN-03). The reference would otherwise name nothing, silently un-suppressing a leg that
- * was never re-checked. `mode`/`jointAccountId` are kept — only the stale reference is dropped, in
- * the same transaction as the unlink itself.
- */
-const clearDanglingOverrides = (
-  tx: DbOrTx,
-  transferId: number,
-  userId: number,
-): { id: number; attributionOverride: Record<string, unknown> }[] => {
-  const dangling = tx
-    .select({ id: transactions.id, attributionOverride: transactions.attributionOverride })
-    .from(transactions)
-    .where(
-      and(eq(transactions.userId, userId), eq(transactions.reimbursementTransferId, transferId)),
-    )
-    .all();
-
-  return dangling.map((row) => {
-    const attributionOverride = withoutReimbursement(row.attributionOverride);
-    // Through `updateOwnedRow` with the derive, so the extracted column is cleared alongside the
-    // JSON it was extracted from — the two can never disagree.
-    if (
-      updateOwnedRow(
-        tx,
-        transactions,
-        row.id,
-        { attributionOverride },
-        userId,
-        deriveReimbursementTransferId,
-      ) === undefined
-    )
-      throw notFound();
-
-    return { id: row.id, attributionOverride };
-  });
 };
 
 export const createTransfersRouter = (db: DrizzleDb): Router => {

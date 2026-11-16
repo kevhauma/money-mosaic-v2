@@ -28,6 +28,7 @@ import {
 } from '@/core/import';
 import { CoOwnerContributionService, RulesEngineService } from '@/core/categorisation';
 import { createHydration, registerStoreReset, withHydrationState } from '@/core/store-reset';
+import { cleanupPatches } from '@/core/transfers';
 
 /** Applies `{ id, categoryId }` updates onto their matching transactions, leaving the rest untouched. */
 const applyCategoryUpdates = (
@@ -170,15 +171,12 @@ export const ImportBatchesStore = signalStore(
           .filter((transaction) => transaction.importBatchId === batch.id)
           .map((transaction) => transaction.id!);
 
-        const { unlinkedTransferIds, clearedTransferTransactionIds } =
-          await importService.undoImport(batch.id!);
+        const cleanup = await importService.undoImport(batch.id!);
 
         patchState(store, removeEntity(batch.id!));
         transactionsStore.removeMany(transactionIds);
-        transactionsStore.patchMany(
-          clearedTransferTransactionIds.map((id) => ({ id, changes: { transferId: undefined } })),
-        );
-        transfersStore.removeLocal(unlinkedTransferIds);
+        transactionsStore.patchMany(cleanupPatches(cleanup));
+        transfersStore.removeLocal(cleanup.unlinkedTransferIds);
       },
     };
   }),

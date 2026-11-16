@@ -6,6 +6,7 @@ import {
   type ImportBatch,
   type Transaction,
 } from '@/core/data-access';
+import type { TransferCleanupResult } from '@/core/transfers';
 import type { ParsedRowResult } from './csv-row-mapper';
 
 type ValidParsedRow = Extract<ParsedRowResult, { valid: true }>;
@@ -64,12 +65,8 @@ export type UndoImportImpact = {
   transferLinkedCount: number;
 };
 
-export type UndoImportResult = {
-  /** Transfer records removed because one side belonged to the undone import. */
-  unlinkedTransferIds: number[];
-  /** Surviving (not-removed) transactions whose transferId was cleared as a result. */
-  clearedTransferTransactionIds: number[];
-};
+/** What the undone import did to the transfers that linked its rows, and to overrides naming them. */
+export type UndoImportResult = TransferCleanupResult;
 
 /** What `POST /api/import/commit` answers with — `CommitImportResult` minus the backfill echo. */
 type CommitImportResponse = Pick<

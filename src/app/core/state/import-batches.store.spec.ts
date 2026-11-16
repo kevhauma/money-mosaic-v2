@@ -196,6 +196,7 @@ describe('ImportBatchesStore: undoImport mirrors removals and severed transfers 
     importService.undoImport.mockResolvedValue({
       unlinkedTransferIds: [100],
       clearedTransferTransactionIds: [3],
+      clearedAttributionOverrides: [],
     });
 
     const store = TestBed.inject(ImportBatchesStore);
@@ -207,6 +208,24 @@ describe('ImportBatchesStore: undoImport mirrors removals and severed transfers 
       { id: 3, changes: { transferId: undefined } },
     ]);
     expect(transfersStore.removeLocal).toHaveBeenCalledWith([100]);
+  });
+
+  it('clears the reimbursement reference on a surviving expense whose transfer the undo removed (TICKET-SRV-19)', async () => {
+    transactionsStore.transactions.mockReturnValue([transaction({ id: 1, importBatchId: 5 })]);
+    importService.undoImport.mockResolvedValue({
+      unlinkedTransferIds: [100],
+      clearedTransferTransactionIds: [3],
+      clearedAttributionOverrides: [
+        { id: 4, attributionOverride: { mode: 'shared', jointAccountId: 7 } },
+      ],
+    });
+
+    await TestBed.inject(ImportBatchesStore).undoImport(importBatch({ id: 5 }));
+
+    expect(transactionsStore.patchMany).toHaveBeenCalledWith([
+      { id: 3, changes: { transferId: undefined } },
+      { id: 4, changes: { attributionOverride: { mode: 'shared', jointAccountId: 7 } } },
+    ]);
   });
 });
 
@@ -370,6 +389,7 @@ describe('ImportBatchesStore: lastImportedAtByAccountId (TICKET-ACC-13)', () => 
     importService.undoImport.mockResolvedValue({
       unlinkedTransferIds: [],
       clearedTransferTransactionIds: [],
+      clearedAttributionOverrides: [],
     });
 
     await store.undoImport(importBatch({ id: 2, accountId: 7 }));
@@ -384,6 +404,7 @@ describe('ImportBatchesStore: lastImportedAtByAccountId (TICKET-ACC-13)', () => 
     importService.undoImport.mockResolvedValue({
       unlinkedTransferIds: [],
       clearedTransferTransactionIds: [],
+      clearedAttributionOverrides: [],
     });
 
     await store.undoImport(importBatch({ id: 1, accountId: 7 }));

@@ -25,6 +25,10 @@ import {
 import { authUserOf } from '../middleware/require-auth.js';
 import { planImportIds, remapReferences } from '../operations/import-ids.js';
 import {
+  DERIVED_COLUMNS,
+  deriveReimbursementTransferId,
+} from '../operations/reimbursement-column.js';
+import {
   clearUserRows,
   idOf,
   ownerOf,
@@ -36,7 +40,6 @@ import { loans } from '../schema/loans.js';
 import { recurringOverrides } from '../schema/recurring-overrides.js';
 import { transactions } from '../schema/transactions.js';
 import { transfers } from '../schema/transfers.js';
-import { DERIVED_COLUMNS, deriveReimbursementTransferId } from './transactions.js';
 
 /**
  * `/api/data` (TICKET-SRV-04) — export everything, import everything, delete everything, each over

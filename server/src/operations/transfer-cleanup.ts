@@ -1,8 +1,12 @@
 import { and, eq, inArray, type SQL } from 'drizzle-orm';
 
 import type { DbOrTx } from '../db.js';
+import { notFound } from '../http/errors.js';
+import { asRecord } from '../http/validate.js';
+import { updateOwnedRow } from '../routes/entity-router.js';
 import { transactions } from '../schema/transactions.js';
 import { transfers } from '../schema/transfers.js';
+import { deriveReimbursementTransferId } from './reimbursement-column.js';
 
 /**
  * The shared body of every path that deletes transactions (TICKET-SRV-04) — undoing an import,
@@ -34,11 +38,19 @@ export type DoomedTransaction = {
   readonly transferId?: number | null;
 };
 
+/** A transaction whose `attributionOverride` lost its `reimbursementTransferId`, as it now reads. */
+export type ClearedAttributionOverride = {
+  readonly id: number;
+  readonly attributionOverride: Record<string, unknown>;
+};
+
 export type TransferCleanupResult = {
   /** Transfer records removed because one side belonged to the removed transactions. */
   readonly unlinkedTransferIds: number[];
   /** Surviving (not-removed) transactions whose `transferId` was cleared as a result. */
   readonly clearedTransferTransactionIds: number[];
+  /** Surviving transactions whose override named one of the removed transfers (TICKET-SRV-19). */
+  readonly clearedAttributionOverrides: ClearedAttributionOverride[];
 };
 
 export type RemoveTransactionsWithCleanupResult = TransferCleanupResult & {
@@ -59,10 +71,63 @@ export const doomedTransactions = (tx: DbOrTx, userId: number, filter: SQL): Doo
     .where(and(eq(transactions.userId, userId), filter))
     .all();
 
+/** The override with its `reimbursementTransferId` dropped, which is what "cleared" means here. */
+const withoutReimbursement = (override: unknown): Record<string, unknown> => {
+  const rest = { ...asRecord(override) };
+  delete rest['reimbursementTransferId'];
+  return rest;
+};
+
+/**
+ * Clears every `attributionOverride.reimbursementTransferId` that pointed at this transfer
+ * (TICKET-TXN-03). The reference would otherwise name nothing, silently un-suppressing a leg that
+ * was never re-checked. `mode`/`jointAccountId` are kept — only the stale reference is dropped, in
+ * the caller's transaction.
+ *
+ * Shared by the unlink route and the cleanup below (TICKET-SRV-19): a transfer that goes because
+ * its transactions were deleted leaves exactly the same dangling reference as one unlinked by hand.
+ * Rows in `skip` are left alone and not reported — they are about to be deleted themselves.
+ */
+export const clearDanglingOverrides = (
+  tx: DbOrTx,
+  transferId: number,
+  userId: number,
+  skip: ReadonlySet<number> = new Set(),
+): ClearedAttributionOverride[] => {
+  const dangling = tx
+    .select({ id: transactions.id, attributionOverride: transactions.attributionOverride })
+    .from(transactions)
+    .where(
+      and(eq(transactions.userId, userId), eq(transactions.reimbursementTransferId, transferId)),
+    )
+    .all()
+    .filter((row) => !skip.has(row.id));
+
+  return dangling.map((row) => {
+    const attributionOverride = withoutReimbursement(row.attributionOverride);
+    // Through `updateOwnedRow` with the derive, so the extracted column is cleared alongside the
+    // JSON it was extracted from — the two can never disagree.
+    if (
+      updateOwnedRow(
+        tx,
+        transactions,
+        row.id,
+        { attributionOverride },
+        userId,
+        deriveReimbursementTransferId,
+      ) === undefined
+    )
+      throw notFound();
+
+    return { id: row.id, attributionOverride };
+  });
+};
+
 /**
  * Removes any `Transfer` link touching the doomed transactions and clears the surviving side's
  * `transferId` — unless the surviving side is itself doomed, in which case it is left alone since
- * it is about to be removed too.
+ * it is about to be removed too. Any surviving override that named a removed transfer is cleared
+ * the same way the unlink route clears it.
  */
 export const cleanupTransfersForRemovedTransactions = (
   tx: DbOrTx,
@@ -75,7 +140,11 @@ export const cleanupTransfersForRemovedTransactions = (
   ];
   // `inArray` with no values is not a question SQL can be asked, and the answer is known anyway.
   if (transferIds.length === 0)
-    return { unlinkedTransferIds: [], clearedTransferTransactionIds: [] };
+    return {
+      unlinkedTransferIds: [],
+      clearedTransferTransactionIds: [],
+      clearedAttributionOverrides: [],
+    };
 
   const linked = tx
     .select({
@@ -88,10 +157,14 @@ export const cleanupTransfersForRemovedTransactions = (
     .all();
 
   const clearedTransferTransactionIds: number[] = [];
+  const clearedAttributionOverrides: ClearedAttributionOverride[] = [];
   for (const transfer of linked) {
     tx.delete(transfers)
       .where(and(eq(transfers.id, transfer.id), eq(transfers.userId, userId)))
       .run();
+    clearedAttributionOverrides.push(
+      ...clearDanglingOverrides(tx, transfer.id, userId, removedIds),
+    );
 
     const survivingId = removedIds.has(transfer.fromTransactionId)
       ? transfer.toTransactionId
@@ -108,6 +181,7 @@ export const cleanupTransfersForRemovedTransactions = (
   return {
     unlinkedTransferIds: linked.map((transfer) => transfer.id),
     clearedTransferTransactionIds,
+    clearedAttributionOverrides,
   };
 };
 

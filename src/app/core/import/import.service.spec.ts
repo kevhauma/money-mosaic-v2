@@ -10,6 +10,7 @@ import {
   partitionByFingerprint,
   type CommitImportInput,
   type CommitImportResult,
+  type UndoImportResult,
 } from './import.service';
 
 type ValidParsedRow = Extract<ParsedRowResult, { valid: true }>;
@@ -80,7 +81,7 @@ describe('ImportService: undoImport', () => {
   const undoAgainstApi = async (
     service: ImportService,
     batchId: number,
-    report: { unlinkedTransferIds: number[]; clearedTransferTransactionIds: number[] },
+    report: UndoImportResult,
   ): Promise<unknown> => {
     const settled = service.undoImport(batchId);
     const request = TestBed.inject(HttpTestingController).expectOne(`/api/import/${batchId}/undo`);
@@ -101,6 +102,7 @@ describe('ImportService: undoImport', () => {
     await undoAgainstApi(setup(), 99, {
       unlinkedTransferIds: [],
       clearedTransferTransactionIds: [],
+      clearedAttributionOverrides: [],
     });
   });
 
@@ -115,9 +117,14 @@ describe('ImportService: undoImport', () => {
     const result = await undoAgainstApi(setup(), 99, {
       unlinkedTransferIds: [5],
       clearedTransferTransactionIds: [20],
+      clearedAttributionOverrides: [],
     });
 
-    expect(result).toEqual({ unlinkedTransferIds: [5], clearedTransferTransactionIds: [20] });
+    expect(result).toEqual({
+      unlinkedTransferIds: [5],
+      clearedTransferTransactionIds: [20],
+      clearedAttributionOverrides: [],
+    });
   });
 });
 

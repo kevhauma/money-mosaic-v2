@@ -12,7 +12,7 @@ The list is in recommended build order: restore and import paths that lose or re
 - [x] [TICKET-SRV-17](../../server/tickets/TICKET-SRV-17-restore-prunes-dangling-hard-references.md) — Restore prunes recurring overrides whose anchor transaction is gone (CR6-5, part) — after SRV-15 (same prune path)
 - [x] [TICKET-SRV-23](../../server/tickets/TICKET-SRV-23-restore-handles-orphan-loans.md) — Restore handles a loan whose category is gone (CR6-5, part) — after SRV-15
 - [x] [TICKET-SRV-18](../../server/tickets/TICKET-SRV-18-cross-account-merge-idempotent.md) — A repeated cross-account merge doesn't duplicate rows (CR6-6) — independent
-- [ ] [TICKET-SRV-19](../../server/tickets/TICKET-SRV-19-transaction-delete-clears-reimbursement-overrides.md) — Deleting transactions clears overrides naming their deleted transfers (CR6-7) — independent
+- [x] [TICKET-SRV-19](../../server/tickets/TICKET-SRV-19-transaction-delete-clears-reimbursement-overrides.md) — Deleting transactions clears overrides naming their deleted transfers (CR6-7) — independent
 - [ ] [TICKET-IMP-20](../../import/tickets/TICKET-IMP-20-wizard-pipelines-survive-errors.md) — The import wizard survives a failed parse or duplicate scan (CR6-2) — independent
 - [ ] [TICKET-IMP-21](../../import/tickets/TICKET-IMP-21-commit-point-of-no-return.md) — A committed import is never reported as failed (CR5-6, CR6-A3) — independent
 - [ ] [TICKET-TRF-07](../../transfers/tickets/TICKET-TRF-07-auto-link-respects-manual-category.md) — Auto-link never clears a hand-set category or re-links an unlinked pair (CR5-3) — independent

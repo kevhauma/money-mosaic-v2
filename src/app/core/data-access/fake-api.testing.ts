@@ -103,7 +103,12 @@ const writeBody = (request: HttpRequest<unknown>, nextId: () => number): unknown
       transfer: { ...link, id: nextId() },
       updatedTransactions: [{ id: link['fromTransactionId'] }, { id: link['toTransactionId'] }],
     }));
-  if (last === 'undo') return { unlinkedTransferIds: [], clearedTransferTransactionIds: [] };
+  if (last === 'undo')
+    return {
+      unlinkedTransferIds: [],
+      clearedTransferTransactionIds: [],
+      clearedAttributionOverrides: [],
+    };
   if (last === 'bulk' && request.method === 'POST')
     return { ids: (body as unknown[]).map(() => nextId()) };
   if (last === 'bulk') return { updated: (body as unknown[]).length };

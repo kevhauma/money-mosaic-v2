@@ -1,4 +1,10 @@
-import { signInAs, startTestAppWithDb, type TestApp, type TestSession } from '../app.testing.js';
+import {
+  apiJson,
+  signInAs,
+  startTestAppWithDb,
+  type TestApp,
+  type TestSession,
+} from '../app.testing.js';
 import type { DrizzleDb } from '../db.js';
 import { accounts } from '../schema/accounts.js';
 import { categories } from '../schema/categories.js';
@@ -82,6 +88,30 @@ export const transactionBody = (
   createdAt: '2026-03-01T10:00:00.000Z',
   ...overrides,
 });
+
+/** What a reimbursed expense's override reads as once its transfer is gone (TICKET-SRV-19). */
+export const CLEARED_OVERRIDE = { mode: 'shared', jointAccountId: 7 };
+
+/**
+ * A hand-categorised joint expense marked as reimbursed by `transferId` (TICKET-TXN-03), for the
+ * cascades that must clear that reference when the transfer goes with the rows they delete.
+ */
+export const reimbursedExpense = async (
+  app: TestApp,
+  as: TestSession,
+  accountId: number,
+  transferId: number,
+): Promise<number> =>
+  (
+    await apiJson<{ id: number }>(app, '/api/transactions', {
+      as,
+      method: 'POST',
+      body: transactionBody(accountId, {
+        categoryManual: true,
+        attributionOverride: { ...CLEARED_OVERRIDE, reimbursementTransferId: transferId },
+      }),
+    })
+  ).body.id;
 
 /** The prerequisite rows for one user: an account, a category and two transactions. */
 export const seedFixtures = (db: DrizzleDb, userId: number): EntityFixtures => {

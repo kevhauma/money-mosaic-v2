@@ -547,7 +547,7 @@ describe('AccountsStore: removeAccount cascades to entities, transactions, and t
   const transactionsRepository = { getAll: vi.fn().mockResolvedValue([]) };
   const transfersRepository = { getAll: vi.fn().mockResolvedValue([]) };
   const categoriesRepository = { getAll: vi.fn().mockResolvedValue([]) };
-  const accountDeletionService = { deleteAccount: vi.fn() };
+  const accountDeletionService = { deleteAccount: vi.fn(), clearTransactions: vi.fn() };
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -585,6 +585,7 @@ describe('AccountsStore: removeAccount cascades to entities, transactions, and t
       removedTransactionIds: [10, 11],
       unlinkedTransferIds: [5],
       clearedTransferTransactionIds: [20],
+      clearedAttributionOverrides: [],
     });
 
     transactionsRepository.getAll.mockResolvedValue([
@@ -611,6 +612,45 @@ describe('AccountsStore: removeAccount cascades to entities, transactions, and t
     expect(transactionsStore.transactions()[0].transferId).toBeUndefined();
     // The transfer row itself is gone from the store.
     expect(transfersStore.transfers()).toEqual([]);
+  });
+
+  it('clearing an account drops the reimbursement reference on an expense elsewhere, keeping its category (TICKET-SRV-19)', async () => {
+    accountsRepository.getAll.mockResolvedValue([account({ id: 1 }), account({ id: 2 })]);
+    accountDeletionService.clearTransactions.mockResolvedValue({
+      removedTransactionIds: [10],
+      unlinkedTransferIds: [5],
+      clearedTransferTransactionIds: [20],
+      clearedAttributionOverrides: [
+        { id: 30, attributionOverride: { mode: 'shared', jointAccountId: 7 } },
+      ],
+    });
+    transactionsRepository.getAll.mockResolvedValue([
+      transaction({ id: 10, accountId: 1, transferId: 5 }),
+      transaction({ id: 20, accountId: 2, transferId: 5 }),
+      transaction({
+        id: 30,
+        accountId: 2,
+        categoryId: 9,
+        categoryManual: true,
+        attributionOverride: { mode: 'shared', jointAccountId: 7, reimbursementTransferId: 5 },
+      }),
+    ]);
+    const transactionsStore = TestBed.inject(TransactionsStore);
+    await transactionsStore.hydrate();
+    const accountsStore = TestBed.inject(AccountsStore);
+    await accountsStore.hydrate();
+
+    await accountsStore.clearTransactions(1);
+
+    expect(accountDeletionService.clearTransactions).toHaveBeenCalledWith(1);
+    expect(transactionsStore.transactions().find((t) => t.id === 30)).toEqual(
+      expect.objectContaining({
+        categoryId: 9,
+        categoryManual: true,
+        attributionOverride: { mode: 'shared', jointAccountId: 7 },
+      }),
+    );
+    expect(transactionsStore.transactions().find((t) => t.id === 20)?.transferId).toBeUndefined();
   });
 });
 

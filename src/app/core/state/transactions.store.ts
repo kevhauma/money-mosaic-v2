@@ -18,7 +18,7 @@ import {
 } from '@ngrx/signals/entities';
 import { TransactionsRepository, type Transaction } from '@/core/data-access';
 import { TransactionDeletionService, type RemoveTransactionsResult } from '@/core/transactions';
-import { isSavingsMovement } from '@/core/transfers';
+import { cleanupPatches, isSavingsMovement } from '@/core/transfers';
 import { createHydration, registerStoreReset, withHydrationState } from '@/core/store-reset';
 
 const transactionConfig = entityConfig({
@@ -153,12 +153,7 @@ export const TransactionsStore = signalStore(
       ): Promise<RemoveTransactionsResult> => {
         const result = await transactionDeletionService.removeMany(transactions);
         patchState(store, removeEntities(result.removedTransactionIds));
-        store.patchMany(
-          result.clearedTransferTransactionIds.map((id) => ({
-            id,
-            changes: { transferId: undefined },
-          })),
-        );
+        store.patchMany(cleanupPatches(result));
         return result;
       },
     };

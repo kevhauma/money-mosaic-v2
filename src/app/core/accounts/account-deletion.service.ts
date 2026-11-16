@@ -1,14 +1,9 @@
 import { Injectable, inject } from '@angular/core';
 import { ApiClient } from '@/core/data-access';
+import type { RemoveTransactionsWithCleanupResult } from '@/core/transfers';
 
-export type ClearTransactionsResult = {
-  /** Transactions removed because they belonged to the cleared account. */
-  removedTransactionIds: number[];
-  /** Transfer records removed because one side belonged to the cleared account. */
-  unlinkedTransferIds: number[];
-  /** Surviving (not-removed) transactions whose transferId was cleared as a result. */
-  clearedTransferTransactionIds: number[];
-};
+/** The cascade report: the account's removed transactions, plus what that did to transfers. */
+export type ClearTransactionsResult = RemoveTransactionsWithCleanupResult;
 
 @Injectable({ providedIn: 'root' })
 export class AccountDeletionService {

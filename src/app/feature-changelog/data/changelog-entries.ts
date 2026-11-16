@@ -1352,4 +1352,12 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
       "Importing another account's backup twice no longer doubles your data: it can only be imported with Replace",
     area: 'Data management',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-SRV-19'],
+    title:
+      'Undoing an import or deleting transactions now clears a reimbursement link to a transfer that went with them',
+    area: 'Transactions',
+  },
 ];

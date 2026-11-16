@@ -80,7 +80,7 @@ owner first. The eight **singletons** are one row per user, keyed on `userId` it
 - **A JSON column cannot be indexed usefully.** Where one had to be, the value is *extracted* into a
   scalar column beside it and indexed there — `transactions.reimbursementTransferId` is the only
   case, and it must be written from the same value every time its JSON column is
-  (`routes/transactions.ts`'s `DERIVED_COLUMNS`).
+  (`operations/reimbursement-column.ts`'s `DERIVED_COLUMNS` and `deriveReimbursementTransferId`).
 - **A new optional field on an existing entity is cheap but no longer free**: add it to
   `shared/entities.ts` *and* to the Drizzle table, then generate a migration. Only a field that must
   be **queried by** needs an index — and the index rides the same migration.
