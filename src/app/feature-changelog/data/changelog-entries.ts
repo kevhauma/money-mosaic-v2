@@ -1344,4 +1344,12 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
     title: 'A backup refused over a loan whose category is gone now names that loan',
     area: 'Data management',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-SRV-18'],
+    title:
+      "Importing another account's backup twice no longer doubles your data: it can only be imported with Replace",
+    area: 'Data management',
+  },
 ];

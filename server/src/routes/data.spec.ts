@@ -177,8 +177,14 @@ describe('POST /api/data/import', () => {
 
     backup.tables['accounts']![0]!['name'] = 'Renamed by restore';
     const merged = await importAs(app, alice.session, { mode: 'merge', data: backup });
+    // Nothing is renumbered in a same-account merge, so running it again changes nothing.
+    const again = await importAs(app, alice.session, { mode: 'merge', data: backup });
 
     expect(merged.status).toBe(204);
+    expect(again.status).toBe(204);
+    expect(
+      (await apiJson<Row[]>(app, '/api/transactions', { as: alice.session })).body,
+    ).toHaveLength(alice.fixtures.transactionIds.length + 1);
     expect(
       (await apiFetch(app, `/api/transactions/${later.body.id}`, { as: alice.session })).status,
     ).toBe(200);
@@ -272,7 +278,7 @@ describe('POST /api/data/import', () => {
       .run();
     const theirBackup = (await exportAs(app, bob.session)).body;
 
-    const imported = await importAs(app, alice.session, { mode: 'merge', data: theirBackup });
+    const imported = await importAs(app, alice.session, { mode: 'replace', data: theirBackup });
     expect(imported.status).toBe(204);
 
     // Bob keeps everything he had, under the same ids.
@@ -318,6 +324,41 @@ describe('POST /api/data/import', () => {
     ]);
   });
 
+  /**
+   * A renumbered row gets a new id on every run, so a second merge would write a second copy of it
+   * (TICKET-SRV-18). Merge is refused instead; replace clears first, so it can be repeated.
+   */
+  it('refuses a merge that would renumber rows, and writes nothing', async () => {
+    const { app, alice, bob } = await startTwoUserApp();
+    const theirBackup = (await exportAs(app, bob.session)).body;
+    const before = (await exportAs(app, alice.session)).body.tables;
+
+    const refused = await importAs(app, alice.session, { mode: 'merge', data: theirBackup });
+
+    expect(refused.status).toBe(409);
+    expect(refused.body.error).toBe(
+      "This backup's ids belong to another account on this server, so it can only be imported with Replace. Nothing was imported.",
+    );
+    expect((await exportAs(app, alice.session)).body.tables).toEqual(before);
+  });
+
+  it('a repeated cross-account replace leaves one copy of each row', async () => {
+    const { app, alice, bob } = await startTwoUserApp();
+    const theirBackup = (await exportAs(app, bob.session)).body;
+
+    for (const run of [1, 2]) {
+      expect(
+        (await importAs(app, alice.session, { mode: 'replace', data: theirBackup })).status,
+        `run ${run}`,
+      ).toBe(204);
+    }
+
+    const { tables } = (await exportAs(app, alice.session)).body;
+    expect(tables['accounts']).toHaveLength(1);
+    expect(tables['categories']).toHaveLength(1);
+    expect(tables['transactions']).toHaveLength(theirBackup.tables['transactions']!.length);
+  });
+
   it("points a shared-mode override at the importer's renumbered joint account (TICKET-SRV-16)", async () => {
     const { app, alice, bob } = await startTwoUserApp();
     const { accountId } = bob.fixtures;
@@ -328,9 +369,9 @@ describe('POST /api/data/import', () => {
       .run();
     const theirBackup = (await exportAs(app, bob.session)).body;
 
-    expect((await importAs(app, alice.session, { mode: 'merge', data: theirBackup })).status).toBe(
-      204,
-    );
+    expect(
+      (await importAs(app, alice.session, { mode: 'replace', data: theirBackup })).status,
+    ).toBe(204);
 
     const account = (await apiJson<Row[]>(app, '/api/accounts', { as: alice.session })).body.find(
       (row) => row.id !== alice.fixtures.accountId,
@@ -653,9 +694,9 @@ describe('POST /api/data/import', () => {
     });
     const theirBackup = (await exportAs(app, bob.session)).body;
 
-    expect((await importAs(app, alice.session, { mode: 'merge', data: theirBackup })).status).toBe(
-      204,
-    );
+    expect(
+      (await importAs(app, alice.session, { mode: 'replace', data: theirBackup })).status,
+    ).toBe(204);
 
     const category = (
       await apiJson<Row[]>(app, '/api/categories', { as: alice.session })

@@ -310,7 +310,8 @@ const refuseOrphanLoans = (
 /**
  * The whole document, in one transaction (NFR-RESIL-1): a failure anywhere — a malformed row, a
  * reference to a row that is not in the document — leaves every table exactly as it was. A row whose
- * id another account holds is written under a fresh id, never over theirs (TICKET-SRV-14).
+ * id another account holds is written under a fresh id, never over theirs (TICKET-SRV-14), which is
+ * why such a backup can only be replaced, not merged (TICKET-SRV-18).
  */
 const importDocument = (
   db: DrizzleDb,
@@ -344,6 +345,14 @@ const importDocument = (
       ),
       userId,
     );
+    // A renumbered row gets a new id on every run, so a second merge could never find the first
+    // one's copy and would duplicate it; replace clears first, so repeating it is safe (TICKET-SRV-18).
+    if (mode === 'merge' && [...plan.values()].some((ids) => ids.size > 0)) {
+      throw httpError(
+        409,
+        "This backup's ids belong to another account on this server, so it can only be imported with Replace. Nothing was imported.",
+      );
+    }
     const written = parsed.map(({ table, values, id }) => {
       const remapped = remapReferences(plan, table, values);
       const row = {

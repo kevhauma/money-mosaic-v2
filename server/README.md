@@ -151,7 +151,10 @@ cannot change hands between the check and the write.
   this user's rows and nobody else's. Ids are preserved, so cross-table references survive a restore,
   except where another account already holds an id: that row is written under a fresh id and every
   reference to it in the document is rewritten (TICKET-SRV-14, `operations/import-ids.ts`), so
-  restoring a backup into a different account never touches the other account's rows. `categoryModel` is not in the document:
+  restoring a backup into a different account never touches the other account's rows. Such a
+  cross-account restore is **replace-only**: a `merge` that would renumber any row answers 409 and
+  writes nothing, because the fresh ids differ on every run and a repeated merge would duplicate
+  every renumbered row (TICKET-SRV-18). `categoryModel` is not in the document:
   megabytes of weights cannot survive JSON, and `/api/categoryModel` carries them as bytes.
 
 ### The MCP endpoint (TICKET-MCP-01)
