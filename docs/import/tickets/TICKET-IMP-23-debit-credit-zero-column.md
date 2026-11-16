@@ -28,11 +28,11 @@ With separate debit and credit columns, a row is valid only when exactly one of 
 
 ## Acceptance criteria
 
-- [ ] Rows with `0,00` in the unused column import with the other column's signed amount, under both sign conventions.
-- [ ] Both non-zero, both blank and both zero still give "unparseable or ambiguous amount".
-- [ ] An unparseable cell (for example `abc`) in the unused column still invalidates the row rather than counting as empty.
-- [ ] Unit tests in `csv-row-mapper.spec.ts` cover: debit zero + credit filled; debit filled + credit zero; both zero; zero written as `0`, `0,00` and `0.00` per decimal separator; `credit-negative` with a zero column.
-- [ ] Verified via the fallow skill and coding-conventions skill.
+- [x] Rows with `0,00` in the unused column import with the other column's signed amount, under both sign conventions. (`resolveAmount` in `src/app/core/import/csv-row-mapper.ts` now reads each side through `parseAmount` and treats blank or zero as unused; spec "a zero in the unused debit/credit column counts as empty (TICKET-IMP-23)" asserts +12.5 / -12.5 under `debit-negative` and the flip under `credit-negative`)
+- [x] Both non-zero, both blank and both zero still give "unparseable or ambiguous amount". (same spec block: "still rejects both non-zero and both blank" and the both-zero assertion in each `it.each` row, each checking the error string)
+- [x] An unparseable cell (for example `abc`) in the unused column still invalidates the row rather than counting as empty. (`readSide` returns `null` for a non-blank unparseable cell; spec "treats an unparseable unused cell as invalid, not empty", both sides)
+- [x] Unit tests in `csv-row-mapper.spec.ts` cover: debit zero + credit filled; debit filled + credit zero; both zero; zero written as `0`, `0,00` and `0.00` per decimal separator; `credit-negative` with a zero column. (`it.each` over `,`: `0`, `0,00`, `-0,00` and `.`: `0`, `0.00`, each asserting all three cases, plus the `credit-negative` case; 33/33 pass in that file, 4156/4156 in `ng test`)
+- [x] Verified via the fallow skill and coding-conventions skill. (`fallow dead-code --baseline` and `fallow health --complexity` both exit 0; diff stays inside the existing module, no new exports, declarative single-expression sign logic per coding conventions; `ng lint` clean)
 
 ## Notes
 

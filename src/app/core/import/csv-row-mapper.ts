@@ -96,24 +96,20 @@ const resolveAmount = (
     return parseAmount(rawRow[mapping.amount], opts.decimalSeparator);
   }
 
-  const debitRaw = mapping.debit ? rawRow[mapping.debit] : undefined;
-  const creditRaw = mapping.credit ? rawRow[mapping.credit] : undefined;
-  const debitFilled = debitRaw !== undefined && debitRaw.trim() !== '';
-  const creditFilled = creditRaw !== undefined && creditRaw.trim() !== '';
+  // A blank cell and one that parses to zero ("0,00") both mean "unused" (TICKET-IMP-23); an
+  // unparseable cell stays null and invalidates the row.
+  const readSide = (column: string | undefined): number | null => {
+    const raw = column ? rawRow[column] : undefined;
+    return raw?.trim() ? parseAmount(raw, opts.decimalSeparator) : 0;
+  };
+  const debit = readSide(mapping.debit);
+  const credit = readSide(mapping.credit);
 
-  if (debitFilled === creditFilled) return null;
+  if (debit === null || credit === null || (debit === 0) === (credit === 0)) return null;
 
-  const invertedConvention = opts.signConvention === 'credit-negative';
-
-  if (debitFilled) {
-    const value = parseAmount(debitRaw, opts.decimalSeparator);
-    if (value === null) return null;
-    return invertedConvention ? Math.abs(value) : -Math.abs(value);
-  }
-
-  const value = parseAmount(creditRaw, opts.decimalSeparator);
-  if (value === null) return null;
-  return invertedConvention ? -Math.abs(value) : Math.abs(value);
+  const positive = (credit !== 0) !== (opts.signConvention === 'credit-negative');
+  const magnitude = Math.abs(debit || credit);
+  return positive ? magnitude : -magnitude;
 };
 
 export const mapRow = (

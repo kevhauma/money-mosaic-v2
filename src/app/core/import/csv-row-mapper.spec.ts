@@ -303,6 +303,52 @@ describe('mapRow: debit/credit columns', () => {
   });
 });
 
+describe('mapRow: a zero in the unused debit/credit column counts as empty (TICKET-IMP-23)', () => {
+  const amountOf = (
+    Debit: string,
+    Credit: string,
+    opts: Partial<RowMapOptions> = {},
+  ): number | 'invalid' => {
+    const result = mapRow(
+      { Date: '01/07/2026', Debit, Credit, Description: 'x' },
+      debitCreditMapping,
+      { ...baseOpts, signConvention: 'debit-negative', ...opts },
+      0,
+    );
+    if (result.valid) return result.transaction.amount;
+    expect(result.errors).toContain('unparseable or ambiguous amount');
+    return 'invalid';
+  };
+
+  it.each([
+    [',', '0'],
+    [',', '0,00'],
+    [',', '-0,00'],
+    ['.', '0'],
+    ['.', '0.00'],
+  ] as const)('separator %s: zero written as %s', (decimalSeparator, zero) => {
+    const filled = decimalSeparator === ',' ? '12,50' : '12.50';
+    expect(amountOf(zero, filled, { decimalSeparator })).toBe(12.5);
+    expect(amountOf(filled, zero, { decimalSeparator })).toBe(-12.5);
+    expect(amountOf(zero, zero, { decimalSeparator })).toBe('invalid');
+  });
+
+  it('flips the sign under credit-negative with a zero column', () => {
+    expect(amountOf('0,00', '12,50', { signConvention: 'credit-negative' })).toBe(-12.5);
+    expect(amountOf('12,50', '0,00', { signConvention: 'credit-negative' })).toBe(12.5);
+  });
+
+  it('still rejects both non-zero and both blank', () => {
+    expect(amountOf('12,50', '3,00')).toBe('invalid');
+    expect(amountOf('', '')).toBe('invalid');
+  });
+
+  it('treats an unparseable unused cell as invalid, not empty', () => {
+    expect(amountOf('abc', '12,50')).toBe('invalid');
+    expect(amountOf('12,50', 'abc')).toBe('invalid');
+  });
+});
+
 describe('findMissingMappedColumns', () => {
   // amountMapping references 5 columns: date, amount, description, counterpartyName, counterpartyIban.
   const fullHeader = [

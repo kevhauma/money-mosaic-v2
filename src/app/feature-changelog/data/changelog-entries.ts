@@ -1582,4 +1582,11 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
       'Bank files with multi-line notes import correctly instead of failing with a header error',
     area: 'Import',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-IMP-23'],
+    title: 'Banks that write "0,00" in the unused debit or credit column import correctly',
+    area: 'Import',
+  },
 ];
