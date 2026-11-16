@@ -133,6 +133,7 @@ export class ForecastControlsComponent {
       this.safetyNetControl,
       () => String(this.forecastSettingsStore.safetyNetAmount()),
       (value) => this.writeSafetyNet(value),
+      { debounceMs: 300 },
     );
   }
 
@@ -151,9 +152,9 @@ export class ForecastControlsComponent {
    * below meaningful while the user is mid-edit, rather than blanking it on every keystroke that
    * passes through an invalid state.
    */
-  private writeSafetyNet(value: string): void {
+  private writeSafetyNet(value: string): Promise<void> | void {
     if (this.safetyNetControl.invalid) return;
-    void this.forecastSettingsStore.setSafetyNetAmount(Number(value));
+    return this.forecastSettingsStore.setSafetyNetAmount(Number(value));
   }
 
   protected get safetyNetError(): string {

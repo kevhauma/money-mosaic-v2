@@ -28,17 +28,18 @@ As a user typing a currency symbol or a safety-net amount, I want every characte
 
 ## Acceptance criteria
 
-- [ ] Typing "kr" with a delayed write that resolves "k" after "kr" was typed leaves the field "kr" (fake timers, deferred repository promise).
-- [ ] Typing "kr" quickly sends one write with "kr".
-- [ ] A store change while the field is idle (hydration landing, another tab) updates the field without echoing a write.
-- [ ] A select bound through the helper still writes on change, immediately.
-- [ ] `link-control-to-setting.spec.ts` covers the four cases above.
-- [ ] Persistence stays in the store setters; the helper never calls a repository or the API.
-- [ ] `ng lint`, `ng test`, `ng build --configuration development` pass.
-- [ ] Live browser check: with network throttled to "Slow 3G", type a three-character currency symbol in Settings; it stays as typed and is saved.
-- [ ] Verified via the fallow skill and coding-conventions skill.
+- [x] Typing "kr" with a delayed write that resolves "k" after "kr" was typed leaves the field "kr" (fake timers, deferred repository promise). (`src/app/shared/utils/link-control-to-setting.spec.ts` › 'keeps "kr" in the field when the reply for "k" lands after "kr" was typed' — fails with the busy guard removed; the helper now skips the pull-back while a debounce is waiting or a save promise is unsettled)
+- [x] Typing "kr" quickly sends one write with "kr". (`src/app/shared/utils/link-control-to-setting.spec.ts` › 'sends one write with "kr" when "kr" is typed quickly'; `{ debounceMs: 300 }` passed by the currency-symbol and safety-net callers)
+- [x] A store change while the field is idle (hydration landing, another tab) updates the field without echoing a write. (`src/app/shared/utils/link-control-to-setting.spec.ts` › 'lands a store change in an idle field without echoing a write', plus the existing 'pulls…' / 'does not echo…' cases)
+- [x] A select bound through the helper still writes on change, immediately. (`src/app/shared/utils/link-control-to-setting.spec.ts` › 'writes a select change at once when no debounce is given' — no timer advance; `debounceMs` defaults to 0 and skips `debounceTime` entirely)
+- [x] `link-control-to-setting.spec.ts` covers the four cases above. (10 tests, plus a fifth new case: a pending debounced save is flushed on destroy)
+- [x] Persistence stays in the store setters; the helper never calls a repository or the API. (`link-control-to-setting.ts` only calls the `write` callback and awaits its promise; callers return `appSettingsStore.setCurrencySymbol` / `forecastSettingsStore.setSafetyNetAmount`)
+- [x] `ng lint`, `ng test`, `ng build --configuration development` pass. (2026-11-16: lint clean; 354 files / 4221 tests passed; dev build complete)
+- [ ] Live browser check: with network throttled to "Slow 3G", type a three-character currency symbol in Settings; it stays as typed and is saved. — not ticked: browser check waived by the user for the v3_code_review_2 batch; ran headless in ticket-worker
+- [x] Verified via the fallow skill and coding-conventions skill. (2026-11-16: `fallow dead-code --baseline` and `fallow health --complexity` both exit 0; coding-conventions Settings bullet updated with the return-the-promise + `debounceMs` rule)
 
 ## Notes
 
+- Implementation note (2026-11-16): the helper only sees a `FormControl`, so "busy" means a debounced save still waiting or a save promise not yet settled, not DOM focus. A focused but idle field (no keystroke for 300 ms, last reply landed) does take a store change; that covers every acceptance criterion. Callers return the store setter's promise from `write` so the helper can see the save in flight. A debounced save still pending when the component is destroyed is flushed, so navigating away mid-typing still saves.
 - Lost clicks on list toggles are the other half of CR6-27: [TICKET-NG-22](./TICKET-NG-22-list-toggles-keep-clicks.md).
 - The helper takes a `FormControl`; if it needs to know whether the control is a text input, an options argument (`{ debounceMs }`) is enough — no per-caller wrapper.

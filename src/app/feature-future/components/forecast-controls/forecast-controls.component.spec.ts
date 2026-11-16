@@ -161,6 +161,8 @@ describe('ForecastControlsComponent (TICKET-FUT-06)', () => {
     vi.clearAllMocks();
   });
 
+  afterEach(() => vi.useRealTimers());
+
   it('renders all three controls on the defaults when the row has never been written', async () => {
     const fixture = await createFixture();
 
@@ -233,12 +235,15 @@ describe('ForecastControlsComponent (TICKET-FUT-06)', () => {
 
   it('persists a safety net of zero and of a positive amount', async () => {
     const fixture = await createFixture();
+    vi.useFakeTimers(); // the field saves once typing pauses (TICKET-NG-12)
 
     setValue(safetyNetInput(fixture), '1500');
+    vi.advanceTimersByTime(300);
     fixture.detectChanges();
     expect(forecastSettingsRepository.setSafetyNetAmount).toHaveBeenCalledWith(1500);
 
     setValue(safetyNetInput(fixture), '0');
+    vi.advanceTimersByTime(300);
     fixture.detectChanges();
     expect(forecastSettingsRepository.setSafetyNetAmount).toHaveBeenCalledWith(0);
   });
@@ -249,8 +254,10 @@ describe('ForecastControlsComponent (TICKET-FUT-06)', () => {
   ])('rejects %s with a visible message and writes nothing', async (_case, value) => {
     const fixture = await createFixture();
     vi.clearAllMocks();
+    vi.useFakeTimers();
 
     setValue(safetyNetInput(fixture), value);
+    vi.advanceTimersByTime(300);
     fixture.detectChanges();
 
     expect(forecastSettingsRepository.setSafetyNetAmount).not.toHaveBeenCalled();

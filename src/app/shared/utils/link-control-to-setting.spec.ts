@@ -23,6 +23,29 @@ class HostComponent {
   }
 }
 
+/**
+ * A text input bound with a debounce, whose setter behaves like the real stores: it persists
+ * first (a promise the test resolves by hand) and only then patches the setting.
+ */
+@Component({ template: '' })
+class SlowTextHostComponent {
+  readonly control = new FormControl('', { nonNullable: true });
+  readonly stored = signal('');
+  readonly writes: { value: string; resolve: () => void }[] = [];
+
+  constructor() {
+    linkControlToSetting(
+      this.control,
+      () => this.stored(),
+      (value) =>
+        new Promise<void>((resolve) => this.writes.push({ value, resolve })).then(() =>
+          this.stored.set(value),
+        ),
+      { debounceMs: 300 },
+    );
+  }
+}
+
 describe('linkControlToSetting', () => {
   let fixture: ComponentFixture<HostComponent>;
 
@@ -76,5 +99,82 @@ describe('linkControlToSetting', () => {
     component.control.setValue('after destroy');
 
     expect(component.writes).toEqual([]);
+  });
+
+  describe('with a debounced text input and a slow setter (TICKET-NG-12)', () => {
+    let slowFixture: ComponentFixture<SlowTextHostComponent>;
+
+    const slowHost = (): SlowTextHostComponent => {
+      slowFixture = TestBed.createComponent(SlowTextHostComponent);
+      slowFixture.detectChanges();
+      return slowFixture.componentInstance;
+    };
+
+    /** Lets settled promises run their callbacks, then lets the pull-back effect react. */
+    const settle = async (): Promise<void> => {
+      await vi.advanceTimersByTimeAsync(0);
+      slowFixture.detectChanges();
+    };
+
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    it('keeps "kr" in the field when the reply for "k" lands after "kr" was typed', async () => {
+      const component = slowHost();
+
+      component.control.setValue('k');
+      await vi.advanceTimersByTimeAsync(300);
+      component.control.setValue('kr');
+      await vi.advanceTimersByTimeAsync(300);
+      component.writes[0].resolve();
+      await settle();
+
+      expect(component.stored()).toBe('k');
+      expect(component.control.value).toBe('kr');
+
+      component.writes[1].resolve();
+      await settle();
+
+      expect(component.stored()).toBe('kr');
+      expect(component.control.value).toBe('kr');
+    });
+
+    it('sends one write with "kr" when "kr" is typed quickly', async () => {
+      const component = slowHost();
+
+      component.control.setValue('k');
+      await vi.advanceTimersByTimeAsync(100);
+      component.control.setValue('kr');
+      await vi.advanceTimersByTimeAsync(300);
+
+      expect(component.writes.map(({ value }) => value)).toEqual(['kr']);
+    });
+
+    it('lands a store change in an idle field without echoing a write', async () => {
+      const component = slowHost();
+
+      component.stored.set('hydrated');
+      await settle();
+
+      expect(component.control.value).toBe('hydrated');
+      expect(component.writes).toEqual([]);
+    });
+
+    it('flushes a pending debounced save when the component is destroyed', () => {
+      const component = slowHost();
+
+      component.control.setValue('kr');
+      slowFixture.destroy();
+
+      expect(component.writes.map(({ value }) => value)).toEqual(['kr']);
+    });
+  });
+
+  it('writes a select change at once when no debounce is given', () => {
+    const component = host();
+
+    component.control.setValue('option-b');
+
+    expect(component.writes).toEqual(['option-b']);
   });
 });

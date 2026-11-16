@@ -59,7 +59,8 @@ export class SettingsCurrencyLocaleSectionComponent {
     linkControlToSetting(
       this.currencySymbolControl,
       () => this.appSettingsStore.currencySymbol() ?? DEFAULT_CURRENCY_SYMBOL,
-      (symbol) => void this.appSettingsStore.setCurrencySymbol(symbol),
+      (symbol) => this.appSettingsStore.setCurrencySymbol(symbol),
+      { debounceMs: 300 },
     );
 
     linkControlToSetting(

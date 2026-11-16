@@ -23,6 +23,7 @@ describe('SettingsCurrencyLocaleSectionComponent', () => {
   });
 
   afterEach(async () => {
+    vi.useRealTimers();
     // isolate:false leakage risk for format-settings.ts's module-level signals
     // (TICKET-SET-03/TICKET-SET-04/TICKET-NG-10).
     syncFormatSettings({
@@ -49,8 +50,10 @@ describe('SettingsCurrencyLocaleSectionComponent', () => {
     const setCurrencySymbol = vi
       .spyOn(TestBed.inject(AppSettingsStore), 'setCurrencySymbol')
       .mockResolvedValue();
+    vi.useFakeTimers(); // the symbol field saves once typing pauses (TICKET-NG-12)
 
     (element.querySelector('button[aria-label="US Dollar"]') as HTMLButtonElement).click();
+    vi.advanceTimersByTime(300);
 
     expect(setCurrencySymbol).toHaveBeenCalledExactlyOnceWith('$');
   });
@@ -61,9 +64,12 @@ describe('SettingsCurrencyLocaleSectionComponent', () => {
       .spyOn(TestBed.inject(AppSettingsStore), 'setCurrencySymbol')
       .mockResolvedValue();
 
+    vi.useFakeTimers();
+
     const input = element.querySelector('input[placeholder="Custom"]') as HTMLInputElement;
     input.value = 'kr';
     input.dispatchEvent(new Event('input'));
+    vi.advanceTimersByTime(300);
 
     expect(setCurrencySymbol).toHaveBeenCalledExactlyOnceWith('kr');
   });

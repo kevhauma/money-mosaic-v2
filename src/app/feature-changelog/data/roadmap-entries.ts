@@ -94,11 +94,6 @@ export const ROADMAP_ENTRIES: readonly RoadmapEntry[] = [
     area: 'Accounts',
   },
   {
-    ticketId: 'TICKET-NG-12',
-    title: 'Settings fields keep every character you type, even on a slow connection',
-    area: 'Settings',
-  },
-  {
     ticketId: 'TICKET-NG-22',
     title: 'Ticking several checkboxes quickly saves every tick',
     area: 'Settings',

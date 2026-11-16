@@ -1659,4 +1659,11 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
       'Moving an account or category saves completely or not at all, so a dropped connection never leaves two in the same spot',
     area: 'Accounts',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-NG-12'],
+    title: 'Settings fields keep every character you type, even on a slow connection',
+    area: 'Settings',
+  },
 ];

@@ -64,7 +64,7 @@ The list is in recommended build order: restore and import paths that lose or re
 - [x] [TICKET-NG-17](../../engineering/tickets/TICKET-NG-17-reorder-ties-renumbered.md) — Reorder renumbers tied or missing sort orders, and new accounts/categories get one (CR6-20, part) — independent
 - [x] [TICKET-NG-18](../../engineering/tickets/TICKET-NG-18-reorder-within-visible-list.md) — Reorder swaps within the visible list, not with hidden archived rows (CR6-20, part) — independent
 - [x] [TICKET-NG-20](../../engineering/tickets/TICKET-NG-20-atomic-reorder.md) — Moving an account or category saves both positions atomically (CR6-20, part) — independent
-- [ ] [TICKET-NG-12](../../engineering/tickets/TICKET-NG-12-settings-inputs-keep-typing.md) — Settings text fields never drop typed characters (CR6-27, part) — independent
+- [x] [TICKET-NG-12](../../engineering/tickets/TICKET-NG-12-settings-inputs-keep-typing.md) — Settings text fields never drop typed characters (CR6-27, part) — independent
 - [ ] [TICKET-NG-22](../../engineering/tickets/TICKET-NG-22-list-toggles-keep-clicks.md) — Settings list toggles never lose a click (CR6-27 part, CR6-A2) — independent
 - [ ] [TICKET-REC-15](../../recurring/tickets/TICKET-REC-15-dismiss-merge-in-flight-guard.md) — Double-clicking Dismiss or Merge records one override (CR6-23) — independent
 - [ ] [TICKET-AUTH-06](../../auth/tickets/TICKET-AUTH-06-admin-self-rename-refreshes-shell.md) — Renaming yourself on the admin page updates the shell (CR5-25) — independent
