@@ -1559,4 +1559,11 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
     title: 'A refund on a shared purchase lowers your spending instead of counting as income',
     area: 'Dashboard',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-STAT-54'],
+    title: 'Cancelled (nullified) payments no longer appear among your biggest transactions',
+    area: 'Dashboard',
+  },
 ];

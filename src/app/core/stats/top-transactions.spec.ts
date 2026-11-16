@@ -135,4 +135,25 @@ describe('computeTopTransactions', () => {
       ).map((t) => t.id),
     ).toEqual([2, 3, 1]);
   });
+
+  it("drops nullified rows in every mode, 'cashflow' included (TICKET-STAT-54)", () => {
+    const transactions = [
+      transaction({ id: 1, amount: -1200, nullified: true }),
+      transaction({ id: 2, amount: -80 }),
+    ];
+
+    expect(
+      computeTopTransactions(transactions, '2026-07-01', '2026-07-31').map((t) => t.id),
+    ).toEqual([2]);
+    expect(
+      computeTopTransactions(
+        transactions,
+        '2026-07-01',
+        '2026-07-31',
+        new Set(),
+        DEFAULT_TOP_TRANSACTIONS_LIMIT,
+        'cashflow',
+      ).map((t) => t.id),
+    ).toEqual([2]);
+  });
 });

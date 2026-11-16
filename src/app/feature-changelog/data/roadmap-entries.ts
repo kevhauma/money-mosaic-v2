@@ -124,11 +124,6 @@ export const ROADMAP_ENTRIES: readonly RoadmapEntry[] = [
     area: 'Loans',
   },
   {
-    ticketId: 'TICKET-STAT-54',
-    title: 'Cancelled (nullified) payments no longer appear among your biggest transactions',
-    area: 'Dashboard',
-  },
-  {
     ticketId: 'TICKET-SOLID-12',
     title: 'Percentage changes are calculated the same way on every chart',
     area: 'Dashboard',

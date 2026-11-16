@@ -22,6 +22,9 @@ const inRange = (transaction: Transaction, from: string, to: string): boolean =>
  * off — a €1,200 move to savings is that account's biggest outgoing, and hiding it would misread
  * the statement. The joint modes don't change this list: it already shows raw amounts.
  *
+ * `nullified` rows are dropped in every mode, `'cashflow'` included, matching `classifyForStats`
+ * (TICKET-STAT-54).
+ *
  * Sorted strictly by `Math.abs(amount)` descending; two transactions of equal size are ordered by
  * `bookingDate` descending (most recent first) as a stable, documented tie-break.
  */
@@ -38,6 +41,7 @@ export const computeTopTransactions = (
   const expenses = transactions.filter(
     (transaction) =>
       inRange(transaction, from, to) &&
+      !transaction.nullified &&
       (mode === 'cashflow' || !isOwnMovement(transaction)) &&
       transaction.amount < 0,
   );

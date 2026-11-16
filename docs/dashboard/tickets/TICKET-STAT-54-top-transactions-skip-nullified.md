@@ -24,12 +24,12 @@ Every stats aggregation skips `nullified` rows through `classifyForStats`. `comp
 
 ## Acceptance criteria
 
-- [ ] A nullified −€1,200 row and a −€80 row in range → only the −€80 row is returned.
-- [ ] Same in `'cashflow'` mode.
-- [ ] Non-nullified ordering and tie-break (amount, then newest date) unchanged; existing `top-transactions.spec.ts` cases pass.
-- [ ] `ng lint`, `ng test`, `ng build --configuration development` pass.
-- [ ] Live browser check: nullify the largest expense in the range; it leaves the dashboard's biggest-transactions card.
-- [ ] Verified via the fallow skill and coding-conventions skill.
+- [x] A nullified −€1,200 row and a −€80 row in range → only the −€80 row is returned. (`top-transactions.spec.ts` › "drops nullified rows in every mode, 'cashflow' included (TICKET-STAT-54)", default mode; `!transaction.nullified` added to the filter in `top-transactions.ts`)
+- [x] Same in `'cashflow'` mode. (same spec, second expectation passes `'cashflow'`)
+- [x] Non-nullified ordering and tie-break (amount, then newest date) unchanged; existing `top-transactions.spec.ts` cases pass. (sort untouched; all 10 pre-existing cases pass)
+- [x] `ng lint`, `ng test`, `ng build --configuration development` pass. (2026-11-16: lint clean; 354 files / 4137 tests passed; dev build succeeded)
+- [ ] Live browser check: nullify the largest expense in the range; it leaves the dashboard's biggest-transactions card. — not ticked: browser check waived by the user for the v3_code_review_2 batch; ran headless in ticket-worker
+- [x] Verified via the fallow skill and coding-conventions skill. (`fallow dead-code --baseline` and `fallow health --complexity` both exit 0; one-condition change in the existing filter, spec follows the file's existing factory pattern)
 
 ## Notes
 
