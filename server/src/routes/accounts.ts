@@ -14,10 +14,11 @@ import {
 import { accounts } from '../schema/accounts.js';
 import { transactions } from '../schema/transactions.js';
 import { createEntityRouter, deleteOwnedRow } from './entity-router.js';
+import { sortOrderHandler } from './sort-order.js';
 
 /**
  * `/api/accounts` (TICKET-SRV-03's entity router) plus the two cascading writes TICKET-SRV-04 moves
- * off the client.
+ * off the client, and the atomic `PATCH /sort-order` (TICKET-NG-20).
  *
  * **Why `DELETE /:id` is replaced rather than left to the shared router.** `transactions.accountId`
  * cascades, so SQLite would already remove an account's transactions — and `transfers` cascades off
@@ -89,6 +90,8 @@ export const createAccountsRouter = (db: DrizzleDb): Router => {
     res.json(result);
   });
 
+  // One atomic reorder (TICKET-NG-20), before the shared router's `PATCH /:id`.
+  router.patch('/sort-order', sortOrderHandler(db, accounts));
   router.use(createEntityRouter({ db, table: accounts }));
 
   return router;

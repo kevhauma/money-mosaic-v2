@@ -84,6 +84,7 @@ type Pins = [
       add: (account: Account) => Promise<number>;
       update: (id: number, changes: Partial<Account>) => Promise<number>;
       remove: (id: number) => Promise<void>;
+      bulkUpdateSortOrder: (updates: { id: number; sortOrder: number }[]) => Promise<void>;
     }
   >,
   Pinned<
@@ -93,6 +94,7 @@ type Pins = [
       add: (category: Category) => Promise<number>;
       update: (id: number, changes: Partial<Category>) => Promise<number>;
       remove: (id: number) => Promise<void>;
+      bulkUpdateSortOrder: (updates: { id: number; sortOrder: number }[]) => Promise<void>;
     }
   >,
   Pinned<
@@ -260,8 +262,16 @@ type SettingsPins = [
 type Arities = Record<string, number>;
 
 const ARITIES: readonly [string, new () => object, Arities][] = [
-  ['AccountsRepository', AccountsRepository, { getAll: 0, add: 1, update: 2, remove: 1 }],
-  ['CategoriesRepository', CategoriesRepository, { getAll: 0, add: 1, update: 2, remove: 1 }],
+  [
+    'AccountsRepository',
+    AccountsRepository,
+    { getAll: 0, add: 1, update: 2, remove: 1, bulkUpdateSortOrder: 1 },
+  ],
+  [
+    'CategoriesRepository',
+    CategoriesRepository,
+    { getAll: 0, add: 1, update: 2, remove: 1, bulkUpdateSortOrder: 1 },
+  ],
   ['RulesRepository', RulesRepository, { getAll: 0, add: 1, update: 2, remove: 1 }],
   ['LoansRepository', LoansRepository, { getAll: 0, add: 1, update: 2, remove: 1 }],
   [

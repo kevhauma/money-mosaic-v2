@@ -1651,4 +1651,12 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
       'With archived items hidden, the up and down arrows swap an account or category with the one you can see next to it',
     area: 'Categories',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-NG-20'],
+    title:
+      'Moving an account or category saves completely or not at all, so a dropped connection never leaves two in the same spot',
+    area: 'Accounts',
+  },
 ];

@@ -113,32 +113,47 @@ export const CategoriesStore = signalStore(
       },
     };
   }),
-  withMethods((store) => ({
-    archiveCategory: (id: number): Promise<void> => store.updateCategory(id, { archived: true }),
-    unarchiveCategory: (id: number): Promise<void> => store.updateCategory(id, { archived: false }),
+  withMethods((store) => {
+    const categoriesRepository = inject(CategoriesRepository);
 
-    /**
-     * Moves a category earlier/later in display order by swapping its sortOrder with its neighbour
-     * (TICKET-CAT-03). With `includeArchived` off — the page hiding archived rows — the neighbour is
-     * the nearest *active* category, so the click always visibly moves the row (TICKET-NG-18).
-     */
-    moveCategory: async (
-      id: number,
-      direction: 'up' | 'down',
-      includeArchived = true,
-    ): Promise<void> => {
-      const updates = computeReorderUpdates(
-        store.categories(),
-        id,
-        direction,
-        1,
-        (category) => includeArchived || !category.archived,
-      );
-      await Promise.all(
-        updates.map((update) => store.updateCategory(update.id, { sortOrder: update.sortOrder })),
-      );
-    },
-  })),
+    return {
+      archiveCategory: (id: number): Promise<void> => store.updateCategory(id, { archived: true }),
+      unarchiveCategory: (id: number): Promise<void> =>
+        store.updateCategory(id, { archived: false }),
+
+      /**
+       * Moves a category earlier/later in display order by swapping its sortOrder with its
+       * neighbour (TICKET-CAT-03). With `includeArchived` off — the page hiding archived rows — the
+       * neighbour is the nearest *active* category, so the click always visibly moves the row
+       * (TICKET-NG-18). Every write goes in one atomic request, and the store follows only once it
+       * has landed (TICKET-NG-20).
+       */
+      moveCategory: async (
+        id: number,
+        direction: 'up' | 'down',
+        includeArchived = true,
+      ): Promise<void> => {
+        const updates = computeReorderUpdates(
+          store.categories(),
+          id,
+          direction,
+          1,
+          (category) => includeArchived || !category.archived,
+        );
+        if (updates.length === 0) return;
+        await categoriesRepository.bulkUpdateSortOrder(updates);
+        for (const update of updates) {
+          patchState(
+            store,
+            updateEntity(
+              { id: update.id, changes: { sortOrder: update.sortOrder } },
+              categoryConfig,
+            ),
+          );
+        }
+      },
+    };
+  }),
   withHooks({
     onInit(store) {
       // Registers this store for the sign-out wipe (TICKET-AUTH-02), before hydration starts.

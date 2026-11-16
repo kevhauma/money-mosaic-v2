@@ -62,8 +62,14 @@ const uniformRepository = (path: string): Record<string, Endpoint> => ({
 
 /** Repository method -> the endpoint it calls (wired by TICKET-SRV-05). */
 const ENDPOINTS: Record<string, Record<string, Endpoint>> = {
-  AccountsRepository: uniformRepository('/api/accounts'),
-  CategoriesRepository: uniformRepository('/api/categories'),
+  AccountsRepository: {
+    ...uniformRepository('/api/accounts'),
+    bulkUpdateSortOrder: ['PATCH', '/api/accounts/sort-order'],
+  },
+  CategoriesRepository: {
+    ...uniformRepository('/api/categories'),
+    bulkUpdateSortOrder: ['PATCH', '/api/categories/sort-order'],
+  },
   RulesRepository: uniformRepository('/api/rules'),
   LoansRepository: uniformRepository('/api/loans'),
   MappingProfilesRepository: {

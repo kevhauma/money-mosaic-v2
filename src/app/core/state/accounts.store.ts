@@ -8,7 +8,13 @@ import {
   withMethods,
   withState,
 } from '@ngrx/signals';
-import { entityConfig, removeEntity, setAllEntities, withEntities } from '@ngrx/signals/entities';
+import {
+  entityConfig,
+  removeEntity,
+  setAllEntities,
+  updateEntity,
+  withEntities,
+} from '@ngrx/signals/entities';
 import { AccountsRepository, type Account } from '@/core/data-access';
 import { AccountDeletionService } from '@/core/accounts';
 import {
@@ -238,30 +244,43 @@ export const AccountsStore = signalStore(
       },
     };
   }),
-  withMethods((store) => ({
-    archiveAccount: (id: number): Promise<void> => store.updateAccount(id, { archived: true }),
-    unarchiveAccount: (id: number): Promise<void> => store.updateAccount(id, { archived: false }),
+  withMethods((store) => {
+    const accountsRepository = inject(AccountsRepository);
 
-    /**
-     * Moves an account earlier/later in display order by swapping its sortOrder with its neighbour
-     * (TICKET-ACC-04). The neighbour is the nearest account in the same archived state, because the
-     * accounts page lists active and archived accounts as two separate runs (TICKET-ACC-09) — a swap
-     * across them would never show on screen (TICKET-NG-18).
-     */
-    moveAccount: async (id: number, direction: 'up' | 'down'): Promise<void> => {
-      const archived = store.accounts().find((account) => account.id === id)?.archived;
-      const updates = computeReorderUpdates(
-        store.accounts(),
-        id,
-        direction,
-        1,
-        (account) => account.archived === archived,
-      );
-      await Promise.all(
-        updates.map((update) => store.updateAccount(update.id, { sortOrder: update.sortOrder })),
-      );
-    },
-  })),
+    return {
+      archiveAccount: (id: number): Promise<void> => store.updateAccount(id, { archived: true }),
+      unarchiveAccount: (id: number): Promise<void> => store.updateAccount(id, { archived: false }),
+
+      /**
+       * Moves an account earlier/later in display order by swapping its sortOrder with its
+       * neighbour (TICKET-ACC-04). The neighbour is the nearest account in the same archived state,
+       * because the accounts page lists active and archived accounts as two separate runs
+       * (TICKET-ACC-09) — a swap across them would never show on screen (TICKET-NG-18). Every write
+       * goes in one atomic request, and the store follows only once it has landed (TICKET-NG-20).
+       */
+      moveAccount: async (id: number, direction: 'up' | 'down'): Promise<void> => {
+        const archived = store.accounts().find((account) => account.id === id)?.archived;
+        const updates = computeReorderUpdates(
+          store.accounts(),
+          id,
+          direction,
+          1,
+          (account) => account.archived === archived,
+        );
+        if (updates.length === 0) return;
+        await accountsRepository.bulkUpdateSortOrder(updates);
+        for (const update of updates) {
+          patchState(
+            store,
+            updateEntity(
+              { id: update.id, changes: { sortOrder: update.sortOrder } },
+              accountConfig,
+            ),
+          );
+        }
+      },
+    };
+  }),
   withHooks({
     onInit(store) {
       // Registers this store for the sign-out wipe (TICKET-AUTH-02), before hydration starts.

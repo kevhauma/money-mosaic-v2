@@ -55,4 +55,24 @@ describe('AccountsRepository', () => {
 
     expect(message).toBe('Not found');
   });
+
+  it('bulkUpdateSortOrder sends the whole reorder as one request (TICKET-NG-20)', async () => {
+    const updates = [
+      { id: 1, sortOrder: 1 },
+      { id: 2, sortOrder: 0 },
+    ];
+
+    await expect(
+      callApi(() => repository().bulkUpdateSortOrder(updates), {
+        method: 'PATCH',
+        url: '/api/accounts/sort-order',
+        body: updates,
+      }),
+    ).resolves.toBeUndefined();
+  });
+
+  // `withApiTesting`'s verify fails this if a request is made anyway.
+  it('bulkUpdateSortOrder makes no request at all for an empty reorder', async () => {
+    await expect(repository().bulkUpdateSortOrder([])).resolves.toBeUndefined();
+  });
 });

@@ -90,7 +90,9 @@ reads a `userId` from a body, a query string or a path, and one in a body is ign
   `?accountId=` / `?importBatchId=` / `?reimbursementTransferId=`, and
   `POST` / `PATCH` / `DELETE /api/transactions/bulk` (an array of rows, of `{ id, changes }`, and of
   ids) — each one SQLite transaction, all applied or none.
-- **Goals**: `PATCH /api/goals/sort-order` with the full `{ id, sortOrder }[]`, applied atomically.
+- **Goals, accounts, categories**: `PATCH /api/goals/sort-order`, `PATCH /api/accounts/sort-order`
+  and `PATCH /api/categories/sort-order` (TICKET-NG-20) with every changed `{ id, sortOrder }`,
+  applied atomically — one id the user does not own is a 404 and nothing moves.
 - **Salary metadata**: `PUT /api/salaryMetadata` upserts by `yearMonth` and **replaces** the row.
 - **Settings singletons** — `appSettings`, `transferSettings`, `forecastSettings`,
   `categoryComparisonSettings`, `dashboardLayoutSettings`, `categoryModelSettings`,

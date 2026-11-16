@@ -248,6 +248,7 @@ describe('CategoriesOverviewComponent', () => {
                 category(3, 'Fuel'),
               ]),
             update: vi.fn().mockResolvedValue(1),
+            bulkUpdateSortOrder: vi.fn().mockResolvedValue(undefined),
           },
         },
       ]);

@@ -40,4 +40,14 @@ export class AccountsRepository {
    * bare row, keeps ignoring it.
    */
   remove = (id: number): Promise<void> => this.api.delete(`${PATH}/${id}`);
+
+  /**
+   * Writes a whole reorder in one request and one server-side transaction (TICKET-NG-20) — a move
+   * can touch every row (TICKET-NG-17), and half of it landing would leave two accounts claiming
+   * one slot. An empty list is nothing to do, so it sends nothing.
+   */
+  bulkUpdateSortOrder = async (updates: { id: number; sortOrder: number }[]): Promise<void> => {
+    if (updates.length === 0) return;
+    await this.api.patch<void>(`${PATH}/sort-order`, updates);
+  };
 }

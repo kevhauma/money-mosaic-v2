@@ -187,6 +187,7 @@ describe('AccountsStore: manual account ordering (TICKET-ACC-04)', () => {
     getAll: vi.fn().mockResolvedValue([]),
     add: vi.fn().mockResolvedValue(9),
     update: vi.fn().mockResolvedValue(1),
+    bulkUpdateSortOrder: vi.fn().mockResolvedValue(undefined),
   };
   const transactionsRepository = { getAll: vi.fn().mockResolvedValue([]) };
 
@@ -214,7 +215,7 @@ describe('AccountsStore: manual account ordering (TICKET-ACC-04)', () => {
     expect(accountsStore.accounts().map((a) => a.id)).toEqual([4, 2, 1, 3]);
   });
 
-  it('persists moveAccount as a sortOrder swap through the repository and reorders the computed list', async () => {
+  it('persists moveAccount as one atomic sortOrder swap and reorders the computed list (TICKET-NG-20)', async () => {
     accountsRepository.getAll.mockResolvedValue([
       account({ id: 1, name: 'A', sortOrder: 0 }),
       account({ id: 2, name: 'B', sortOrder: 10 }),
@@ -225,9 +226,30 @@ describe('AccountsStore: manual account ordering (TICKET-ACC-04)', () => {
 
     await accountsStore.moveAccount(3, 'up');
 
-    expect(accountsRepository.update).toHaveBeenCalledWith(3, { sortOrder: 10 });
-    expect(accountsRepository.update).toHaveBeenCalledWith(2, { sortOrder: 20 });
+    expect(accountsRepository.bulkUpdateSortOrder).toHaveBeenCalledTimes(1);
+    expect(accountsRepository.bulkUpdateSortOrder).toHaveBeenCalledWith([
+      { id: 3, sortOrder: 10 },
+      { id: 2, sortOrder: 20 },
+    ]);
+    expect(accountsRepository.update).not.toHaveBeenCalled();
     expect(accountsStore.accounts().map((a) => a.id)).toEqual([1, 3, 2]);
+  });
+
+  it('leaves the order untouched when the reorder request is rejected (TICKET-NG-20)', async () => {
+    accountsRepository.getAll.mockResolvedValue([
+      account({ id: 1, name: 'A', sortOrder: 0 }),
+      account({ id: 2, name: 'B', sortOrder: 1 }),
+    ]);
+    accountsRepository.bulkUpdateSortOrder.mockRejectedValueOnce(new Error('offline'));
+    const accountsStore = TestBed.inject(AccountsStore);
+    await accountsStore.hydrate();
+
+    await expect(accountsStore.moveAccount(2, 'up')).rejects.toThrow('offline');
+
+    expect(accountsStore.accounts().map((a) => [a.id, a.sortOrder])).toEqual([
+      [1, 0],
+      [2, 1],
+    ]);
   });
 
   it('moves the lower of two accounts tied at sortOrder 3 to the top (TICKET-NG-17)', async () => {
@@ -240,8 +262,10 @@ describe('AccountsStore: manual account ordering (TICKET-ACC-04)', () => {
 
     await accountsStore.moveAccount(2, 'up');
 
-    expect(accountsRepository.update).toHaveBeenCalledWith(2, { sortOrder: 0 });
-    expect(accountsRepository.update).toHaveBeenCalledWith(1, { sortOrder: 1 });
+    expect(accountsRepository.bulkUpdateSortOrder).toHaveBeenCalledWith([
+      { id: 2, sortOrder: 0 },
+      { id: 1, sortOrder: 1 },
+    ]);
     expect(accountsStore.accounts().map((a) => a.id)).toEqual([2, 1]);
   });
 
@@ -299,7 +323,7 @@ describe('AccountsStore: manual account ordering (TICKET-ACC-04)', () => {
 
     await accountsStore.moveAccount(1, 'up');
 
-    expect(accountsRepository.update).not.toHaveBeenCalled();
+    expect(accountsRepository.bulkUpdateSortOrder).not.toHaveBeenCalled();
   });
 });
 

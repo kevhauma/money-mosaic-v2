@@ -26,17 +26,17 @@ A move writes two `sortOrder`s (and the first time, a backfill for every row wit
 
 ## Acceptance criteria
 
-- [ ] Moving an account sends exactly one request (`PATCH /api/accounts/sort-order`) carrying every update; same for categories.
-- [ ] Server: a batch containing another user's id answers 404 and changes no row (spec for accounts and categories).
-- [ ] Server: a non-integer `sortOrder` answers 400 and changes no row.
-- [ ] A rejected request leaves the client store unchanged.
-- [ ] The goals route behaves as before (existing `goals.spec.ts` passes) after moving to the shared helper.
-- [ ] Writes go through repositories; no component calls the API.
-- [ ] `npm --prefix server run lint`, `npm --prefix server run typecheck`, `npm run test:server` pass.
-- [ ] `ng lint`, `ng test`, `ng build --configuration development` pass.
-- [ ] `server/README.md` endpoint list gains the two routes.
-- [ ] Live browser check: reorder accounts and categories; the order survives a reload.
-- [ ] Verified via the fallow skill and coding-conventions skill.
+- [x] Moving an account sends exactly one request (`PATCH /api/accounts/sort-order`) carrying every update; same for categories. (`moveAccount`/`moveCategory` now call `AccountsRepository`/`CategoriesRepository.bulkUpdateSortOrder` once and never `update` — "persists moveAccount/moveCategory as one atomic sortOrder swap…" in `accounts.store.spec.ts`/`categories.store.spec.ts` assert one call with the whole list; "bulkUpdateSortOrder sends the whole reorder as one request" in `accounts.repository.spec.ts`/`categories.repository.spec.ts` assert the single `PATCH /api/<name>/sort-order` via `withApiTesting`, plus no request at all for an empty list)
+- [x] Server: a batch containing another user's id answers 404 and changes no row (spec for accounts and categories). (`server/src/routes/sort-order.spec.ts` "answers 404 and applies none of it when one row belongs to another user", run for `/api/accounts` and `/api/categories`; the caller's own row listed first, so the rollback is what keeps it unchanged)
+- [x] Server: a non-integer `sortOrder` answers 400 and changes no row. (`sort-order.spec.ts` "answers 400 for a non-integer sortOrder and writes nothing" — a valid entry followed by `1.5`, for both routes)
+- [x] A rejected request leaves the client store unchanged. (stores patch only after `bulkUpdateSortOrder` resolves; "leaves the order untouched when the reorder request is rejected (TICKET-NG-20)" in both store specs)
+- [x] The goals route behaves as before (existing `goals.spec.ts` passes) after moving to the shared helper. (validation + transaction body moved verbatim from `goals.ts` into `server/src/routes/sort-order.ts` `sortOrderHandler(db, table)`, mounted by goals, accounts and categories; `goals.spec.ts` unchanged, 3/3 pass. The handler is per table, so a later `PATCH /rules/priority` can generalise the column without touching these routes)
+- [x] Writes go through repositories; no component calls the API. (stores call the new repository methods; no component changed; `server/src/routes/api.spec.ts` maps both new methods to their endpoints and `repository-surface.spec.ts` pins them)
+- [x] `npm --prefix server run lint`, `npm --prefix server run typecheck`, `npm run test:server` pass. (lint clean, typecheck clean, 41 files / 532 tests pass)
+- [x] `ng lint`, `ng test`, `ng build --configuration development` pass. (lint clean; 354 files / 4216 tests pass; build succeeds — its only warning, NG8113 in `IncomeSettingsPageComponent`, is in a file this ticket does not touch)
+- [x] `server/README.md` endpoint list gains the two routes. (the Goals bullet under "The entity API" now lists goals, accounts and categories `PATCH …/sort-order`)
+- [ ] Live browser check: reorder accounts and categories; the order survives a reload. — not ticked: browser check waived by the user for this batch (ran headless in ticket-worker)
+- [x] Verified via the fallow skill and coding-conventions skill. (`fallow dead-code --baseline` and `fallow health --complexity` both exit 0; matches coding-conventions: stores await the repository before patching, the repository surface change is pinned in `repository-surface.spec.ts`, request-shape specs use `withApiTesting`)
 
 ## Notes
 

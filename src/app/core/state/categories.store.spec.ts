@@ -79,6 +79,7 @@ describe('CategoriesStore: manual category ordering (TICKET-CAT-03)', () => {
     getAll: vi.fn().mockResolvedValue([]),
     add: vi.fn().mockResolvedValue(9),
     update: vi.fn().mockResolvedValue(1),
+    bulkUpdateSortOrder: vi.fn().mockResolvedValue(undefined),
   };
   const transactionsRepository = { getAll: vi.fn().mockResolvedValue([]) };
 
@@ -105,7 +106,7 @@ describe('CategoriesStore: manual category ordering (TICKET-CAT-03)', () => {
     expect(categoriesStore.categories().map((c) => c.id)).toEqual([4, 2, 1, 3]);
   });
 
-  it('persists moveCategory as a sortOrder swap through the repository and reorders the computed list', async () => {
+  it('persists moveCategory as one atomic sortOrder swap and reorders the computed list (TICKET-NG-20)', async () => {
     categoriesRepository.getAll.mockResolvedValue([
       category({ id: 1, name: 'A', sortOrder: 0 }),
       category({ id: 2, name: 'B', sortOrder: 10 }),
@@ -116,9 +117,30 @@ describe('CategoriesStore: manual category ordering (TICKET-CAT-03)', () => {
 
     await categoriesStore.moveCategory(3, 'up');
 
-    expect(categoriesRepository.update).toHaveBeenCalledWith(3, { sortOrder: 10 });
-    expect(categoriesRepository.update).toHaveBeenCalledWith(2, { sortOrder: 20 });
+    expect(categoriesRepository.bulkUpdateSortOrder).toHaveBeenCalledTimes(1);
+    expect(categoriesRepository.bulkUpdateSortOrder).toHaveBeenCalledWith([
+      { id: 3, sortOrder: 10 },
+      { id: 2, sortOrder: 20 },
+    ]);
+    expect(categoriesRepository.update).not.toHaveBeenCalled();
     expect(categoriesStore.categories().map((c) => c.id)).toEqual([1, 3, 2]);
+  });
+
+  it('leaves the order untouched when the reorder request is rejected (TICKET-NG-20)', async () => {
+    categoriesRepository.getAll.mockResolvedValue([
+      category({ id: 1, name: 'A', sortOrder: 0 }),
+      category({ id: 2, name: 'B', sortOrder: 1 }),
+    ]);
+    categoriesRepository.bulkUpdateSortOrder.mockRejectedValueOnce(new Error('offline'));
+    const categoriesStore = TestBed.inject(CategoriesStore);
+    await categoriesStore.hydrate();
+
+    await expect(categoriesStore.moveCategory(2, 'up')).rejects.toThrow('offline');
+
+    expect(categoriesStore.categories().map((c) => [c.id, c.sortOrder])).toEqual([
+      [1, 0],
+      [2, 1],
+    ]);
   });
 
   it('moves a new category up twice after the first one was deleted (TICKET-NG-17)', async () => {
@@ -173,9 +195,10 @@ describe('CategoriesStore: manual category ordering (TICKET-CAT-03)', () => {
 
       await categoriesStore.moveCategory(3, 'up', false);
 
-      expect(categoriesRepository.update).toHaveBeenCalledTimes(2);
-      expect(categoriesRepository.update).toHaveBeenCalledWith(3, { sortOrder: 0 });
-      expect(categoriesRepository.update).toHaveBeenCalledWith(1, { sortOrder: 2 });
+      expect(categoriesRepository.bulkUpdateSortOrder).toHaveBeenCalledWith([
+        { id: 3, sortOrder: 0 },
+        { id: 1, sortOrder: 2 },
+      ]);
       expect(categoriesStore.categories().map((c) => c.name)).toEqual(['Fuel', 'Old', 'Food']);
       expect(categoriesStore.activeCategories().map((c) => c.name)).toEqual(['Fuel', 'Food']);
     });
@@ -199,7 +222,7 @@ describe('CategoriesStore: manual category ordering (TICKET-CAT-03)', () => {
 
     await categoriesStore.moveCategory(2, 'down');
 
-    expect(categoriesRepository.update).not.toHaveBeenCalled();
+    expect(categoriesRepository.bulkUpdateSortOrder).not.toHaveBeenCalled();
   });
 });
 

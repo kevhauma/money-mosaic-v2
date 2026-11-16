@@ -7,11 +7,12 @@ import { authUserOf } from '../middleware/require-auth.js';
 import { deleteCategory } from '../operations/category-delete.js';
 import { categories } from '../schema/categories.js';
 import { createEntityRouter } from './entity-router.js';
+import { sortOrderHandler } from './sort-order.js';
 
 /**
- * `/api/categories` (TICKET-SRV-03's entity router) with one endpoint of its own: a delete that
- * **refuses**, in words, while a loan tracks the category (TICKET-SRV-04) or a rule assigns it
- * (TICKET-CAT-12).
+ * `/api/categories` (TICKET-SRV-03's entity router) plus the atomic `PATCH /sort-order`
+ * (TICKET-NG-20) and a delete that **refuses**, in words, while a loan tracks the category
+ * (TICKET-SRV-04) or a rule assigns it (TICKET-CAT-12).
  *
  * `loans.categoryId` is a NO ACTION foreign key, so SQLite would refuse the delete anyway — with
  * `FOREIGN KEY constraint failed`, which no client may be shown. A rule's target is JSON with no
@@ -36,6 +37,8 @@ export const createCategoriesRouter = (db: DrizzleDb): Router => {
     res.status(204).end();
   });
 
+  // One atomic reorder (TICKET-NG-20), before the shared router's `PATCH /:id`.
+  router.patch('/sort-order', sortOrderHandler(db, categories));
   router.use(createEntityRouter({ db, table: categories }));
 
   return router;

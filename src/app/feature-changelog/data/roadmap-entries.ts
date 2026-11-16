@@ -94,11 +94,6 @@ export const ROADMAP_ENTRIES: readonly RoadmapEntry[] = [
     area: 'Accounts',
   },
   {
-    ticketId: 'TICKET-NG-20',
-    title: 'Reordering accounts or categories saves completely or not at all',
-    area: 'Accounts',
-  },
-  {
     ticketId: 'TICKET-NG-12',
     title: 'Settings fields keep every character you type, even on a slow connection',
     area: 'Settings',
