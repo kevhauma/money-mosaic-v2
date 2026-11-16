@@ -1,5 +1,7 @@
+import { computeFingerprint } from '@/shared/utils';
 import { parseCsvText } from './csv-parse';
 import type { CsvParseRequest } from './csv-worker.types';
+import { partitionByFingerprint } from './import.service';
 
 const baseRequest = (fileText: string): CsvParseRequest => ({
   fileText,
@@ -71,6 +73,145 @@ describe('parseCsvText', () => {
     expect(warnings).toEqual([]);
     const descriptions = rows.map((row) => (row.valid ? row.transaction.rawDescription : ''));
     expect(descriptions).toContain('pay; day');
+  });
+});
+
+describe('parseCsvText: a line break inside a quoted field (TICKET-IMP-22)', () => {
+  const descriptions = (rows: ReturnType<typeof validRows>['rows']) =>
+    rows.map((row) => (row.valid ? row.transaction.rawDescription : ''));
+
+  it('parses a fully quoted multi-line field with clean headers and one row per record', () => {
+    const file = [
+      '"Date";"Desc";"Amount"',
+      '"2025-12-31";"groceries";"-10,00"',
+      '"2025-06-11";"rent',
+      'studio 2A";"-625,00"',
+      '"2025-06-10";"shop";"-17,35"',
+    ].join('\r\n');
+
+    const response = parseCsvText(baseRequest(file));
+    const { rows, warnings } = validRows(response);
+
+    expect('headers' in response && response.headers).toEqual(['Date', 'Desc', 'Amount']);
+    expect(rows).toHaveLength(3);
+    expect(warnings).toEqual([]);
+    expect(descriptions(rows)).toEqual(['groceries', 'rent\r\nstudio 2A', 'shop']);
+  });
+
+  it('parses a multi-line field in a partly quoted file as one row without quote marks', () => {
+    const file = [
+      'Date;Desc;Amount',
+      '2025-12-31;groceries;-10,00',
+      '2025-06-11;"rent',
+      'studio 2A";-625,00',
+      '2025-06-10;shop;-17,35',
+    ].join('\n');
+
+    const { rows, warnings } = validRows(parseCsvText(baseRequest(file)));
+
+    expect(rows).toHaveLength(3);
+    expect(warnings).toEqual([]);
+    expect(descriptions(rows)).toEqual(['groceries', 'rent\nstudio 2A', 'shop']);
+  });
+
+  it('recovers a stray quote and keeps a legal multi-line field in the same file', () => {
+    // Left alone, the stray quote on line 3 swallows everything up to the multi-line field's close.
+    const file = [
+      'Date;Desc;Amount',
+      '2025-12-31;groceries;-10,00',
+      '2025-06-11;"HUUR" STUDIO 2A;-625,00',
+      '2025-06-10;"shop',
+      'note";-17,35',
+      '2025-01-01;salary;2000,00',
+    ].join('\n');
+
+    const { rows, warnings } = validRows(parseCsvText(baseRequest(file)));
+
+    expect(descriptions(rows)).toEqual(['groceries', '"HUUR" STUDIO 2A', 'shop\nnote', 'salary']);
+    expect(warnings).toHaveLength(1);
+  });
+
+  it('recovers a stray quote in a file that still starts with a byte-order mark', () => {
+    const bom = String.fromCharCode(0xfeff);
+    const file =
+      bom +
+      ['Date;Desc;Amount', '2025-06-11;"HUUR" STUDIO 2A;-625,00', '2025-06-10;shop;-17,35'].join(
+        '\n',
+      );
+
+    const { rows, warnings } = validRows(parseCsvText(baseRequest(file)));
+
+    expect(descriptions(rows)).toEqual(['"HUUR" STUDIO 2A', 'shop']);
+    // The targeted mask, not the quote-off fallback: the BOM did not shift PapaParse's error index.
+    expect(warnings).toEqual([expect.stringContaining('as plain text')]);
+  });
+
+  it('falls back to the quote-off parse when an unreported swallow breaks the column count', () => {
+    // The stray quote closes at a line end, so PapaParse reports no error; the merged row is short.
+    const file = [
+      'Date;Desc;Amount',
+      '2025-06-11;"HUUR STUDIO;-625,00',
+      '2025-06-10;shop;-17,35"',
+      '2025-01-01;salary;2000,00',
+    ].join('\n');
+
+    const response = parseCsvText(baseRequest(file));
+
+    expect('rows' in response && response.rows).toHaveLength(3);
+    expect('warnings' in response && response.warnings).toEqual([
+      expect.stringContaining('re-parsing without quote handling'),
+    ]);
+  });
+
+  it('gives every row after a multi-line field its own rawLine', () => {
+    const file = [
+      'Date;Desc;Amount',
+      '2025-12-31;groceries;-10,00',
+      '',
+      '2025-06-11;"rent',
+      'studio 2A";-625,00',
+      '2025-06-10;shop;-17,35',
+      '2025-01-01;salary;2000,00',
+    ].join('\n');
+
+    const { rows } = validRows(parseCsvText(baseRequest(file)));
+
+    expect(rows.map((row) => (row.valid ? row.transaction.rawLine : undefined))).toEqual([
+      '2025-12-31;groceries;-10,00',
+      '2025-06-11;"rent\nstudio 2A";-625,00',
+      '2025-06-10;shop;-17,35',
+      '2025-01-01;salary;2000,00',
+    ]);
+  });
+
+  it('fingerprints a multi-line file stably, so a second import is all duplicates', () => {
+    const file = [
+      'Date;Desc;Amount',
+      '2025-12-31;groceries;-10,00',
+      '2025-06-11;"rent',
+      'studio 2A";-625,00',
+      '2025-06-10;shop;-17,35',
+    ].join('\n');
+    const fingerprinted = () =>
+      validRows(parseCsvText(baseRequest(file))).rows.map((row) => ({
+        fingerprint: row.valid
+          ? computeFingerprint({
+              accountId: 1,
+              bookingDate: row.transaction.bookingDate,
+              amount: row.transaction.amount,
+              description: row.transaction.rawDescription,
+            })
+          : '',
+      }));
+
+    const first = partitionByFingerprint(fingerprinted(), new Set());
+    const second = partitionByFingerprint(
+      fingerprinted(),
+      new Set(first.accepted.map((row) => row.fingerprint)),
+    );
+
+    expect(first.accepted).toHaveLength(3);
+    expect(second.duplicateCount).toBe(3);
   });
 });
 

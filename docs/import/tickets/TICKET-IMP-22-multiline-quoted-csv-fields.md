@@ -31,13 +31,16 @@ The parser re-parses a file with quote handling switched off whenever PapaParse 
 
 ## Acceptance criteria
 
-- [ ] A file with a fully quoted multi-line description parses with correct headers, no header-mismatch error, and one row per record.
-- [ ] A file where only the description column is quoted and contains a line break parses as one row, without quote marks in the description.
-- [ ] The existing specs still pass: "recovers rows swallowed by a stray opening quote and reports a warning" and "does not adopt the lenient fallback for legitimately quoted fields".
-- [ ] Rows after a multi-line field carry their own `rawLine` (or none), never a neighbour's.
-- [ ] Importing the same multi-line file twice reports every row as a duplicate the second time (stable fingerprints).
-- [ ] Unit tests in `csv-parse.spec.ts` cover: fully quoted multi-line field; partly quoted multi-line field; stray quote plus a legal multi-line field in one file; `rawLine` alignment after a multi-line row.
-- [ ] Verified via the fallow skill and coding-conventions skill.
+> **Implementation note (2026-11-16):** a `Quotes` error no longer triggers the whole-file quote-off re-parse. PapaParse's error points at the stray quote, so the parser masks just that quote and re-parses, repeating until the error is gone (`parseMaskingStrayQuotes`). That way a file with a stray quote _and_ a legal multi-line field keeps both rows right. The quote-off re-parse still runs when strict rows lack the header's column count, and is adopted only when it gives more rows that all have the header's column count, as the Notes suggest.
+
+- [x] A file with a fully quoted multi-line description parses with correct headers, no header-mismatch error, and one row per record. (`src/app/core/import/csv-parse.spec.ts` "parses a fully quoted multi-line field with clean headers and one row per record": headers `Date/Desc/Amount`, 3 rows, no warnings; failed on the old parser, passes now)
+- [x] A file where only the description column is quoted and contains a line break parses as one row, without quote marks in the description. ("parses a multi-line field in a partly quoted file as one row without quote marks": description `rent
+studio 2A`)
+- [x] The existing specs still pass: "recovers rows swallowed by a stray opening quote and reports a warning" and "does not adopt the lenient fallback for legitimately quoted fields". (both unchanged and green in `src/app/core/import/csv-parse.spec.ts`; the stray-quote warning keeps its "N row(s) were merged by stray quote characters and recovered" lead but now ends "by reading N quote(s) as plain text", since the fix masks only the stray quote instead of re-parsing the whole file without quoting; the whole-file quote-off parse remains as a fallback for an unreported swallow, covered by "falls back to the quote-off parse when an unreported swallow breaks the column count")
+- [x] Rows after a multi-line field carry their own `rawLine` (or none), never a neighbour's. (`originalLines` in `src/app/core/import/csv-parse.ts` walks the physical lines each parsed row spans; "gives every row after a multi-line field its own rawLine", including a blank line before the multi-line row)
+- [x] Importing the same multi-line file twice reports every row as a duplicate the second time (stable fingerprints). ("fingerprints a multi-line file stably, so a second import is all duplicates": `computeFingerprint` + `partitionByFingerprint`, second pass `duplicateCount` 3 of 3)
+- [x] Unit tests in `csv-parse.spec.ts` cover: fully quoted multi-line field; partly quoted multi-line field; stray quote plus a legal multi-line field in one file; `rawLine` alignment after a multi-line row. (describe "a line break inside a quoted field (TICKET-IMP-22)": the four named cases, plus a BOM-prefixed stray quote and the column-count fallback; 5 of them failed against the old `csv-parse.ts`)
+- [x] Verified via the fallow skill and coding-conventions skill. (2026-11-16: `fallow dead-code --baseline` and `fallow health --complexity` both exit 0; pure-function specs without TestBed, per coding-conventions Testing; `ng lint`, `ng test` 4148/4148, `ng build --configuration development` all clean)
 
 ## Notes
 
