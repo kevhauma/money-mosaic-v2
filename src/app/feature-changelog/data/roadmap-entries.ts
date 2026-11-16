@@ -124,11 +124,6 @@ export const ROADMAP_ENTRIES: readonly RoadmapEntry[] = [
     area: 'Loans',
   },
   {
-    ticketId: 'TICKET-STAT-51',
-    title: 'A refund on a shared purchase lowers your spending instead of counting as income',
-    area: 'Dashboard',
-  },
-  {
     ticketId: 'TICKET-STAT-54',
     title: 'Cancelled (nullified) payments no longer appear among your biggest transactions',
     area: 'Dashboard',

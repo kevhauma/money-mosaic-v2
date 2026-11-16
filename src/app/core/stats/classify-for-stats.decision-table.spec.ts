@@ -359,15 +359,55 @@ describe('classifyForStats decision table: attributionOverride', () => {
       { kind: 'expense', amount: 100, categoryId: null },
     ],
     [
-      // Unlike `personal`, a `shared` leg buckets by raw weight sign — the expense-kind refund
-      // rule above is guarded on there being no override at all.
-      'shared inflow buckets by weight sign even under an expense category',
+      // Like `personal`, a `shared` leg nets by category kind on its weight (TICKET-STAT-51).
+      'shared refund under an expense category nets my share down against expense',
       {
-        amount: 100,
+        amount: 40,
         categoryId: EXPENSE_CATEGORY_ID,
         attributionOverride: { mode: 'shared', jointAccountId: JOINT_ACCOUNT_ID },
       },
-      { kind: 'income', amount: 50, categoryId: EXPENSE_CATEGORY_ID },
+      { kind: 'expense', amount: -20, categoryId: EXPENSE_CATEGORY_ID },
+    ],
+    [
+      'shared spend under an expense category counts my share as expense',
+      {
+        amount: -40,
+        categoryId: EXPENSE_CATEGORY_ID,
+        attributionOverride: { mode: 'shared', jointAccountId: JOINT_ACCOUNT_ID },
+      },
+      { kind: 'expense', amount: 20, categoryId: EXPENSE_CATEGORY_ID },
+    ],
+    [
+      'shared, uncategorised, falls back to weight sign',
+      { amount: 40, attributionOverride: { mode: 'shared', jointAccountId: JOINT_ACCOUNT_ID } },
+      { kind: 'income', amount: 20, categoryId: null },
+    ],
+    [
+      'shared with a neutral category is excluded',
+      {
+        amount: 40,
+        categoryId: NEUTRAL_CATEGORY_ID,
+        attributionOverride: { mode: 'shared', jointAccountId: JOINT_ACCOUNT_ID },
+      },
+      { kind: 'skip' },
+    ],
+    [
+      'shared payback under an income category nets my share down against income',
+      {
+        amount: -40,
+        categoryId: INCOME_CATEGORY_ID,
+        attributionOverride: { mode: 'shared', jointAccountId: JOINT_ACCOUNT_ID },
+      },
+      { kind: 'income', amount: -20, categoryId: INCOME_CATEGORY_ID },
+    ],
+    [
+      'shared weighted to zero under a category is skipped, not netted at zero',
+      {
+        amount: -100,
+        categoryId: EXPENSE_CATEGORY_ID,
+        attributionOverride: { mode: 'shared', jointAccountId: ZERO_SHARE_JOINT_ACCOUNT_ID },
+      },
+      { kind: 'skip' },
     ],
     [
       'shared weighted to exactly zero is skipped rather than counted at zero',

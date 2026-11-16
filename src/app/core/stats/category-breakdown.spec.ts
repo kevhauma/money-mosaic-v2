@@ -518,12 +518,19 @@ describe('computeCategoryBreakdown: manual attributionOverride (TICKET-TXN-03)',
     expect(incomeBySource).toEqual([]);
   });
 
-  it('does not net a shared-flagged positive-amount payback — it still buckets by weight sign into income', () => {
+  it('nets a shared-flagged payback down against its category by my share, not into income (TICKET-STAT-51)', () => {
     const categoriesById = new Map<number, Category>([
       [1, category({ id: 1, name: 'Groceries', kind: 'expense' })],
     ]);
-    const payback = transaction({
+    const spend = transaction({
       id: 1,
+      accountId: checkingAccountId,
+      amount: -100,
+      categoryId: 1,
+      attributionOverride: { mode: 'shared', jointAccountId },
+    });
+    const payback = transaction({
+      id: 2,
       accountId: checkingAccountId,
       amount: 30,
       categoryId: 1,
@@ -531,7 +538,7 @@ describe('computeCategoryBreakdown: manual attributionOverride (TICKET-TXN-03)',
     });
 
     const { expenseByCategory, incomeBySource } = computeCategoryBreakdown(
-      [payback],
+      [spend, payback],
       categoriesById,
       '2026-07-01',
       '2026-07-31',
@@ -539,8 +546,10 @@ describe('computeCategoryBreakdown: manual attributionOverride (TICKET-TXN-03)',
       accountsById,
     );
 
-    expect(expenseByCategory).toEqual([]);
-    expect(incomeBySource).toEqual([{ categoryId: 1, total: 15, share: 1, transactionCount: 1 }]);
+    expect(expenseByCategory).toEqual([
+      { categoryId: 1, total: 35, share: 1, transactionCount: 2 },
+    ]);
+    expect(incomeBySource).toEqual([]);
   });
 });
 

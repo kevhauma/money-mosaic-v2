@@ -545,28 +545,35 @@ describe('computePeriodStats: manual attributionOverride (TICKET-TXN-03)', () =>
     ).toEqual({ income: 0, expense: 70, savings: 0, net: -70, savingsRate: null });
   });
 
-  it('does not net a shared-flagged positive-amount payback — it still buckets by weight sign into income', () => {
+  it('nets a shared-flagged refund against its shared expense: expense 0, income 0 (TICKET-STAT-51)', () => {
     const categoriesById = new Map<number, Category>([
       [1, category({ id: 1, name: 'Groceries', kind: 'expense' })],
     ]);
-    const payback = transaction({
+    const spend = transaction({
       id: 1,
       accountId: checkingAccountId,
-      amount: 30,
+      amount: -100,
+      categoryId: 1,
+      attributionOverride: { mode: 'shared', jointAccountId },
+    });
+    const refund = transaction({
+      id: 2,
+      accountId: checkingAccountId,
+      amount: 100,
       categoryId: 1,
       attributionOverride: { mode: 'shared', jointAccountId },
     });
 
     expect(
       computePeriodStats(
-        [payback],
+        [spend, refund],
         '2026-07-01',
         '2026-07-31',
         new Set(),
         categoriesById,
         accountsById,
       ),
-    ).toEqual({ income: 15, expense: 0, savings: 0, net: 15, savingsRate: 0 });
+    ).toEqual({ income: 0, expense: 0, savings: 0, net: 0, savingsRate: null });
   });
 
   it('a shared-overridden and nullified transaction is excluded from income/expense (net worth is computed elsewhere, unaffected)', () => {

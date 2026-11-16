@@ -47,7 +47,7 @@ The list is in recommended build order: restore and import paths that lose or re
 - [x] [TICKET-FUT-10](../../future/tickets/TICKET-FUT-10-required-rate-horizon-covers-goals.md) — The required-saving chart reaches every goal (CR6-13) — independent
 - [x] [TICKET-STAT-48](../../dashboard/tickets/TICKET-STAT-48-yoy-full-prior-year-coverage.md) — Year-over-year needs a fully covered prior year (CR6-16) — independent
 - [x] [TICKET-STAT-50](../../dashboard/tickets/TICKET-STAT-50-money-flow-uses-transfer-links.md) — The money-flow diagram honours confirmed transfer links (CR5-17, extended) — independent
-- [ ] [TICKET-STAT-51](../../dashboard/tickets/TICKET-STAT-51-shared-refund-reduces-expense.md) — A refund marked shared reduces expense instead of counting as income (CR6-32, part) — independent
+- [x] [TICKET-STAT-51](../../dashboard/tickets/TICKET-STAT-51-shared-refund-reduces-expense.md) — A refund marked shared reduces expense instead of counting as income (CR6-32, part) — independent
 - [ ] [TICKET-STAT-54](../../dashboard/tickets/TICKET-STAT-54-top-transactions-skip-nullified.md) — The top-transactions card skips nullified rows (CR6-32, part) — independent
 - [ ] [TICKET-REC-12](../../recurring/tickets/TICKET-REC-12-two-step-merge-keeps-payments.md) — Merging recurring series in two steps keeps every payment (CR6-12) — independent
 - [ ] [TICKET-IMP-22](../../import/tickets/TICKET-IMP-22-multiline-quoted-csv-fields.md) — A line break inside a quoted CSV field imports correctly (CR5-5) — independent

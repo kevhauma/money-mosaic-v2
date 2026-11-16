@@ -1552,4 +1552,11 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
       'The money-flow diagram draws a linked transfer between your accounts once, even when a leg has no IBAN, without a fake income source',
     area: 'Explore',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-STAT-51'],
+    title: 'A refund on a shared purchase lowers your spending instead of counting as income',
+    area: 'Dashboard',
+  },
 ];

@@ -72,12 +72,12 @@ const classifyByAmountSign = (
  * are excluded too (`kind: 'skip'`).
  *
  * For a joint account or a transaction carrying a manual `attributionOverride`, routing goes
- * through `resolveContribution`, with two special cases: a `personal`-flagged leg already carries
- * the full unshared amount, so it's netted by category kind exactly like a non-joint transaction
- * (a payback on a personal-flagged joint expense reduces expense rather than counting as income);
+ * through `resolveContribution`, with two special cases: a `personal`- or `shared`-flagged leg is
+ * netted by category kind on its weight exactly like a non-joint transaction (a refund on an
+ * overridden expense reduces expense by its weight rather than counting as income; TICKET-STAT-51);
  * an *untagged* positive-amount transaction under an expense category on a joint account (no
  * override) is a refund of shared spending, not new income — only the account's `ownershipShare`
- * is deducted from expense. Every other leg buckets by raw `weight` sign. A plain own-account
+ * is deducted from expense. Every other (untagged joint) leg buckets by raw `weight` sign. A plain own-account
  * transaction buckets by `categoryKindContribution` (TICKET-STAT-11's signed netting; category kind
  * decides the bucket, not raw amount sign, so a refund on an expense category nets it down instead
  * of counting as income).
@@ -129,16 +129,13 @@ export const classifyForStats = (
     const { weight, excluded } = resolveContribution(transaction, account, jointLegContext);
     if (excluded) return { kind: 'skip' };
 
-    if (transaction.attributionOverride?.mode === 'personal') {
-      const contribution = categoryKindContribution(weight, category?.kind);
+    // `notMine` was excluded above, so this is `personal` or `shared` (TICKET-STAT-51).
+    if (transaction.attributionOverride) {
+      const contribution = weight === 0 ? null : categoryKindContribution(weight, category?.kind);
       if (!contribution) return { kind: 'skip' };
       return { kind: contribution.bucket, amount: contribution.amount, categoryId };
     }
-    if (
-      !transaction.attributionOverride &&
-      category?.kind === 'expense' &&
-      transaction.amount > 0
-    ) {
+    if (category?.kind === 'expense' && transaction.amount > 0) {
       const share = account.ownershipShare ?? 1;
       return { kind: 'expense', amount: -(transaction.amount * share), categoryId };
     }
