@@ -30,15 +30,15 @@ The loan maths steps months with a helper that lets a day past a short month's e
 
 ## Acceptance criteria
 
-- [ ] From 2026-10-31, the projected months are 2026-11-30, 2026-12-31, 2027-01-31, 2027-02-28, 2027-03-31.
-- [ ] From 2026-10-31, a €5,000 lump sum dated 2026-12-15 appears once in `appliedLumpSums`, and its fee is charged once.
-- [ ] From 2026-10-31, a lump sum dated 2026-11-20 is applied in month 1.
-- [ ] A loan starting 2027-01-31 has schedule rows on 2027-02-28 and 2027-03-31: one per month, none skipped.
-- [ ] Start dates on the 1st–28th give the same dates as today (existing `what-if.spec.ts` and `amortization.spec.ts` cases pass).
-- [ ] `core/loans` keeps no private month-step helper.
-- [ ] Unit tests cover start dates on the 29th, 30th and 31st, including the lump-sum and fee cases above.
-- [ ] `ng lint`, `ng test` and `ng build --configuration development` pass. Verified via the fallow skill and coding-conventions skill.
-- [ ] Browser check: on a loan's What-if tab, with a start date on the 31st, add a lump sum in a 30-day month and in February. Each shows one saving and one fee.
+- [x] From 2026-10-31, the projected months are 2026-11-30, 2026-12-31, 2027-01-31, 2027-02-28, 2027-03-31. (`what-if.spec.ts` › "projectLoanWhatIf month-end starts (TICKET-LOAN-17)" › "from 2026-10-31, projects one date per calendar month" asserts exactly these five `balanceSeries` dates; `runProjection` steps with `addCalendarMonths` since TICKET-SOLID-10)
+- [x] From 2026-10-31, a €5,000 lump sum dated 2026-12-15 appears once in `appliedLumpSums`, and its fee is charged once. (`what-if.spec.ts` › "projectLoanWhatIf month-end starts (TICKET-LOAN-17)" › "applies a lump sum dated 2026-12-15 once, in month 2": with a 1% fee `feesTotal` is exactly 50, one fee per `appliedLumpSums` entry, and the >5,000 balance drop lands only in month 2; the case fails, with fee 100, on the old overflow stepping)
+- [x] From 2026-10-31, a lump sum dated 2026-11-20 is applied in month 1. (same describe › "applies a lump sum dated 2026-11-20 once, in month 1": `balanceSeries[1]` is 2026-11, drops by more than 5,000, fee 50)
+- [x] A loan starting 2027-01-31 has schedule rows on 2027-02-28 and 2027-03-31: one per month, none skipped. (`amortization.spec.ts` › "gives a 2027-01-31 start one row per month, February included (TICKET-LOAN-17)")
+- [x] Start dates on the 1st–28th give the same dates as today (existing `what-if.spec.ts` and `amortization.spec.ts` cases pass). (every pre-existing case in both specs, starting 2026-08-22 / 2024-01-01 / 2024-01-15, passes unchanged)
+- [x] `core/loans` keeps no private month-step helper. (removed by TICKET-SOLID-10; `amortization.ts`, `what-if.ts` and `loan-progress.ts` all import `addCalendarMonths` from `@/shared/utils`, and a grep of `src/app/core/loans` finds no `addMonths`)
+- [x] Unit tests cover start dates on the 29th, 30th and 31st, including the lump-sum and fee cases above. (`what-if.spec.ts` › "projectLoanWhatIf month-end starts (TICKET-LOAN-17)": starts 2027-01-29, 2026-11-30 and 2026-10-31, each with a date check and a one-fee lump-sum check, including February from the 29th and 30th; all seven fail against the old overflow stepping)
+- [x] `ng lint`, `ng test` and `ng build --configuration development` pass. Verified via the fallow skill and coding-conventions skill. (2026-11-16: lint clean, 353 files / 4089 tests pass, dev build OK; `fallow dead-code --baseline` and `fallow health --complexity` both exit 0; the change is spec-only, Prettier-formatted)
+- [ ] Browser check: on a loan's What-if tab, with a start date on the 31st, add a lump sum in a 30-day month and in February. Each shows one saving and one fee. — not ticked: the user waived the browser check for the v3_code_review_2 batch; ran headless in ticket-worker
 
 ## Notes
 

@@ -129,11 +129,6 @@ export const ROADMAP_ENTRIES: readonly RoadmapEntry[] = [
     area: 'Loans',
   },
   {
-    ticketId: 'TICKET-LOAN-17',
-    title: 'Lump-sum what-ifs land exactly once, even near month-end',
-    area: 'Loans',
-  },
-  {
     ticketId: 'TICKET-LOAN-18',
     title: 'The Loans page stops saying loan tracking is "on its way"',
     area: 'Loans',

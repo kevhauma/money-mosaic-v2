@@ -341,3 +341,44 @@ describe('projectLoanWhatIf fees (TICKET-LOAN-14)', () => {
     expect(asAuto).toEqual(asMortgage);
   });
 });
+
+describe('projectLoanWhatIf month-end starts (TICKET-LOAN-17)', () => {
+  const ONE_PERCENT: EarlyRepaymentFeeModel = { kind: 'percentOfAmount', percent: 1 };
+  const projectFrom = (fromDate: string, lumpDate?: string) =>
+    projectLoanWhatIf(
+      loanOf(),
+      progressOf(180000),
+      scenarioOf({ lumpSums: lumpDate ? [{ date: lumpDate, amount: 5000 }] : [] }),
+      fromDate,
+      ONE_PERCENT,
+    );
+
+  it.each([
+    ['2026-10-31', ['2026-11-30', '2026-12-31', '2027-01-31', '2027-02-28', '2027-03-31']],
+    ['2026-11-30', ['2026-12-30', '2027-01-30', '2027-02-28', '2027-03-30', '2027-04-30']],
+    ['2027-01-29', ['2027-02-28', '2027-03-29', '2027-04-29', '2027-05-29', '2027-06-29']],
+  ])('from %s, projects one date per calendar month, clamped to month-end', (fromDate, months) => {
+    const dates = projectFrom(fromDate).scenario.balanceSeries.map((point) => point.date);
+
+    expect(dates.slice(1, 6)).toEqual(months);
+  });
+
+  // Before the fix each of these lump sums matched two projected months (fee 100) or none (fee 0).
+  it.each([
+    ['2026-10-31', '2026-12-15', 2],
+    ['2026-10-31', '2026-11-20', 1],
+    ['2026-11-30', '2027-02-14', 3],
+    ['2027-01-29', '2027-02-10', 1],
+  ])(
+    'from %s, applies a lump sum dated %s once, in month %i, with one fee',
+    (fromDate, lumpDate, month) => {
+      const projection = projectFrom(fromDate, lumpDate);
+      const series = projection.scenario.balanceSeries;
+
+      expect(projection.feesTotal).toBeCloseTo(50, 6);
+      expect(series[month].date.slice(0, 7)).toBe(lumpDate.slice(0, 7));
+      expect(series[month - 1].balance - series[month].balance).toBeGreaterThan(5000);
+      expect(series[month].balance - series[month + 1].balance).toBeLessThan(1000);
+    },
+  );
+});

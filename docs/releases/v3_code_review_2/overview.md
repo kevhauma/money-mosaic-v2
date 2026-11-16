@@ -36,7 +36,7 @@ The list is in recommended build order: restore and import paths that lose or re
 - [x] [TICKET-SOLID-08](../../engineering/tickets/TICKET-SOLID-08-local-today.md) — One local-date "today" helper replaces the ~25 UTC copies (CR5-11, CR6-A1 part) — independent
 - [x] [TICKET-SOLID-10](../../engineering/tickets/TICKET-SOLID-10-one-month-step-rule.md) — One month-step rule that clamps to month-end (CR6-A1, part) — do before LOAN-17, REC-13, FUT-11
 - [x] [TICKET-SOLID-11](../../engineering/tickets/TICKET-SOLID-11-drop-private-date-helpers.md) — Private date-helper copies use the canonical `date-buckets` helpers (CR5-23, dates) — after SOLID-10
-- [ ] [TICKET-LOAN-17](../../loans/tickets/TICKET-LOAN-17-what-if-lump-sums-month-end.md) — What-if lump sums land exactly once near month-end (CR5-9) — needs SOLID-10
+- [x] [TICKET-LOAN-17](../../loans/tickets/TICKET-LOAN-17-what-if-lump-sums-month-end.md) — What-if lump sums land exactly once near month-end (CR5-9) — needs SOLID-10
 - [ ] [TICKET-REC-13](../../recurring/tickets/TICKET-REC-13-next-expected-date-calendar-step.md) — Next expected date steps by calendar month (CR6-17) — needs SOLID-10
 - [ ] [TICKET-STAT-49](../../dashboard/tickets/TICKET-STAT-49-fiscal-year-shift.md) — Stepping a fiscal year keeps its start month (CR5-8) — independent
 - [ ] [TICKET-FUT-11](../../future/tickets/TICKET-FUT-11-goal-eta-required-rate-same-grid.md) — Goal ETA and required saving use one month grid (CR6-15) — after SOLID-10

@@ -1488,4 +1488,12 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
       'A loan starting on the 31st now pays on the last day of shorter months, instead of skipping into the next one',
     area: 'Loans',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-LOAN-17'],
+    title:
+      'A what-if lump sum near month-end is now applied once, in the month you picked, with one fee',
+    area: 'Loans',
+  },
 ];
