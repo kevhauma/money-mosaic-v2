@@ -94,7 +94,15 @@ export const applyRecurringOverrides = (
     if (!duplicate || !primary || duplicate.key === primary.key) continue;
     if (absorbedKeys.has(duplicate.key) || absorbedKeys.has(primary.key)) continue;
 
-    byKey.set(primary.key, mergeRecurringSeries(byKey.get(primary.key) ?? primary, duplicate));
+    // Both halves in their folded form: a duplicate that itself absorbed an earlier merge must bring
+    // those payments along, or a two-step merge drops them (TICKET-REC-12).
+    byKey.set(
+      primary.key,
+      mergeRecurringSeries(
+        byKey.get(primary.key) ?? primary,
+        byKey.get(duplicate.key) ?? duplicate,
+      ),
+    );
     absorbedKeys.add(duplicate.key);
     if (override.id != null) mergeOverrideIdByKey.set(primary.key, override.id);
   }

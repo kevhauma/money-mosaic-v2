@@ -30,14 +30,14 @@ When overrides are re-applied, a merge folds the duplicate's **raw** detection i
 
 ## Acceptance criteria
 
-- [ ] The A/C/B example above yields one row holding all occurrences of A, B and C, and neither B nor C appears on its own.
-- [ ] The headline monthly total equals that merged row's monthly figure (no payment lost or counted twice).
-- [ ] Removing the second override yields rows A and C+B. Removing the first override as well yields A, B and C.
-- [ ] A single merge behaves exactly as before (existing `recurring-overrides.spec.ts` merge cases pass).
-- [ ] Overrides are still recorded and removed through `RecurringSeriesStore` → `RecurringOverridesRepository`.
-- [ ] Unit tests in `recurring-overrides.spec.ts` cover the two-step chain, and undoing each step.
-- [ ] `ng lint`, `ng test` and `ng build --configuration development` pass. Verified via the fallow skill and coding-conventions skill.
-- [ ] Browser check: on `/recurring`, merge two duplicate rows, then merge the result into a third. All payments show in the expanded row and the total doesn't drop.
+- [x] The A/C/B example above yields one row holding all occurrences of A, B and C, and neither B nor C appears on its own. (fix: [`recurring-overrides.ts`](../../../src/app/feature-recurring/recurring-overrides.ts) merges `byKey.get(duplicate.key) ?? duplicate`; `recurring-overrides.spec.ts` › "two-step merges (TICKET-REC-12)" › "keeps every payment of all three in one row" asserts the only row is A with transactions 1-9; it failed before the fix)
+- [x] The headline monthly total equals that merged row's monthly figure (no payment lost or counted twice). (`recurring-overrides.spec.ts` › "two-step merges (TICKET-REC-12)" › "totals to the merged row, with no payment lost or counted twice": the sum of `monthlyEquivalent` over the rows, which is what the panel's `monthlyTotal` sums, equals the merged row's, and equals a direct fold of all nine payments; failed before the fix with 43.14 vs 49.81)
+- [x] Removing the second override yields rows A and C+B. Removing the first override as well yields A, B and C. (`recurring-overrides.spec.ts` › "two-step merges (TICKET-REC-12)" › "undoing the second merge leaves A and C+B" and "undoing both merges leaves A, B and C"; A's undo targets override 2 via `mergeOverrideIdByKey`)
+- [x] A single merge behaves exactly as before (existing `recurring-overrides.spec.ts` merge cases pass). (the four "merges (TICKET-REC-11)" cases pass unchanged; for a duplicate nothing was merged into, `byKey.get(duplicate.key)` is the raw series)
+- [x] Overrides are still recorded and removed through `RecurringSeriesStore` → `RecurringOverridesRepository`. (`recurring-series.store.ts` untouched: `mergeSeries` / `restoreOverride` still go through `repository.add` / `repository.remove`; the new spec records its overrides with `anchorOf` exactly as `mergeSeries` does)
+- [x] Unit tests in `recurring-overrides.spec.ts` cover the two-step chain, and undoing each step. (four cases under "two-step merges (TICKET-REC-12)")
+- [x] `ng lint`, `ng test` and `ng build --configuration development` pass. Verified via the fallow skill and coding-conventions skill. (2026-11-16: lint clean, 354 files / 4141 tests pass, dev build succeeds; `fallow dead-code --baseline` and `fallow health --complexity` both exit 0)
+- [ ] Browser check: on `/recurring`, merge two duplicate rows, then merge the result into a third. All payments show in the expanded row and the total doesn't drop. — not ticked: browser check waived by the user for the v3_code_review_2 batch; ran headless in ticket-worker
 
 ## Notes
 

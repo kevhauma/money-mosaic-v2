@@ -104,11 +104,6 @@ export const ROADMAP_ENTRIES: readonly RoadmapEntry[] = [
     area: 'Auto-categorisation',
   },
   {
-    ticketId: 'TICKET-REC-12',
-    title: 'Merging recurring payments in two steps keeps every payment',
-    area: 'Recurring',
-  },
-  {
     ticketId: 'TICKET-REC-14',
     title: "Ending a subscription's category no longer adds a phantom final payment",
     area: 'Recurring',

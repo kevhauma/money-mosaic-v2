@@ -1566,4 +1566,12 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
     title: 'Cancelled (nullified) payments no longer appear among your biggest transactions',
     area: 'Dashboard',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-REC-12'],
+    title:
+      'Merging three recurring payments into one, two at a time, keeps all their payments in the row and the monthly total',
+    area: 'Recurring',
+  },
 ];

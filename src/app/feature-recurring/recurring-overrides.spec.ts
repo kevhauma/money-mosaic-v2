@@ -150,6 +150,77 @@ describe('applyRecurringOverrides: merges (TICKET-REC-11)', () => {
   });
 });
 
+describe('applyRecurringOverrides: two-step merges (TICKET-REC-12)', () => {
+  /** Three monthly payments starting in `startMonth`, on `day`, so the three series interleave. */
+  const startingIn = (key: string, ids: number[], startMonth: number, day: string) =>
+    series(key, ids, {
+      occurrences: ids.map((transactionId, index) => ({
+        transactionId,
+        date: `2026-0${startMonth + index}-${day}`,
+        amount: 30,
+      })),
+    });
+
+  // A starts in January, C in February, B in March — the ticket's example.
+  const a = startingIn('a|30.00', [1, 2, 3], 1, '05');
+  const c = startingIn('c|30.00', [4, 5, 6], 2, '12');
+  const b = startingIn('b|30.00', [7, 8, 9], 3, '20');
+  const detected = [a, c, b];
+  const idsOf = (entry: RecurringPaymentSeries) =>
+    entry.occurrences.map((occurrence) => occurrence.transactionId).sort((x, y) => x - y);
+
+  // Recorded exactly as `RecurringSeriesStore.mergeSeries` records them: anchored on each row's
+  // earliest occurrence as the row looked when the user merged it.
+  const first = merge(1, anchorOf(b), anchorOf(c));
+  const cPlusB = applyRecurringOverrides(detected, [first]).series.find(
+    (entry) => entry.key === c.key,
+  )!;
+  const second = merge(2, anchorOf(cPlusB), anchorOf(a));
+
+  it('keeps every payment of all three in one row', () => {
+    const applied = applyRecurringOverrides(detected, [first, second]);
+
+    expect(applied.series.map((entry) => entry.key)).toEqual(['a|30.00']);
+    expect(idsOf(applied.series[0])).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(applied.mergeOverrideIdByKey.get(a.key)).toBe(2);
+  });
+
+  it('totals to the merged row, with no payment lost or counted twice', () => {
+    const { series: rows } = applyRecurringOverrides(detected, [first, second]);
+    const allNine = applyRecurringOverrides([a, c, b], [merge(3, 4, 1), merge(4, 7, 1)]).series[0];
+
+    const total = rows.reduce((sum, entry) => sum + entry.monthlyEquivalent, 0);
+    expect(total).toBe(rows[0].monthlyEquivalent);
+    expect(rows[0].monthlyEquivalent).toBe(allNine.monthlyEquivalent);
+  });
+
+  it('undoing the second merge leaves A and C+B', () => {
+    const applied = applyRecurringOverrides(detected, [first]);
+
+    expect(applied.series.map(idsOf)).toEqual(
+      expect.arrayContaining([
+        [1, 2, 3],
+        [4, 5, 6, 7, 8, 9],
+      ]),
+    );
+    expect(applied.series).toHaveLength(2);
+    expect(applied.mergeOverrideIdByKey.get(c.key)).toBe(1);
+  });
+
+  it('undoing both merges leaves A, B and C', () => {
+    const applied = applyRecurringOverrides(detected, []);
+
+    expect(applied.series.map(idsOf)).toEqual(
+      expect.arrayContaining([
+        [1, 2, 3],
+        [4, 5, 6],
+        [7, 8, 9],
+      ]),
+    );
+    expect(applied.series).toHaveLength(3);
+  });
+});
+
 describe('mergeCandidatePairs (TICKET-REC-11)', () => {
   it('offers two same-counterparty same-category detections', () => {
     const first = series('fresh|73.15', [1, 2, 3], { label: 'FreshMarket' });
