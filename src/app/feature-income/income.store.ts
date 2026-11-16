@@ -24,8 +24,7 @@ import {
   type CareerStartDateRejection,
 } from './career-start-date';
 import { INCOME_GRANULARITY } from './income-granularity';
-
-const todayIso = (): string => new Date().toISOString().slice(0, 10);
+import { todayIso } from '@/shared/utils';
 
 /**
  * State for the `/income` page (FR-INC-1, TICKET-INC-01).

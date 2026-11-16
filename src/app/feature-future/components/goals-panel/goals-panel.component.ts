@@ -12,7 +12,7 @@ import {
   PaperComponent,
   TypographyComponent,
 } from '@/shared/ui';
-import { createConfirmState } from '@/shared/utils';
+import { createConfirmState, todayIso } from '@/shared/utils';
 import { ForecastStore } from '../../forecast.store';
 import { ForecastNoticeComponent } from '../forecast-notice/forecast-notice.component';
 import { buildGoalRow, type GoalRowVm } from '../../goal-row-vm';
@@ -125,7 +125,7 @@ export class GoalsPanelComponent {
     await this.goalsStore.addGoal({
       ...value,
       archived: false,
-      createdAt: new Date().toISOString().slice(0, 10),
+      createdAt: todayIso(),
     });
   };
 

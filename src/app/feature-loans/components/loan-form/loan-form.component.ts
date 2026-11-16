@@ -32,10 +32,9 @@ import {
 } from '@/shared/ui';
 import { percentageValidator } from '@/shared/utils/validators/percentage.validator';
 import { LOAN_TYPE_OPTIONS } from '../../loan-types';
+import { todayIso } from '@/shared/utils';
 
 export type LoanFormValue = Omit<Loan, 'id' | 'archived' | 'sortOrder'>;
-
-const today = (): string => new Date().toISOString().slice(0, 10);
 
 /** A name of only spaces is an empty name, the `GoalFormComponent` precedent. */
 const nonBlankValidator = (control: AbstractControl): ValidationErrors | null =>
@@ -136,7 +135,7 @@ export class LoanFormComponent {
       principal: ['', [Validators.required, positiveAmountValidator]],
       interestRate: ['', [Validators.required, percentageValidator]],
       termMonths: ['', [Validators.required, positiveIntegerValidator]],
-      startDate: [today(), Validators.required],
+      startDate: [todayIso(), Validators.required],
       categoryId: ['', Validators.required],
     },
     {
@@ -230,7 +229,7 @@ export class LoanFormComponent {
             principal: '',
             interestRate: '',
             termMonths: '',
-            startDate: today(),
+            startDate: todayIso(),
             categoryId: '',
           },
     );

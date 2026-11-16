@@ -28,7 +28,7 @@ import {
   type BadgeColor,
   type TabDefinition,
 } from '@/shared/ui';
-import { createConfirmState, formatDate } from '@/shared/utils';
+import { createConfirmState, formatDate, todayIso } from '@/shared/utils';
 import { categoryHasEnded } from '@/core/categorisation';
 import { CATEGORY_ICON_SET, categoryIconName } from '../../category-icons';
 import { CategoriesStore } from '@/core/state';
@@ -37,8 +37,6 @@ import {
   CategoryFormComponent,
   type CategoryFormValue,
 } from '../category-form/category-form.component';
-
-const todayIso = (): string => new Date().toISOString().slice(0, 10);
 
 /** Which badge colour each kind takes. A lookup, not a `switch` in a method the template calls. */
 const KIND_BADGE_COLORS: Record<Category['kind'], BadgeColor | undefined> = {

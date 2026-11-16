@@ -1472,4 +1472,12 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
       '"All time" now always runs from your first transaction to today, and signing out resets every date range',
     area: 'Date ranges',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-SOLID-08'],
+    title:
+      '"Today" is your local date, so just after midnight "This month" already shows the new month',
+    area: 'Date ranges',
+  },
 ];

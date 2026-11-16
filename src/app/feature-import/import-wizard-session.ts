@@ -23,6 +23,7 @@ import { MappingProfilesStore } from './mapping-profiles.store';
 import type { PendingAccountDraft, QueuedImportFile } from './import-queue';
 import type { ImportMappingResult } from './column-mapping';
 import { duplicateAlertStatus, duplicateScanSummary, type DuplicateScanVm } from './duplicate-scan';
+import { todayIso } from '@/shared/utils';
 
 // Select → Map+Preview → What changed (TICKET-IMP-18). Map and preview live on one screen (step 2); there is no
 // separate preview-only step anymore.
@@ -65,8 +66,6 @@ const PARSE_DEBOUNCE_MS = 300;
 // Never a real id (auto-increment starts at 1) — passed to the map step for a file whose
 // account is still a pending draft, so step 2 renders without a persisted account yet (TICKET-IMP-08).
 const PENDING_ACCOUNT_PLACEHOLDER_ID = -1;
-
-const today = (): string => new Date().toISOString().slice(0, 10);
 
 const reasonOf = (error: unknown): string =>
   error instanceof Error ? error.message : 'something went wrong';
@@ -428,7 +427,7 @@ export class ImportWizardSession {
       iban: draft.iban || undefined,
       currency: 'EUR',
       openingBalance: openingBalanceSeed?.amount ?? 0,
-      openingBalanceDate: openingBalanceSeed?.date ?? today(),
+      openingBalanceDate: openingBalanceSeed?.date ?? todayIso(),
       color: '#7F77DD',
       icon: ICON_BY_ACCOUNT_TYPE[draft.type],
       archived: false,

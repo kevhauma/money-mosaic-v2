@@ -411,6 +411,17 @@ describe('RangeStore: expression-backed state (TICKET-STAT-36)', () => {
     expect(rangeStore.to('dashboard')).toBe('2026-08-31');
   });
 
+  it('"this month" at local 1 November 00:30 (Brussels) is November, not October (TICKET-SOLID-08)', () => {
+    const rangeStore = TestBed.inject(RangeStore);
+
+    // 2026-10-31T23:30Z — still October in UTC; src/test-setup.ts pins TZ=Europe/Brussels.
+    vi.setSystemTime(new Date(2026, 10, 1, 0, 30));
+    rangeStore.setPreset('dashboard', 'this-month');
+
+    expect(rangeStore.from('dashboard')).toBe('2026-11-01');
+    expect(rangeStore.to('dashboard')).toBe('2026-11-30');
+  });
+
   it('an absolute custom range is unaffected by the injected "today"', () => {
     const rangeStore = TestBed.inject(RangeStore);
     rangeStore.setCustomRange('dashboard', '2026-01-01', '2026-01-15');

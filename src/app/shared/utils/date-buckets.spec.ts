@@ -5,9 +5,24 @@ import {
   bucketKeysInRange,
   formatAlignedRangeLabel,
   shiftRangeByDayCount,
+  todayIso,
 } from './date-buckets';
 import { DEFAULT_LOCALE, syncFormatSettings } from './format-settings';
 import { withCleanFormatSettings } from './format-settings.testing';
+
+describe('todayIso (TICKET-SOLID-08)', () => {
+  // src/test-setup.ts pins TZ=Europe/Brussels for the whole suite.
+  it('is the local date just after midnight, where the UTC date is still yesterday', () => {
+    const localHalfPastMidnight = new Date(2026, 10, 1, 0, 30);
+
+    expect(todayIso(localHalfPastMidnight)).toBe('2026-11-01');
+    expect(localHalfPastMidnight.toISOString().slice(0, 10)).toBe('2026-10-31');
+  });
+
+  it('is the local date late in the evening, in any timezone', () => {
+    expect(todayIso(new Date(2026, 9, 31, 23, 30))).toBe('2026-10-31');
+  });
+});
 
 describe('bucketKeyForDate', () => {
   it('formats a day bucket as the ISO date itself', () => {

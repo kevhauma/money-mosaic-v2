@@ -13,8 +13,7 @@ import { RecurringOverridesRepository, type RecurringOverride } from '@/core/dat
 import { AccountsStore, CategoriesStore, TransactionsStore } from '@/core/state';
 import { createHydration, registerStoreReset, withHydrationState } from '@/core/store-reset';
 import { anchorOf, applyRecurringOverrides, mergeCandidatePairs } from './recurring-overrides';
-
-const todayIso = (): string => new Date().toISOString().slice(0, 10);
+import { todayIso } from '@/shared/utils';
 
 type OverridesState = {
   overrides: RecurringOverride[];

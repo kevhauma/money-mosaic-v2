@@ -17,6 +17,13 @@ export const formatIsoDate = (date: Date): string => date.toISOString().slice(0,
 
 const pad = (value: number, length = 2): string => String(value).padStart(length, '0');
 
+/**
+ * The user's *local* calendar date as `YYYY-MM-DD` (TICKET-SOLID-08). Not `formatIsoDate(new Date())`:
+ * that is the UTC date, which in Belgium is still yesterday until 01:00/02:00 local time.
+ */
+export const todayIso = (now: Date = new Date()): string =>
+  `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+
 /** Monday-start ISO-8601 week number: the week containing the year's first Thursday is week 1. */
 const isoWeekOf = (date: Date): { year: number; week: number } => {
   const target = new Date(date.getTime());

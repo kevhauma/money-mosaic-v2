@@ -18,14 +18,13 @@ import {
   formatDate,
   formatIsoDate,
   parseIsoDate,
+  todayIso,
 } from '@/shared/utils';
 import { ButtonComponent } from '../button/button.component';
 import { DropdownComponent } from '../dropdown/dropdown.component';
 
 export type DateRangeValue = { from: string; to: string };
 export type DateRangeInputSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-
-const todayIso = (): string => new Date().toISOString().slice(0, 10);
 
 /** Cally's `focusedDate`-carrying custom elements (TICKET-STAT-41) — a plain JS property, not reflected as an attribute, so it's read off the live DOM node rather than guessed as `[attr.…]`. */
 type FocusableCalendarElement = HTMLElement & { focusedDate?: string };

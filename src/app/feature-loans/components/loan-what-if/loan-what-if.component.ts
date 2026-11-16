@@ -30,6 +30,7 @@ import {
   TypographyComponent,
 } from '@/shared/ui';
 import { buildLoanWhatIfHeadline } from '../../loan-what-if-vm';
+import { todayIso } from '@/shared/utils';
 
 const BASELINE_SERIES_NAME = 'Current plan';
 const SCENARIO_SERIES_NAME = 'With extra payments';
@@ -167,7 +168,7 @@ export class LoanWhatIfComponent {
 
   protected readonly presetAmounts = PRESET_AMOUNTS;
   protected readonly feeKindOptions = FEE_KIND_OPTIONS;
-  private readonly today = new Date().toISOString().slice(0, 10);
+  private readonly today = todayIso();
 
   protected readonly extraControl = new FormControl<number | null>(0, {
     validators: [Validators.min(0)],

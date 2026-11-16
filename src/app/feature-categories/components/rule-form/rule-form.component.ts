@@ -30,6 +30,7 @@ import {
   type ConditionGroup,
 } from '../../rule-condition-editor';
 import { RuleConditionRowComponent } from '../rule-condition-row/rule-condition-row.component';
+import { todayIso } from '@/shared/utils';
 
 export type RuleFormValue = Omit<Rule, 'id'>;
 
@@ -74,7 +75,7 @@ export class RuleFormComponent {
    * suffix is a nudge, not a rule — assigning an ended category to new rows is the user's call.
    */
   protected readonly categoryOptions = computed(() => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayIso();
 
     return this.categoriesStore.activeCategories().map((category) => ({
       value: String(category.id),

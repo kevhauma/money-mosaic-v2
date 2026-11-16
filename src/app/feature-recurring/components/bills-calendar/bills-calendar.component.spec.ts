@@ -15,6 +15,7 @@ import {
   RangeStore,
   TransactionsStore,
 } from '@/core/state';
+import { todayIso } from '@/shared/utils';
 import { withCleanFormatSettings } from '@/shared/utils/format-settings.testing';
 import { BillsCalendarComponent } from './bills-calendar.component';
 import { provideFakeApi } from '@/core/data-access/fake-api.testing';
@@ -265,9 +266,7 @@ describe('BillsCalendarComponent (TICKET-REC-03)', () => {
 
     clickButton(host, 'This month');
     fixture.detectChanges();
-    expect(chartOptions.visibleMonth('recurring-bills-calendar')).toBe(
-      new Date().toISOString().slice(0, 7),
-    );
+    expect(chartOptions.visibleMonth('recurring-bills-calendar')).toBe(todayIso().slice(0, 7));
   });
 
   it('rolls the year over at December, rather than producing a month 13', async () => {
@@ -317,7 +316,7 @@ describe('BillsCalendarComponent (TICKET-REC-03)', () => {
 
   it('marks today in both views', async () => {
     const fixture = await createFixture(streamlyMonthly());
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayIso();
     showMonth(fixture, today.slice(0, 7));
     const host = fixture.nativeElement as HTMLElement;
 

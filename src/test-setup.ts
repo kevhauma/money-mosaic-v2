@@ -18,3 +18,8 @@
 // Specs that read or write formatted currency/date/percent text call `withCleanFormatSettings()`
 // from `shared/utils/format-settings.testing.ts` instead — registered from inside the spec graph,
 // where it actually lands.
+
+// "Today" is the user's local date (TICKET-SOLID-08's `todayIso()`), so a spec that pins the clock
+// with a UTC instant gets a different local day in a timezone west of UTC. Pin the suite to the
+// timezone the app is used in, so every machine (and CI, which runs in UTC) sees the same days.
+process.env['TZ'] = 'Europe/Brussels';

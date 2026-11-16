@@ -18,12 +18,15 @@ import {
   TransactionsStore,
   TransfersStore,
 } from '@/core/state';
-import { hydrationOf, type HydrationStatus, type TransactionDrilldownParams } from '@/shared/utils';
+import {
+  hydrationOf,
+  type HydrationStatus,
+  type TransactionDrilldownParams,
+  todayIso,
+} from '@/shared/utils';
 import { CategoryComparisonSettingsStore } from './category-comparison-settings.store';
 import { STATS_SCOPE, type StatsScope } from './stats-scope';
 import { transferCategories, withTransferCategories } from './transfer-categories';
-
-const todayIso = (): string => new Date().toISOString().slice(0, 10);
 
 /**
  * Range-scoped statistics for the Dashboard (FR-STAT-2..4), wiring the pure aggregation

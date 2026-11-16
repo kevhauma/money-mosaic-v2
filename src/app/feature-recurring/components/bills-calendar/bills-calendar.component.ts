@@ -22,6 +22,7 @@ import {
   formatDate,
   mondayFirstWeekdayIndex,
   shiftRangeByCalendarUnit,
+  todayIso,
 } from '@/shared/utils';
 import { RecurringSeriesStore } from '../../recurring-series.store';
 import { BillsDayListComponent } from '../bills-day-list/bills-day-list.component';
@@ -124,7 +125,7 @@ export class BillsCalendarComponent {
 
   /** Seeded to the current month; browsing is session-scoped, so a reload comes back to today. */
   private readonly monthControl = chartVisibleMonth(CHART_KEY, () =>
-    bucketKeyForDate(new Date().toISOString().slice(0, 10), 'month'),
+    bucketKeyForDate(todayIso(), 'month'),
   );
   protected readonly visibleMonth = this.monthControl.value;
 

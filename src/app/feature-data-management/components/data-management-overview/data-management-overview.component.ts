@@ -10,13 +10,11 @@ import {
   PaperComponent,
   TypographyComponent,
 } from '@/shared/ui';
-import { downloadJson } from '@/shared/utils';
+import { downloadJson, todayIso } from '@/shared/utils';
 import { StoreResetService } from '@/core/store-reset';
 import type { QrTransferResult } from '@/core/qr-sync';
 import { QrReceiveDialogComponent } from '../qr-receive-dialog/qr-receive-dialog.component';
 import { QrSendDialogComponent } from '../qr-send-dialog/qr-send-dialog.component';
-
-const todayIso = (): string => new Date().toISOString().slice(0, 10);
 
 const OMITTED_FIELD_LABELS: Record<string, string> = {
   rawLine: 'original CSV rows',

@@ -7,6 +7,7 @@ import {
   quickRangeById,
   resolveQuickRange,
   STAT_QUERY_PARAMS,
+  todayIso,
   type QuickRangeExpressionEntry,
 } from '@/shared/utils';
 import { StoreResetService } from '@/core/store-reset';
@@ -48,10 +49,9 @@ const transaction = (overrides: Partial<Transaction> = {}): Transaction => ({
  * instantiated, so we can't read the default off an injected store first.
  */
 const defaultQueryParams = (): Record<string, string> => {
-  const todayIso = new Date().toISOString().slice(0, 10);
   const { from, to } = resolveQuickRange(
     quickRangeById('this-month') as QuickRangeExpressionEntry,
-    todayIso,
+    todayIso(),
     1,
   );
   return { [STAT_QUERY_PARAMS.from]: from, [STAT_QUERY_PARAMS.to]: to };
@@ -256,9 +256,8 @@ describe('pageRangeControl (TICKET-UI-23)', () => {
     await fixture.whenStable();
 
     const rangeStore = TestBed.inject(RangeStore);
-    const todayIso = new Date().toISOString().slice(0, 10);
     expect(rangeStore.preset('dashboard')).toBe('custom');
-    expect(rangeStore.to('dashboard')).toBe(todayIso);
+    expect(rangeStore.to('dashboard')).toBe(todayIso());
   });
 
   it('re-entering with a relative range already in the URL does not resolve it into an absolute one and does not navigate (regression)', async () => {

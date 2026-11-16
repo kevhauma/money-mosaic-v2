@@ -31,6 +31,7 @@ import {
   isCompactViewport,
   negativeMoneyColor,
   normalizeIban,
+  todayIso,
 } from '@/shared/utils';
 import {
   DEFAULT_AMOUNT_DIRECTION,
@@ -55,8 +56,6 @@ import { TransferReviewComponent } from '../transfer-review/transfer-review.comp
 
 /** Rows rendered per page — keeps the table from materialising thousands of `<tr>` at once (CR-2.1). */
 const PAGE_SIZE = 50;
-
-const todayIso = (): string => new Date().toISOString().slice(0, 10);
 
 const EMPTY_FILTERS: TransactionFilters = {
   accountId: '',
@@ -300,7 +299,7 @@ export class TransactionsOverviewComponent {
 
     this.ruleFormExcludedNote.set(describeExcludedFilterAxes(excludedFilterAxisLabels(filters)));
     this.ruleFormDraft.set({
-      name: `Rule from filter (${new Date().toISOString().slice(0, 10)})`,
+      name: `Rule from filter (${todayIso()})`,
       priority: this.nextRulePriority(),
       enabled: true,
       continueOnMatch: false,

@@ -184,11 +184,6 @@ export const ROADMAP_ENTRIES: readonly RoadmapEntry[] = [
     area: 'Date ranges',
   },
   {
-    ticketId: 'TICKET-SOLID-08',
-    title: '"Today" follows your local date, so just after midnight the new month shows',
-    area: 'Date ranges',
-  },
-  {
     ticketId: 'TICKET-STAT-52',
     title: "Screen readers read the trend chart's date range correctly",
     area: 'Accessibility',

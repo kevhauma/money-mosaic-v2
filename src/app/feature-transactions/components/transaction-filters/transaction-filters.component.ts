@@ -29,6 +29,7 @@ import {
   debouncedTextSignal,
   hasActiveFiltersSignal,
   structuralFiltersSignal,
+  todayIso,
 } from '@/shared/utils';
 import {
   AMOUNT_DIRECTION_OPTIONS,
@@ -41,8 +42,6 @@ import type { CategorySelectOption } from '../../category-picker';
 
 /** The filter fields that apply immediately, i.e. everything except the debounced free-text needle (CR-2.4). */
 type StructuralFilters = Omit<TransactionFilters, 'text'>;
-
-const todayIso = (): string => new Date().toISOString().slice(0, 10);
 
 /**
  * Drops the free-text field so structural filters can be compared/emitted independently of debounced

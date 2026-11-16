@@ -19,6 +19,7 @@ import {
   formatDate,
   parseRangeExpression,
   resolveRangeExpression,
+  todayIso,
 } from '@/shared/utils';
 import { ButtonComponent } from '../button/button.component';
 import { EmptyStateComponent } from '../empty-state/empty-state.component';
@@ -27,8 +28,6 @@ import { InputComponent } from '../input/input.component';
 import { TypographyComponent } from '../typography/typography.component';
 
 export type AbsoluteRangeApplied = { from: string; to: string };
-
-const todayIso = (): string => new Date().toISOString().slice(0, 10);
 
 let nextInstanceId = 0;
 

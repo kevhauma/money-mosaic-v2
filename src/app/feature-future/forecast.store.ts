@@ -18,8 +18,7 @@ import {
   GoalsStore,
   TransactionsStore,
 } from '@/core/state';
-
-const todayIso = (): string => new Date().toISOString().slice(0, 10);
+import { todayIso } from '@/shared/utils';
 
 /**
  * One affordability verdict turned into a purchase the chart can draw. A goal that is affordable

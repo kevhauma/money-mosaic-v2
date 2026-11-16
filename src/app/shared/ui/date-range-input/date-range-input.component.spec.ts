@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { todayIso } from '@/shared/utils';
 import { DateRangeInputComponent } from './date-range-input.component';
 
 describe('DateRangeInputComponent', () => {
@@ -201,8 +202,8 @@ describe('DateRangeInputComponent', () => {
     it('falls back to today when no value is set yet', () => {
       fixture.componentRef.setInput('value', { from: '', to: '' });
       fixture.detectChanges();
-      const todayIso = new Date().toISOString().slice(0, 10);
-      const nextYear = String(Number(todayIso.slice(0, 4)) + 1) + todayIso.slice(4);
+      const today = todayIso();
+      const nextYear = String(Number(today.slice(0, 4)) + 1) + today.slice(4);
 
       yearButton('Next year').click();
       fixture.detectChanges();

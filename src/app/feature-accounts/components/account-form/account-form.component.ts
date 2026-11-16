@@ -30,7 +30,12 @@ import {
   MmModalComponent,
   SelectComponent,
 } from '@/shared/ui';
-import { fractionToPercentage, normalizeIban, percentageToFraction } from '@/shared/utils';
+import {
+  fractionToPercentage,
+  normalizeIban,
+  percentageToFraction,
+  todayIso,
+} from '@/shared/utils';
 import { ibanValidator } from '@/shared/utils/validators/iban.validator';
 import { percentageValidator } from '@/shared/utils/validators/percentage.validator';
 import { ICON_BY_ACCOUNT_TYPE } from '../../account-icons';
@@ -43,8 +48,6 @@ type CoOwnerGroup = FormGroup<{
   ibans: FormArray<FormControl<string>>;
   sharePercent: FormControl<string>;
 }>;
-
-const today = (): string => new Date().toISOString().slice(0, 10);
 
 /** A co-owner sub-form needs at least one non-blank IBAN to be a valid person to attribute to. */
 const requireAtLeastOneIbanValidator: ValidatorFn = (control): ValidationErrors | null => {
@@ -116,7 +119,7 @@ export class AccountFormComponent {
       type: this.formBuilder.nonNullable.control<Account['type']>('checking', Validators.required),
       iban: ['', ibanValidator],
       openingBalance: [0, Validators.required],
-      openingBalanceDate: [today(), Validators.required],
+      openingBalanceDate: [todayIso(), Validators.required],
       color: ['#7F77DD', Validators.required],
       icon: ['wallet', Validators.required],
       ownershipSharePercent: ['', percentageValidator],
@@ -231,7 +234,7 @@ export class AccountFormComponent {
             type: 'checking',
             iban: '',
             openingBalance: 0,
-            openingBalanceDate: today(),
+            openingBalanceDate: todayIso(),
             color: '#7F77DD',
             icon: ICON_BY_ACCOUNT_TYPE.checking,
             ownershipSharePercent: '',

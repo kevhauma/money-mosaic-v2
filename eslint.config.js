@@ -4,6 +4,15 @@ const { defineConfig } = require('eslint/config');
 const tseslint = require('typescript-eslint');
 const angular = require('angular-eslint');
 
+// TICKET-SOLID-08: `new Date().toISOString().slice(...)` is the *UTC* date, a day behind in Belgium until
+// 01:00/02:00 local time. Use `todayIso()` from `@/shared/utils`, which reads the local date parts.
+const UTC_TODAY_RESTRICTION = {
+  selector:
+    'CallExpression[callee.property.name="slice"][callee.object.callee.property.name="toISOString"][callee.object.callee.object.callee.name="Date"][callee.object.callee.object.arguments.length=0]',
+  message:
+    "`new Date().toISOString().slice(...)` is the UTC date, not the user's (TICKET-SOLID-08) — use `todayIso()` from '@/shared/utils'.",
+};
+
 module.exports = defineConfig([
   {
     // The backend workspace and the root dev scripts are not part of the Angular workspace and
@@ -122,8 +131,15 @@ module.exports = defineConfig([
           message:
             "Hardcoded Intl locale ignores the user's locale setting (TICKET-NG-10) — use a shared/utils formatter (formatCurrency/formatDate/formatPercent/formatRatio) instead of `new Intl.NumberFormat/DateTimeFormat(<string-literal>, ...)`.",
         },
+        UTC_TODAY_RESTRICTION,
       ],
     },
+  },
+  {
+    // The block above exempts shared/utils from the locale rule only; the UTC-today rule covers it too.
+    // A second `no-restricted-syntax` entry for the same files would replace the first, not add to it.
+    files: ['src/app/shared/utils/**/*.ts'],
+    rules: { 'no-restricted-syntax': ['error', UTC_TODAY_RESTRICTION] },
   },
   {
     files: ['**/*.html'],

@@ -11,6 +11,7 @@ import {
   resolveRangeExpression,
   shiftRangeByCalendarUnit,
   shiftRangeByDayCount,
+  todayIso,
 } from '@/shared/utils';
 import { AccountsStore } from './accounts.store';
 import { AppSettingsStore } from './app-settings.store';
@@ -46,8 +47,6 @@ type RangeState = {
 type RangeStoreState = {
   byPage: Record<RangePageKey, RangeState>;
 };
-
-const todayIso = (): string => new Date().toISOString().slice(0, 10);
 
 /** `fiscalYearStartMonth` unset means January — today's exact calendar behaviour (TICKET-SET-09). */
 const DEFAULT_FISCAL_YEAR_START_MONTH = 1;

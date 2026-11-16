@@ -38,14 +38,16 @@ Not "today" copies and out of scope: `formatIsoDate` in [date-buckets.ts:16](../
 
 ## Acceptance criteria
 
-- [ ] `todayIso(new Date(2026, 10, 1, 0, 30))` (local 1 Nov 00:30) is `2026-11-01` with `TZ=Europe/Brussels`; the old UTC form gives `2026-10-31`. Spec runs under a fixed `TZ`.
-- [ ] `todayIso(new Date(2026, 9, 31, 23, 30))` is `2026-10-31` in any timezone.
-- [ ] `grep -rn "new Date().toISOString().slice(0, 10)" src/app` returns nothing outside specs.
-- [ ] The guard (lint rule or spec) fails on a scratch copy and passes on the tree.
-- [ ] `range-state.store.spec.ts` gains a case: "this month" at local 2026-11-01 00:30 (Brussels) resolves to 2026-11-01..2026-11-30.
-- [ ] `ng lint`, `ng test`, `ng build --configuration development` pass.
-- [ ] Live browser check: with the OS clock at 00:30 local on the 1st (or `TZ` changed and the dev server restarted), the dashboard's "This month" shows the new month.
-- [ ] Verified via the fallow skill and coding-conventions skill.
+> **Implementation note (2026-11-16):** the fixed `TZ` is pinned once for the whole suite (`process.env['TZ'] = 'Europe/Brussels'` in [src/test-setup.ts](../../../src/test-setup.ts)) rather than inside one spec: with `todayIso()` local, every existing spec that pins the clock with a UTC instant (`setSystemTime(new Date('2026-08-01T00:00:00Z'))`) would otherwise see the previous day west of UTC. The guard is an ESLint `no-restricted-syntax` rule (`UTC_TODAY_RESTRICTION` in [eslint.config.js](../../../eslint.config.js)); it flags any `.slice(...)` on `new Date().toISOString()` (`slice(0, 7)` too), specs included, so the three specs that built their expected "today" that way now call `todayIso()`. The as-is list's `page-range-control.ts:11` copy no longer existed. `new Date(epochMs).toISOString()` (`recurring-payments.ts`) is not flagged and stays for TICKET-SOLID-11.
+
+- [x] `todayIso(new Date(2026, 10, 1, 0, 30))` (local 1 Nov 00:30) is `2026-11-01` with `TZ=Europe/Brussels`; the old UTC form gives `2026-10-31`. Spec runs under a fixed `TZ`. (`date-buckets.spec.ts` › "todayIso (TICKET-SOLID-08)" › "is the local date just after midnight…" asserts both; TZ pinned in `src/test-setup.ts`, proven effective by temporarily pinning `America/New_York`, which made the UTC-form assertion fail)
+- [x] `todayIso(new Date(2026, 9, 31, 23, 30))` is `2026-10-31` in any timezone. (`date-buckets.spec.ts` › "is the local date late in the evening, in any timezone"; built from `getFullYear/getMonth/getDate`, so it reads the constructor's own local parts)
+- [x] `grep -rn "new Date().toISOString().slice(0, 10)" src/app` returns nothing outside specs. (returns nothing at all, specs included; 22 non-spec files now import `todayIso` from `@/shared/utils`)
+- [x] The guard (lint rule or spec) fails on a scratch copy and passes on the tree. (`npx eslint` on a scratch file in `src/app/` and one in `src/app/shared/utils/` reported `new Date().toISOString().slice(0, 10)` and `.slice(0, 7)` as `no-restricted-syntax` errors and left `new Date(5).toISOString().slice(...)` / `new Date().toISOString()` alone; `ng lint` passes on the tree)
+- [x] `range-state.store.spec.ts` gains a case: "this month" at local 2026-11-01 00:30 (Brussels) resolves to 2026-11-01..2026-11-30. (`range-state.store.spec.ts` › "\"this month\" at local 1 November 00:30 (Brussels) is November, not October (TICKET-SOLID-08)")
+- [x] `ng lint`, `ng test`, `ng build --configuration development` pass. (2026-11-16: lint clean; 352 files / 4073 tests passed; dev build complete, only the pre-existing NG8113 warning on `IncomeSettingsPageComponent`)
+- [ ] Live browser check: with the OS clock at 00:30 local on the 1st (or `TZ` changed and the dev server restarted), the dashboard's "This month" shows the new month. — not ticked: browser check waived by the user for the v3_code_review_2 batch; ran headless in ticket-worker
+- [x] Verified via the fallow skill and coding-conventions skill. (`fallow dead-code --baseline` and `fallow health --complexity …` both exit 0; imports go through the `@/shared/utils` barrel, no deep paths; `project-map` skill notes `todayIso()` beside `date-buckets.ts`)
 
 ## Notes
 

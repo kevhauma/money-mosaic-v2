@@ -7,11 +7,9 @@ import {
   SelectComponent,
   TypographyComponent,
 } from '@/shared/ui';
-import { formatMonthName, linkControlToSetting, parseIsoDate } from '@/shared/utils';
+import { formatMonthName, linkControlToSetting, parseIsoDate, todayIso } from '@/shared/utils';
 
 const DEFAULT_FISCAL_YEAR_START_MONTH = 1;
-
-const todayIso = (): string => new Date().toISOString().slice(0, 10);
 
 type MonthOption = { value: string; label: string };
 

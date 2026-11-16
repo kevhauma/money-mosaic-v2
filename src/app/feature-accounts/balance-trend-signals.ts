@@ -10,9 +10,7 @@ import {
   type DayTransactionIndex,
 } from '@/core/stats';
 import { RangeStore, TransactionsStore, type RangePageKey } from '@/core/state';
-import type { Granularity } from '@/shared/utils';
-
-const todayIso = (): string => new Date().toISOString().slice(0, 10);
+import { todayIso, type Granularity } from '@/shared/utils';
 
 /**
  * Every balance chart in this feature buckets by day, always (TICKET-ACC-10) — and offers no picker

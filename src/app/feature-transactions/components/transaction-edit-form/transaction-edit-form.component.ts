@@ -27,11 +27,9 @@ import {
   TableComponent,
   TypographyComponent,
 } from '@/shared/ui';
-import { formatCurrency, formatDate } from '@/shared/utils';
+import { formatCurrency, formatDate, todayIso } from '@/shared/utils';
 import { AttributionOverrideFieldsetComponent } from '../attribution-override-fieldset/attribution-override-fieldset.component';
 import type { CategorySelectOption } from '../../category-picker';
-
-const todayIso = (): string => new Date().toISOString().slice(0, 10);
 
 export type TransactionEditResult = Partial<
   Pick<Transaction, 'categoryId' | 'categoryManual' | 'notes' | 'attributionOverride' | 'nullified'>
