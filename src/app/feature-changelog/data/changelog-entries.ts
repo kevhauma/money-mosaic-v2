@@ -1496,4 +1496,12 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
       'A what-if lump sum near month-end is now applied once, in the month you picked, with one fee',
     area: 'Loans',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-REC-13'],
+    title:
+      'A monthly, quarterly or yearly payment is now expected on its usual day of the month, so the Next date and the bills calendar no longer drift',
+    area: 'Recurring',
+  },
 ];

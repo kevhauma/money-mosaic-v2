@@ -109,11 +109,6 @@ export const ROADMAP_ENTRIES: readonly RoadmapEntry[] = [
     area: 'Recurring',
   },
   {
-    ticketId: 'TICKET-REC-13',
-    title: 'The next expected payment lands on your usual day of the month',
-    area: 'Recurring',
-  },
-  {
     ticketId: 'TICKET-REC-14',
     title: "Ending a subscription's category no longer adds a phantom final payment",
     area: 'Recurring',

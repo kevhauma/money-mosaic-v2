@@ -199,7 +199,7 @@ describe('RecurringPaymentsPanelComponent (TICKET-REC-02)', () => {
     expect(row[2]).toBe('Monthly');
     expect(row[3]).toBe('€12,99');
     expect(row[4]).toBe('09/05/2026'); // last paid
-    expect(row[5]).toBe('08/06/2026'); // next expected: last + the 30-day median gap
+    expect(row[5]).toBe('09/06/2026'); // next expected: last + one calendar month (TICKET-REC-13)
     expect(row[6]).toBe('€12,99');
   });
 

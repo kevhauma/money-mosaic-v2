@@ -1,6 +1,7 @@
 import type { Account, Category, Transaction } from '@/core/data-access';
 import { categoryHasEnded } from '@/core/categorisation';
 import {
+  addCalendarMonths,
   daysBetween,
   formatIsoDate,
   MS_PER_DAY,
@@ -10,6 +11,29 @@ import {
 import { classifyForStats } from './classify-for-stats';
 
 export type RecurringCadence = 'weekly' | 'fortnightly' | 'monthly' | 'quarterly' | 'yearly';
+
+/** The calendar cadences and their period in months; the sub-monthly ones step by days instead. */
+export const MONTHS_PER_STEP: Partial<Record<RecurringCadence, number>> = {
+  monthly: 1,
+  quarterly: 3,
+  yearly: 12,
+};
+
+/**
+ * The date a series is next expected on (TICKET-REC-13): one period on from `lastDate` **by the
+ * calendar** for monthly/quarterly/yearly — rent paid on the 25th is next due on the 25th, not the
+ * 25th plus a 31-day median — and by the median gap in days for weekly/fortnightly (TICKET-REC-07).
+ */
+const nextExpectedDateOf = (
+  lastDate: string,
+  cadence: RecurringCadence,
+  intervalDays: number,
+): string => {
+  const months = MONTHS_PER_STEP[cadence];
+  return months
+    ? addCalendarMonths(lastDate, months)
+    : formatIsoDate(new Date(parseIsoDate(lastDate).getTime() + intervalDays * MS_PER_DAY));
+};
 
 export type RecurringOccurrence = {
   transactionId: number;
@@ -591,9 +615,7 @@ const toSeries = (band: readonly Candidate[]): RecurringPaymentSeries | null => 
     })),
     typicalAmount,
     lastDate,
-    nextExpectedDate: formatIsoDate(
-      new Date(parseIsoDate(lastDate).getTime() + rhythm.medianGapDays * MS_PER_DAY),
-    ),
+    nextExpectedDate: nextExpectedDateOf(lastDate, rhythm.cadence, rhythm.medianGapDays),
     monthlyEquivalent: typicalAmount * rhythm.perMonth,
     intervalDays: rhythm.medianGapDays,
     // Filled by the passes below, once the series is whole and the clock is known.
@@ -674,9 +696,7 @@ export const mergeRecurringSeries = (
     cadence,
     intervalDays,
     lastDate,
-    nextExpectedDate: formatIsoDate(
-      new Date(parseIsoDate(lastDate).getTime() + intervalDays * MS_PER_DAY),
-    ),
+    nextExpectedDate: nextExpectedDateOf(lastDate, cadence, intervalDays),
     monthlyEquivalent: observedMonthlyEquivalent(occurrences, intervalDays),
     // The detector's own flags described the halves; recomputing them needs the clock, which this
     // function deliberately does not have. Timing flags are re-derived downstream from `lastDate`

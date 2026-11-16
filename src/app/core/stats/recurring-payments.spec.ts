@@ -1,5 +1,6 @@
 import type { Account, Category, Transaction } from '@/core/data-access';
 import { detectRecurringPayments, mergeRecurringSeries } from './recurring-payments';
+import { projectRecurringOccurrences } from './recurring-projection';
 
 const TODAY = '2026-08-07';
 
@@ -244,7 +245,7 @@ describe('detectRecurringPayments', () => {
     expect(series).toHaveLength(1);
     expect(series[0].occurrences).toHaveLength(3);
     expect(series[0].lastDate).toBe('2026-08-03');
-    expect(series[0].nextExpectedDate).toBe('2026-09-02'); // last + the 30-day median gap
+    expect(series[0].nextExpectedDate).toBe('2026-09-03'); // last + one calendar month (TICKET-REC-13)
   });
 
   it('produces no series below the minimum occurrence count', () => {
@@ -409,6 +410,63 @@ describe('detectRecurringPayments', () => {
     ).series;
     expect(byDescription).toHaveLength(1);
     expect(byDescription[0].label).toBe('DIRECT DEBIT WATER BOARD');
+  });
+});
+
+describe('detectRecurringPayments: next expected date by the calendar (TICKET-REC-13)', () => {
+  const nextExpected = (dates: string[]) =>
+    // A clock after every fixture, so none of their dates is cut off as future-booked.
+    detectAt('2026-12-31', occurrencesOf(dates.map((date) => [date, -850] as const))).series[0];
+
+  it('lands a monthly series on its usual day, not last + the median gap in days', () => {
+    // Median 31 days: the day-count said 2026-03-28, and every later projection with it.
+    const steady = nextExpected(['2025-11-25', '2025-12-26', '2026-01-26', '2026-02-25']);
+    expect(steady).toMatchObject({
+      cadence: 'monthly',
+      intervalDays: 31,
+      nextExpectedDate: '2026-03-25',
+    });
+  });
+
+  it('puts that series on the 25th of the March bills calendar (FR-REC-3)', () => {
+    const rent = nextExpected(['2025-11-25', '2025-12-26', '2026-01-26', '2026-02-25']);
+
+    const march = projectRecurringOccurrences([rent], '2026-03-01', '2026-03-31');
+
+    expect(march.map((occurrence) => occurrence.date)).toEqual(['2026-03-25']);
+  });
+
+  it('clamps to the target month’s last day instead of skipping February', () => {
+    // Median 30 days: the day-count said 2026-03-02.
+    const series = nextExpected(['2025-11-01', '2025-12-01', '2025-12-31', '2026-01-31']);
+    expect(series).toMatchObject({
+      cadence: 'monthly',
+      intervalDays: 30,
+      nextExpectedDate: '2026-02-28',
+    });
+  });
+
+  it('steps quarterly and yearly series by 3 and 12 calendar months, clamped', () => {
+    const quarterly = nextExpected(['2026-03-01', '2026-05-31', '2026-08-30', '2026-11-30']);
+    expect(quarterly).toMatchObject({ cadence: 'quarterly', nextExpectedDate: '2027-02-28' });
+
+    const yearly = detectAt(
+      '2024-03-01',
+      occurrencesOf([
+        ['2022-02-28', -120],
+        ['2023-02-28', -120],
+        ['2024-02-29', -120],
+      ]),
+    ).series[0];
+    expect(yearly).toMatchObject({ cadence: 'yearly', nextExpectedDate: '2025-02-28' });
+  });
+
+  it('keeps weekly and fortnightly series stepping by days', () => {
+    const fortnightly = nextExpected(['2026-01-20', '2026-02-03', '2026-02-17', '2026-03-03']);
+    expect(fortnightly).toMatchObject({ cadence: 'fortnightly', nextExpectedDate: '2026-03-17' });
+
+    const weekly = nextExpected(['2026-02-10', '2026-02-17', '2026-02-24', '2026-03-03']);
+    expect(weekly).toMatchObject({ cadence: 'weekly', nextExpectedDate: '2026-03-10' });
   });
 });
 
@@ -851,7 +909,7 @@ describe('detectRecurringPayments: a category’s applicability window (TICKET-R
   });
 
   it('leaves a series whose window closes in the future listed, clipped at activeUntil', () => {
-    // Runs to 2026-08-03 so the next expected date (2026-09-02) sits past the window's end.
+    // Runs to 2026-08-03 so the next expected date (2026-09-03) sits past the window's end.
     const gym = occurrencesOf(
       [
         ['2026-05-03', -30],
@@ -1066,6 +1124,29 @@ describe('mergeRecurringSeries (TICKET-REC-11)', () => {
 
     // Six payments now, but at two different prices — the amount doubt is real and is stated.
     expect(merged.confidence.level).not.toBe('high');
+  });
+
+  it('gives the merged series its next expected date by the calendar rule (TICKET-REC-13)', () => {
+    const rent = (dates: string[], startId: number) =>
+      dates.map((bookingDate, index) =>
+        transaction({
+          id: startId + index,
+          bookingDate,
+          amount: -850,
+          counterpartyName: 'Landlord',
+        }),
+      );
+    // Two halves of one rent: the merged median gap is 31 days, the last payment 2026-02-25.
+    const older = seriesOf(rent(['2025-08-25', '2025-09-25', '2025-10-25'], 600));
+    const newer = seriesOf(rent(['2025-11-25', '2025-12-26', '2026-01-26', '2026-02-25'], 700));
+
+    const merged = mergeRecurringSeries(newer, older);
+
+    expect(merged).toMatchObject({
+      cadence: 'monthly',
+      lastDate: '2026-02-25',
+      nextExpectedDate: '2026-03-25',
+    });
   });
 
   it('never counts a shared occurrence twice', () => {

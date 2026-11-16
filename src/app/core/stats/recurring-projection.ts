@@ -1,5 +1,9 @@
 import { addCalendarMonths, formatIsoDate, MS_PER_DAY, parseIsoDate } from '@/shared/utils';
-import type { RecurringCadence, RecurringPaymentSeries } from './recurring-payments';
+import {
+  MONTHS_PER_STEP,
+  type RecurringCadence,
+  type RecurringPaymentSeries,
+} from './recurring-payments';
 
 /**
  * One expected hit of a recurring series on a specific date. Deliberately an *event* shape —
@@ -27,12 +31,6 @@ export type ProjectedOccurrence = {
  * otherwise enumerate 500+ dates per series); every real caller asks for one month.
  */
 const MAX_STEPS = 2000;
-
-const MONTHS_PER_STEP: Partial<Record<RecurringCadence, number>> = {
-  monthly: 1,
-  quarterly: 3,
-  yearly: 12,
-};
 
 /**
  * The sub-monthly rhythms, which step by whole days rather than by the calendar — a fortnightly bill
