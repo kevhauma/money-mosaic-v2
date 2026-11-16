@@ -576,6 +576,99 @@ describe('POST /api/data/import', () => {
     ).toEqual([...transactionIds]);
   });
 
+  /** A loan as a backup carries it (TICKET-SRV-23). */
+  const loan = (id: number, name: string, categoryId: number) => ({
+    id,
+    name,
+    loanType: 'auto',
+    principal: 12000,
+    interestRate: 3.5,
+    termMonths: 60,
+    startDate: '2026-01-01',
+    categoryId,
+    archived: false,
+    sortOrder: 0,
+  });
+
+  it('refuses a loan whose category is not in the backup, naming the loan', async () => {
+    const { app, alice } = await startTwoUserApp();
+    const backup = (await exportAs(app, alice.session)).body;
+
+    const rejected = await importAs(app, alice.session, {
+      mode: 'replace',
+      data: {
+        ...backup,
+        tables: { ...backup.tables, loans: [loan(999_999, 'Car loan', 999_998)] },
+      },
+    });
+
+    expect(rejected.status).toBe(400);
+    expect(rejected.body.error).toBe(
+      'This backup cannot be imported: the loan "Car loan" tracks a category that is not in the backup. Nothing was imported.',
+    );
+    expect((await apiJson<Row[]>(app, '/api/loans', { as: alice.session })).body).toEqual([]);
+    expect(
+      (await apiJson<Row[]>(app, '/api/transactions', { as: alice.session })).body,
+    ).toHaveLength(2);
+  });
+
+  it("refuses a loan whose category id is now another user's, and leaves theirs alone", async () => {
+    const { app, alice, bob } = await startTwoUserApp();
+    const { categoryId } = bob.fixtures;
+    const bobLoan = await apiJson<Row>(app, '/api/loans', {
+      as: bob.session,
+      method: 'POST',
+      body: loan(0, 'Bob car', categoryId),
+    });
+    const backup = (await exportAs(app, alice.session)).body;
+
+    const rejected = await importAs(app, alice.session, {
+      mode: 'replace',
+      data: {
+        ...backup,
+        tables: { ...backup.tables, loans: [loan(999_999, 'Car loan', categoryId)] },
+      },
+    });
+
+    expect(rejected.status).toBe(400);
+    expect(rejected.body.error).toContain('the loan "Car loan" tracks a category');
+    expect((await apiJson<Row[]>(app, '/api/loans', { as: alice.session })).body).toEqual([]);
+    expect(
+      (await apiJson<Row[]>(app, '/api/loans', { as: bob.session })).body.map((row) => [
+        row.id,
+        row['categoryId'],
+      ]),
+    ).toEqual([[bobLoan.body.id, categoryId]]);
+    expect(
+      (await apiJson<Row[]>(app, '/api/categories', { as: bob.session })).body.map((row) => row.id),
+    ).toEqual([categoryId]);
+  });
+
+  it('restores a loan whose category is in the backup, renumbered when another account holds its id', async () => {
+    const { app, alice, bob } = await startTwoUserApp();
+    await apiJson<Row>(app, '/api/loans', {
+      as: bob.session,
+      method: 'POST',
+      body: loan(0, 'Bob car', bob.fixtures.categoryId),
+    });
+    const theirBackup = (await exportAs(app, bob.session)).body;
+
+    expect((await importAs(app, alice.session, { mode: 'merge', data: theirBackup })).status).toBe(
+      204,
+    );
+
+    const category = (
+      await apiJson<Row[]>(app, '/api/categories', { as: alice.session })
+    ).body.find((row) => row.id !== alice.fixtures.categoryId)!;
+    expect(category.id).not.toBe(bob.fixtures.categoryId);
+    expect(
+      (await apiJson<Row[]>(app, '/api/loans', { as: alice.session })).body.map((row) => [
+        row['name'],
+        row['categoryId'],
+      ]),
+    ).toEqual([['Bob car', category.id]]);
+  });
+
   it('writes nothing when a later table fails', async () => {
     const { app, alice } = await startTwoUserApp();
     const backup = (await exportAs(app, alice.session)).body;

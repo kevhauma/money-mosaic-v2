@@ -1337,4 +1337,11 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
       'Restoring an old backup no longer fails over dismissed or merged marks on deleted recurring payments',
     area: 'Data management',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-SRV-23'],
+    title: 'A backup refused over a loan whose category is gone now names that loan',
+    area: 'Data management',
+  },
 ];

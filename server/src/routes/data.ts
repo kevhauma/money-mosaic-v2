@@ -31,6 +31,8 @@ import {
   TRANSPORT_TABLES,
   type PerUserTable,
 } from '../operations/user-rows.js';
+import { categories } from '../schema/categories.js';
+import { loans } from '../schema/loans.js';
 import { recurringOverrides } from '../schema/recurring-overrides.js';
 import { transactions } from '../schema/transactions.js';
 import { transfers } from '../schema/transfers.js';
@@ -279,6 +281,33 @@ const pruneOrphanOverride = (
 const PRUNERS = [pruneOrphanTransfer, pruneOrphanOverride];
 
 /**
+ * Refuses, by name, a loan whose category is not the importer's. The pre-v3 app deleted a category
+ * without looking at the loans tracking it; `categoryId` is `NOT NULL` and dropping the loan would
+ * throw away its terms, so the user is told which loan to fix instead (TICKET-SRV-23).
+ */
+const refuseOrphanLoans = (
+  tx: DbOrTx,
+  rows: readonly { table: PerUserTable; values: EntityValues }[],
+  userId: number,
+): void => {
+  const names = rows
+    .filter(
+      ({ table, values }) =>
+        table === (loans as unknown as PerUserTable) &&
+        typeof values['categoryId'] === 'number' &&
+        !ownsRow(tx, categories, values['categoryId'], userId),
+    )
+    .map(({ values }) => `"${String(values['name'])}"`);
+  if (names.length === 0) return;
+
+  const [loan, tracks] = names.length === 1 ? ['loan', 'tracks'] : ['loans', 'track'];
+  throw httpError(
+    400,
+    `This backup cannot be imported: the ${loan} ${names.join(', ')} ${tracks} a category that is not in the backup. Nothing was imported.`,
+  );
+};
+
+/**
  * The whole document, in one transaction (NFR-RESIL-1): a failure anywhere — a malformed row, a
  * reference to a row that is not in the document — leaves every table exactly as it was. A row whose
  * id another account holds is written under a fresh id, never over theirs (TICKET-SRV-14).
@@ -340,6 +369,8 @@ const importDocument = (
     const kept = written.filter(
       ({ table, values, id }) => !PRUNERS.some((prune) => prune(tx, table, values, id, userId)),
     );
+    // Named before the generic check below, which would refuse the same loan without saying which.
+    refuseOrphanLoans(tx, kept, userId);
     // A soft reference to a row the document does not carry names a row deleted before the export.
     // Ids are shared across accounts here, so that id may already be another user's row; it was
     // never meant to point at it, and nothing on the server follows a soft reference anyway.
