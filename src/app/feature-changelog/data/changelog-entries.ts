@@ -1620,4 +1620,12 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
       'Transactions on a category you archived keep showing it, marked "(archived)", instead of "Uncategorised"',
     area: 'Transactions',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-IMP-25'],
+    title:
+      "A file in a multi-file import that can't be read says why and lets you map it yourself, instead of waiting forever",
+    area: 'Import',
+  },
 ];

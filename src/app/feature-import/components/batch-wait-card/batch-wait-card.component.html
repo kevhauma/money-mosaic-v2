@@ -1,5 +1,5 @@
 <mm-paper elevation="flat" background="bg-base-200/40" bodyClass="p-4 text-sm">
-  @if (mismatchMessage(); as message) {
+  @if (stopMessage(); as message) {
     <mm-text as="p" color="error">{{ message }}</mm-text>
   } @else {
     <mm-text as="p" weight="medium">

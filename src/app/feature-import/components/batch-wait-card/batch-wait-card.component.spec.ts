@@ -5,11 +5,11 @@ import { BatchWaitCardComponent } from './batch-wait-card.component';
 describe('BatchWaitCardComponent', () => {
   let fixture: ComponentFixture<BatchWaitCardComponent>;
 
-  const setup = async (fileName: string, mismatchMessage: string | null = null): Promise<void> => {
+  const setup = async (fileName: string, stopMessage: string | null = null): Promise<void> => {
     await TestBed.configureTestingModule({ imports: [BatchWaitCardComponent] }).compileComponents();
     fixture = TestBed.createComponent(BatchWaitCardComponent);
     fixture.componentRef.setInput('fileName', fileName);
-    fixture.componentRef.setInput('mismatchMessage', mismatchMessage);
+    fixture.componentRef.setInput('stopMessage', stopMessage);
     fixture.detectChanges();
   };
 
@@ -28,6 +28,15 @@ describe('BatchWaitCardComponent', () => {
     expect(text).toContain('Expected column "Bedrag" not found in b.csv.');
     expect(text).not.toContain('Using the batch mapping');
     expect(text).toContain('b.csv');
+  });
+
+  it('shows a parse error in place of the waiting copy (TICKET-IMP-25)', async () => {
+    await setup('c.csv', 'c.csv could not be parsed: Worker crashed');
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('c.csv could not be parsed: Worker crashed');
+    expect(text).not.toContain('imports automatically');
+    expect(text).toContain('Map this file individually');
   });
 
   it('emits mapIndividually when the button is clicked', async () => {

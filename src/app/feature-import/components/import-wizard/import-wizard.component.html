@@ -85,10 +85,10 @@
               }
             }
           }
-          @case ('batch-mismatch') {
+          @case ('batch-stopped') {
             <app-batch-wait-card
               [fileName]="session.currentFile()?.name ?? ''"
-              [mismatchMessage]="session.headerMismatchMessage()"
+              [stopMessage]="session.batchStopMessage()"
               (mapIndividually)="session.mapFileIndividually()"
             />
           }

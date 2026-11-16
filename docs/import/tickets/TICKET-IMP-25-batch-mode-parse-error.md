@@ -29,12 +29,12 @@ In batch mode, a later file either auto-commits, or shows the wait card. The wai
 
 ## Acceptance criteria
 
-- [ ] A later batch file whose parse errors shows the error on the wait card, never the auto-import line.
-- [ ] A later batch file with zero valid rows shows a "no readable rows" message with "Map this file individually", and isn't committed.
-- [ ] A file that parses with some valid rows still auto-commits (FR-IMP-8 behaviour unchanged).
-- [ ] Unit tests in `import-wizard-session.spec.ts` cover: batch file parse error → error view; batch file all-invalid → no-rows view, no commit; mixed valid/invalid → auto-commit. A component spec covers the wait card's error text.
-- [ ] Live browser check: a 3-file batch where file 2 is corrupt shows its error and lets you map it individually. Files 1 and 3 import.
-- [ ] Verified via the fallow skill and coding-conventions skill.
+- [x] A later batch file whose parse errors shows the error on the wait card, never the auto-import line. (`ImportWizardSession.batchStopMessage` returns `<file> could not be parsed: <error>` for a parse error and `step2View` returns the new `batch-stopped` view, which binds it to `BatchWaitCardComponent.stopMessage` in `import-wizard.component.html`; spec "shows the parse error, naming the file, instead of waiting")
+- [x] A later batch file with zero valid rows shows a "no readable rows" message with "Map this file individually", and isn't committed. (`batchStopMessage` returns "No rows in <file> could be read with the batch mapping." for a `done` parse without a valid row; the card always renders the hand-off button; spec "says no rows could be read, and commits nothing, when every row is invalid")
+- [x] A file that parses with some valid rows still auto-commits (FR-IMP-8 behaviour unchanged). (auto-commit effect untouched; spec "still auto-commits a file with some valid rows (FR-IMP-8)" asserts one `commitImport` call and no stop message)
+- [x] Unit tests in `import-wizard-session.spec.ts` cover: batch file parse error → error view; batch file all-invalid → no-rows view, no commit; mixed valid/invalid → auto-commit. A component spec covers the wait card's error text. (describe "a batch file that cannot auto-commit says why (TICKET-IMP-25)", 4 cases incl. still-parsing → `batch-waiting`; `batch-wait-card.component.spec.ts` "shows a parse error in place of the waiting copy (TICKET-IMP-25)")
+- [ ] Live browser check: a 3-file batch where file 2 is corrupt shows its error and lets you map it individually. Files 1 and 3 import. — not ticked: browser check waived by the user for the v3 code review 2 batch (ran headless in ticket-worker)
+- [x] Verified via the fallow skill and coding-conventions skill. (`fallow dead-code --baseline` and `fallow health --complexity` both exit 0; signals/computed in the session, presentational card input, OnPush unchanged)
 
 ## Notes
 

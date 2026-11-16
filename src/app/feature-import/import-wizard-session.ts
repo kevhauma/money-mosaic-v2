@@ -53,11 +53,11 @@ export type CtaViewModel = { label: string; disabled: boolean };
 
 /** Which of step 2's mutually-exclusive views is showing (TICKET-IMP-11, CR4-1 §1 Option B):
  * `not-ready` while the current file/account isn't resolved yet, `manual-map` for the guided
- * mapping form, `batch-mismatch`/`batch-waiting` for the two states of "mapped under the shared
- * batch mapping" — a hard parse error surfaces via `parseError` inside `manual-map` instead of a
- * fifth state, since only a mismatch (not a hard error) hands the file back to a shared-mapping
- * paper. */
-export type Step2View = 'not-ready' | 'manual-map' | 'batch-mismatch' | 'batch-waiting';
+ * mapping form, `batch-stopped`/`batch-waiting` for the two states of "mapped under the shared
+ * batch mapping". `batch-stopped` covers every reason a batch file can't auto-commit — a header
+ * mismatch, a hard parse error, or no valid rows (TICKET-IMP-25) — and offers the hand-off to the
+ * manual form; outside batch mode a parse error surfaces via `parseError` inside `manual-map`. */
+export type Step2View = 'not-ready' | 'manual-map' | 'batch-stopped' | 'batch-waiting';
 
 // Debounce the reactive re-parse so editing the mapping form doesn't spawn a worker parse per
 // keystroke (NFR-PERF-2 — parsing runs in a Web Worker, but rapid re-parses are still wasteful).
@@ -255,6 +255,18 @@ export class ImportWizardSession {
     const noun = state.missingColumns.length === 1 ? 'column' : 'columns';
     return `Expected ${noun} ${columns} not found in ${fileName}.`;
   });
+  /** Why a file under the batch mapping won't auto-commit, or `null` while it's parsing or about to
+   * (TICKET-IMP-25) — mirrors the auto-commit effect's condition, so the wait card never promises an
+   * import that won't happen. */
+  readonly batchStopMessage = computed(() => {
+    const state = this.parseState();
+    const fileName = this.currentFile()?.name ?? 'this file';
+    if (state.status === 'error') return `${fileName} could not be parsed: ${state.error}`;
+    if (state.status === 'done' && !state.rows.some((row) => row.valid)) {
+      return `No rows in ${fileName} could be read with the batch mapping.`;
+    }
+    return this.headerMismatchMessage();
+  });
   readonly parseWarnings = computed(() => {
     const state = this.parseState();
     return state.status === 'done' ? state.warnings : [];
@@ -360,7 +372,7 @@ export class ImportWizardSession {
   readonly step2View = computed<Step2View>(() => {
     if (!this.currentFile() || !this.currentAccountId()) return 'not-ready';
     if (this.showManualMapStep()) return 'manual-map';
-    return this.headerMismatchMessage() ? 'batch-mismatch' : 'batch-waiting';
+    return this.batchStopMessage() ? 'batch-stopped' : 'batch-waiting';
   });
 
   // Tracks which file index has already been auto-committed, so the effect below doesn't re-fire
@@ -371,10 +383,10 @@ export class ImportWizardSession {
 
   constructor() {
     // Batch auto-advance (TICKET-IMP-02): once a shared mapping is applied, a file that parses
-    // cleanly under it commits itself — no click needed. Only a header mismatch or a hard parse
-    // error (or a manual override, which drops back to the reviewed manual-map flow) pauses this
-    // and waits for the user; a clean parse with malformed rows still auto-commits (FR-IMP-8 already
-    // lets valid rows proceed when some rows are bad).
+    // cleanly under it commits itself — no click needed. A header mismatch, a hard parse error or a
+    // parse with no valid rows (each shown via `batchStopMessage`), or a manual override (which drops
+    // back to the reviewed manual-map flow), pauses this and waits for the user; a parse with some
+    // malformed rows still auto-commits (FR-IMP-8 already lets valid rows proceed when some are bad).
     effect(() => {
       const state = this.parseState();
       const index = this.currentFileIndex();

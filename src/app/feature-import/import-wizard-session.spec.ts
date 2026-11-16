@@ -13,6 +13,13 @@ const validRow = (): ParsedRowResult =>
     transaction: { bookingDate: '2026-01-01', amount: 10 },
   }) as unknown as ParsedRowResult;
 
+const invalidRow = (): ParsedRowResult => ({
+  rowIndex: 2,
+  valid: false,
+  rawRow: {},
+  errors: ['Unparseable date'],
+});
+
 const MAPPING_PROFILE = {
   name: 'Custom mapping',
   delimiter: ';',
@@ -436,5 +443,56 @@ describe('ImportWizardSession: the pipelines survive a failure (TICKET-IMP-20)',
 
     expect(session.parseError()).toBe('Worker crashed');
     expect(commitImport).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * TICKET-IMP-25 — a batch file that won't auto-commit says why on the wait card, instead of
+ * promising an import that never comes.
+ */
+describe('ImportWizardSession: a batch file that cannot auto-commit says why (TICKET-IMP-25)', () => {
+  const enterBatchFile = async (): Promise<void> => {
+    enterStep2WithFile(22);
+    session.batchMapping.set(MAPPING_PROFILE);
+    session.mapResult.set({ mappingProfile: MAPPING_PROFILE });
+    await settleParse();
+    TestBed.tick(); // runs the auto-commit effect
+    await wait(0);
+  };
+
+  it('shows the parse error, naming the file, instead of waiting', async () => {
+    parse.mockResolvedValueOnce({ error: 'Unsupported encoding' });
+    await enterBatchFile();
+
+    expect(session.step2View()).toBe('batch-stopped');
+    expect(session.batchStopMessage()).toBe('a.csv could not be parsed: Unsupported encoding');
+    expect(commitImport).not.toHaveBeenCalled();
+  });
+
+  it('says no rows could be read, and commits nothing, when every row is invalid', async () => {
+    parse.mockResolvedValueOnce({ headers: [], rows: [invalidRow(), invalidRow()], warnings: [] });
+    await enterBatchFile();
+
+    expect(session.step2View()).toBe('batch-stopped');
+    expect(session.batchStopMessage()).toBe(
+      'No rows in a.csv could be read with the batch mapping.',
+    );
+    expect(commitImport).not.toHaveBeenCalled();
+  });
+
+  it('still auto-commits a file with some valid rows (FR-IMP-8)', async () => {
+    parse.mockResolvedValueOnce({ headers: [], rows: [validRow(), invalidRow()], warnings: [] });
+    await enterBatchFile();
+
+    expect(session.batchStopMessage()).toBeNull();
+    expect(commitImport).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the waiting copy while the file is still parsing', () => {
+    enterStep2WithFile(22);
+    session.batchMapping.set(MAPPING_PROFILE);
+    session.mapResult.set({ mappingProfile: MAPPING_PROFILE });
+
+    expect(session.step2View()).toBe('batch-waiting');
   });
 });
