@@ -1360,4 +1360,12 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
       'Undoing an import or deleting transactions now clears a reimbursement link to a transfer that went with them',
     area: 'Transactions',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-IMP-20'],
+    title:
+      'The import screen now shows an error and keeps working when reading a file or checking for duplicates fails',
+    area: 'Import',
+  },
 ];

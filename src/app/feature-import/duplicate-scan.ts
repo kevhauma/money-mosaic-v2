@@ -18,6 +18,8 @@ export type DuplicateScanVm = {
   /** The scan has run. `false` also covers "still scanning", which is why `scanning` is separate. */
   known: boolean;
   scanning: boolean;
+  /** Why the scan failed, or `null` — a failed scan leaves the import possible (TICKET-IMP-20). */
+  error: string | null;
   /** The counts as a sentence, or `null` while nothing is known yet. */
   summary: string | null;
   alertStatus: AlertStatus;
@@ -30,6 +32,7 @@ export const EMPTY_DUPLICATE_SCAN: DuplicateScanVm = {
   duplicateCount: 0,
   known: false,
   scanning: false,
+  error: null,
   summary: null,
   alertStatus: 'info',
 };

@@ -28,13 +28,13 @@ The wizard's live parse and its duplicate scan are RxJS pipelines turned into si
 
 ## Acceptance criteria
 
-- [ ] `catchError` sits inside each inner `switchMap` (not on the outer stream), so one failure never completes the outer observable.
-- [ ] A rejected `parse` shows its message as the step 2 parse error, and Confirm is disabled. A later valid input parses and renders rows without a page reload.
-- [ ] A rejected `previewImport` sets the duplicate scan to an error state. The map step shows it, `duplicateScan().known` is `false`, and Confirm stays enabled.
-- [ ] Reading `parsedRows()`, `ctaViewModel()` and `step2View()` after either failure never throws.
-- [ ] Unit tests in `import-wizard-session.spec.ts` cover: parse rejects → error state, then the next input parses; `previewImport` rejects → scan error, then the next parse scans again; the batch auto-commit effect doesn't fire on a parse error.
-- [ ] Live browser check: with the API stopped mid-wizard, the map step shows the scan error. After a restart, a mapping edit re-parses and re-scans.
-- [ ] Verified via the fallow skill and coding-conventions skill.
+- [x] `catchError` sits inside each inner `switchMap` (not on the outer stream), so one failure never completes the outer observable. (`import-wizard-session.ts`: one `catchError` on the inner `timer(...)` pipe of `parseState`, one on the inner `from(previewImport(...))` pipe of `duplicateScanState`, both before `startWith`; both map the rejection through `reasonOf` to an `error` state. The "then parses/scans the next input" specs below prove the outer stream stays subscribed.)
+- [x] A rejected `parse` shows its message as the step 2 parse error, and Confirm is disabled. A later valid input parses and renders rows without a page reload. (Becomes `{ status: 'error', error: <message> }`, rendered by the existing `parseError()` branch of `import-map-step.component.html` as "Couldn't parse this file: <message>"; `ctaViewModel` already disables on `parseError`. Spec "turns a rejected parse into the parse error, then parses the next input".)
+- [x] A rejected `previewImport` sets the duplicate scan to an error state. The map step shows it, `duplicateScan().known` is `false`, and Confirm stays enabled. (New `error` variant on `DuplicateScanState` and `error: string | null` on `DuplicateScanVm` (`duplicate-scan.ts`, `EMPTY_DUPLICATE_SCAN.error = null`); `import-map-step.component.html` shows a warning alert "Couldn't check for duplicates: <reason>. The preview is unavailable, but you can still import." Spec "turns a rejected scan into a scan error that leaves Confirm enabled, then scans the next parse" asserts `error`, `known === false`, `scanning === false` and `ctaViewModel().disabled === false`.)
+- [x] Reading `parsedRows()`, `ctaViewModel()` and `step2View()` after either failure never throws. (Both TICKET-IMP-20 failure specs read all three after the failure: `parsedRows()` is `[]` / 1 row, `step2View()` is `'manual-map'`.)
+- [x] Unit tests in `import-wizard-session.spec.ts` cover: parse rejects → error state, then the next input parses; `previewImport` rejects → scan error, then the next parse scans again; the batch auto-commit effect doesn't fire on a parse error. (`describe('ImportWizardSession: the pipelines survive a failure (TICKET-IMP-20)')`, three cases, the last "does not auto-commit a batch file whose parse failed"; all 17 specs in the file pass.)
+- [ ] Live browser check: with the API stopped mid-wizard, the map step shows the scan error. After a restart, a mapping edit re-parses and re-scans. — not ticked: browser check waived by the user for the v3_code_review_2 batch; ran headless in ticket-worker.
+- [x] Verified via the fallow skill and coding-conventions skill. (2026-11-16: `fallow dead-code --baseline` and `fallow health --complexity` both exit 0; diff checked against `.claude/skills/coding-conventions/SKILL.md`: RxJS stays at the existing worker/request boundary, converted with `toSignal`, no new streams in component state.)
 
 ## Notes
 

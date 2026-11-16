@@ -1,6 +1,15 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { from, of, startWith, switchMap, timer, map as rxMap, type Observable } from 'rxjs';
+import {
+  catchError,
+  from,
+  of,
+  startWith,
+  switchMap,
+  timer,
+  map as rxMap,
+  type Observable,
+} from 'rxjs';
 import { AccountsStore, ImportBatchesStore } from '@/core/state';
 import {
   CsvImportService,
@@ -22,10 +31,12 @@ type ValidParsedRow = Extract<ParsedRowResult, { valid: true }>;
 
 type ParseInput = { file: File; mappingProfile: Omit<MappingProfile, 'id'> };
 
-/** The duplicate scan's own three states (TICKET-IMP-14) — `idle` covers "nothing to scan yet". */
+/** The duplicate scan's states (TICKET-IMP-14) — `idle` covers "nothing to scan yet"; `error` is a
+ * failed scan, which only loses the preview: the commit partitions against the server itself (TICKET-IMP-20). */
 type DuplicateScanState =
   | { status: 'idle' }
   | { status: 'scanning' }
+  | { status: 'error'; error: string }
   | { status: 'done'; duplicateRows: Set<ParsedRowResult>; newCount: number };
 type ParseState =
   | { status: 'idle' }
@@ -56,6 +67,9 @@ const PARSE_DEBOUNCE_MS = 300;
 const PENDING_ACCOUNT_PLACEHOLDER_ID = -1;
 
 const today = (): string => new Date().toISOString().slice(0, 10);
+
+const reasonOf = (error: unknown): string =>
+  error instanceof Error ? error.message : 'something went wrong';
 
 /**
  * A new account's opening balance seeds from the chronologically-first parsed row that carries a
@@ -185,6 +199,11 @@ export class ImportWizardSession {
             }
             return { status: 'done', rows: response.rows, warnings: response.warnings };
           }),
+          // Inside the inner stream, so a rejected parse (worker error, unreadable file) becomes a
+          // state and the outer stream stays alive for the next input (TICKET-IMP-20).
+          catchError((error: unknown) =>
+            of<ParseState>({ status: 'error', error: reasonOf(error) }),
+          ),
           // The debounce window itself counts as "parsing" so the confirm action stays disabled
           // (a fast click can't commit stale/empty rows) between the mapping turning valid and the
           // worker parse resolving.
@@ -256,6 +275,9 @@ export class ImportWizardSession {
             duplicateRows: new Set<ParsedRowResult>(preview.duplicateRows),
             newCount: preview.newRows.length,
           })),
+          catchError((error: unknown) =>
+            of<DuplicateScanState>({ status: 'error', error: reasonOf(error) }),
+          ),
           startWith<DuplicateScanState>({ status: 'scanning' }),
         );
       }),
@@ -278,6 +300,7 @@ export class ImportWizardSession {
       duplicateCount,
       known: state.status === 'done',
       scanning: state.status === 'scanning',
+      error: state.status === 'error' ? state.error : null,
       summary:
         state.status === 'done'
           ? duplicateScanSummary(newCount, duplicateCount, this.duplicateHandling())

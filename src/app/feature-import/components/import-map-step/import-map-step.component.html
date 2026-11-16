@@ -130,6 +130,13 @@
               <mm-text as="p" variant="caption" class="mb-2">
                 Checking which rows are already in this account…
               </mm-text>
+            } @else if (duplicateScan().error; as error) {
+              <mm-alert status="warning" variant="soft" class="mb-3 block text-sm">
+                <span
+                  >Couldn't check for duplicates: {{ error }}. The preview is unavailable, but you
+                  can still import.</span
+                >
+              </mm-alert>
             } @else if (duplicateScan().summary; as summary) {
               <mm-alert [status]="duplicateScan().alertStatus" variant="soft" class="mb-3 block">
                 <mm-flex direction="col" gap="2">

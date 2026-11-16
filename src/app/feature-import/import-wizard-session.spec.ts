@@ -301,3 +301,62 @@ describe('ImportWizardSession: remembering the mapping never blocks the import (
     expect(session.committing()).toBe(false);
   });
 });
+
+/**
+ * TICKET-IMP-20 — a rejected parse or duplicate scan becomes a state the page shows, and the
+ * pipeline stays alive: the next input still parses and scans, with no reload.
+ */
+describe('ImportWizardSession: the pipelines survive a failure (TICKET-IMP-20)', () => {
+  it('turns a rejected parse into the parse error, then parses the next input', async () => {
+    parse.mockRejectedValueOnce(new Error('The file could not be read'));
+    enterStep2WithFile(11);
+    session.mapResult.set(VALID_RESULT);
+    await settleParse();
+
+    expect(session.parseError()).toBe('The file could not be read');
+    expect(session.parsedRows()).toEqual([]);
+    expect(session.ctaViewModel().disabled).toBe(true);
+    expect(session.step2View()).toBe('manual-map');
+
+    session.mapResult.set({ mappingProfile: { ...MAPPING_PROFILE } }); // a mapping edit
+    await settleParse();
+
+    expect(session.parseError()).toBeNull();
+    expect(session.parsedRows()).toHaveLength(1);
+    expect(session.ctaViewModel().disabled).toBe(false);
+  });
+
+  it('turns a rejected scan into a scan error that leaves Confirm enabled, then scans the next parse', async () => {
+    previewImport.mockRejectedValueOnce(new Error('Http failure response'));
+    enterStep2WithFile(11);
+    session.mapResult.set(VALID_RESULT);
+    await settleParse();
+    await wait(0);
+
+    expect(session.duplicateScan().error).toBe('Http failure response');
+    expect(session.duplicateScan().known).toBe(false);
+    expect(session.duplicateScan().scanning).toBe(false);
+    expect(session.parsedRows()).toHaveLength(1);
+    expect(session.ctaViewModel().disabled).toBe(false);
+    expect(session.step2View()).toBe('manual-map');
+
+    session.mapResult.set({ mappingProfile: { ...MAPPING_PROFILE } });
+    await settleParse();
+    await wait(0);
+
+    expect(previewImport).toHaveBeenCalledTimes(2);
+    expect(session.duplicateScan().error).toBeNull();
+    expect(session.duplicateScan().known).toBe(true);
+  });
+
+  it('does not auto-commit a batch file whose parse failed', async () => {
+    parse.mockRejectedValueOnce(new Error('Worker crashed'));
+    enterStep2WithFile(22);
+    session.batchMapping.set(MAPPING_PROFILE);
+    session.mapResult.set({ mappingProfile: MAPPING_PROFILE });
+    await settleParse();
+
+    expect(session.parseError()).toBe('Worker crashed');
+    expect(commitImport).not.toHaveBeenCalled();
+  });
+});
