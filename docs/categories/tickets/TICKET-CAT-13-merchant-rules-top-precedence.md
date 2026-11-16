@@ -28,14 +28,14 @@ The one-click merchant rule, and the rule an accepted ML proposal creates, are s
 
 ## Acceptance criteria
 
-- [ ] With an existing rule "description contains POS → Shopping" (priority 10), "always categorise Albert Heijn as Groceries" creates a rule with priority 0 or lower. After the backfill, a non-manual row "POS ALBERT HEIJN 1234" (counterparty "Albert Heijn") is Groceries.
-- [ ] With rules at priorities −5, 10 and 30, the new merchant rule is saved at −15.
-- [ ] Accepting an ML rule proposal creates its rule at the same top precedence (same method, covered by a `category-model.store.spec.ts` case).
-- [ ] A row with `categoryManual: true` keeps its category through the backfill. Rules never overwrite a manual category.
-- [ ] The rule is saved through `RulesStore.addRule` → `RulesRepository`, never by a direct API call.
-- [ ] Unit tests in `rules.store.spec.ts` cover: no rules (priority −10); mixed priorities including a negative one; the new rule beating an older overlapping rule in the run that follows; a manual row left untouched.
-- [ ] `ng lint`, `ng test` and `ng build --configuration development` pass. Verified via the fallow skill and coding-conventions skill.
-- [ ] Browser check: with a broader rule in place, "always categorise" on a row moves every matching non-manual row to the chosen category, and the new rule shows at the top of the Rules list.
+- [x] With an existing rule "description contains POS → Shopping" (priority 10), "always categorise Albert Heijn as Groceries" creates a rule with priority 0 or lower. After the backfill, a non-manual row "POS ALBERT HEIJN 1234" (counterparty "Albert Heijn") is Groceries. (`rules.store.spec.ts` › "beats an older overlapping rule in the backfill, and leaves a manual row untouched": real `RulesEngineService` + shared matcher, POS → Shopping at 10, new rule saved at ≤ 0, row 10 "POS ALBERT HEIJN 1234" ends Groceries)
+- [x] With rules at priorities −5, 10 and 30, the new merchant rule is saved at −15. (`rules.store.spec.ts` › "saves the rule 10 below the lowest priority, including a negative one" asserts −15 and that the rule sorts first in `rulesByPriority`)
+- [x] Accepting an ML rule proposal creates its rule at the same top precedence (same method, covered by a `category-model.store.spec.ts` case). (`category-model.store.spec.ts` › "acceptProposal delegates to RulesStore.createRuleFromCounterparty…" now asserts `priority: -10`; `acceptProposal` still calls `createRuleFromCounterparty`, unchanged)
+- [x] A row with `categoryManual: true` keeps its category through the backfill. Rules never overwrite a manual category. (same backfill spec: row 11, manual, keeps category 5 and is absent from `bulkUpdate`; `applyRules` in `shared/rule-matching.ts` skips manual rows, untouched)
+- [x] The rule is saved through `RulesStore.addRule` → `RulesRepository`, never by a direct API call. (`rules.store.ts` `createRuleFromCounterparty` still calls `store.addRule`; the specs assert `RulesRepository.add`; no API call added)
+- [x] Unit tests in `rules.store.spec.ts` cover: no rules (priority −10); mixed priorities including a negative one; the new rule beating an older overlapping rule in the run that follows; a manual row left untouched. (new describe "createRuleFromCounterparty takes top precedence (TICKET-CAT-13)": −10 with no rules, −15 with −5/10/30, overlapping-rule backfill, manual row; the TICKET-TEST-01 case updated from 40 to −10)
+- [x] `ng lint`, `ng test` and `ng build --configuration development` pass. Verified via the fallow skill and coding-conventions skill. (2026-11-16: lint clean, 351 files / 4004 tests pass, dev build OK, fallow dead-code and health gates exit 0; spec follows the existing TestBed + repository-fake pattern from coding-conventions)
+- [ ] Browser check: with a broader rule in place, "always categorise" on a row moves every matching non-manual row to the chosen category, and the new rule shows at the top of the Rules list. — not ticked: browser check waived by the user for the v3_code_review_2 batch; ran headless in ticket-worker
 
 ## Notes
 

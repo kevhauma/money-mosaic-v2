@@ -112,11 +112,12 @@ export const RulesStore = signalStore(
       const counterpartyName = transaction.counterpartyName?.trim();
       if (!counterpartyName) return;
 
-      const highestPriority = Math.max(0, ...store.rules().map((rule) => rule.priority));
+      // Lower runs first, so the user's latest, most specific instruction beats every older rule (TICKET-CAT-13).
+      const topPriority = Math.min(0, ...store.rules().map((rule) => rule.priority)) - 10;
 
       await store.addRule({
         name: `Always categorise "${counterpartyName}"`,
-        priority: highestPriority + 10,
+        priority: topPriority,
         enabled: true,
         continueOnMatch: false,
         conditions: [{ field: 'counterpartyName', operator: 'equals', value: counterpartyName }],

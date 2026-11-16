@@ -635,6 +635,8 @@ describe('CategoryModelStore', () => {
       );
       expect(rulesRepository.add).toHaveBeenCalledWith(
         expect.objectContaining({
+          // Top precedence, ahead of every existing rule (TICKET-CAT-13).
+          priority: -10,
           conditions: [{ field: 'counterpartyName', operator: 'equals', value: 'Netflix' }],
           action: { setCategoryId: proposal.categoryId },
         }),

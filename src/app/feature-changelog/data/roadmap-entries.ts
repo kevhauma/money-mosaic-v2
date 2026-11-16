@@ -94,11 +94,6 @@ export const ROADMAP_ENTRIES: readonly RoadmapEntry[] = [
     area: 'Transfers',
   },
   {
-    ticketId: 'TICKET-CAT-13',
-    title: '"Always categorise this merchant" wins over your older, broader rules',
-    area: 'Categories',
-  },
-  {
     ticketId: 'TICKET-CAT-14',
     title: 'Rules on an IBAN match however the bank spaced it',
     area: 'Categories',

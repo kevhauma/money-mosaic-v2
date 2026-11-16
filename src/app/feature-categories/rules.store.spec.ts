@@ -198,7 +198,7 @@ describe('RulesStore: createRuleFromCounterparty creates then backfills matching
     expect(rulesEngineService.runAndPersist).not.toHaveBeenCalled();
   });
 
-  it('creates an equals rule on the trimmed counterparty at max priority + 10, then backfills matches while leaving manually-categorised rows alone', async () => {
+  it('creates an equals rule on the trimmed counterparty ahead of every existing rule, then backfills matches while leaving manually-categorised rows alone', async () => {
     rulesRepository.getAll.mockResolvedValue([rule({ id: 1, priority: 30 })]);
     transactionsRepository.getAll.mockResolvedValue([
       transaction({ id: 10, categoryManual: false }),
@@ -220,7 +220,7 @@ describe('RulesStore: createRuleFromCounterparty creates then backfills matching
 
     expect(rulesRepository.add).toHaveBeenCalledWith({
       name: 'Always categorise "Carrefour"',
-      priority: 40,
+      priority: -10,
       enabled: true,
       continueOnMatch: false,
       conditions: [{ field: 'counterpartyName', operator: 'equals', value: 'Carrefour' }],
@@ -233,6 +233,98 @@ describe('RulesStore: createRuleFromCounterparty creates then backfills matching
     expect(byId.get(10)).toMatchObject({ categoryId: 7 });
     expect(byId.get(11)).toMatchObject({ categoryManual: true });
     expect(byId.get(11)?.categoryId).toBeUndefined();
+  });
+});
+
+describe('RulesStore: createRuleFromCounterparty takes top precedence (TICKET-CAT-13)', () => {
+  // A stateful fake repository and the real RulesEngineService, so the backfill re-reads the
+  // just-added rule and runs it against the older overlapping one through the shared matcher.
+  let storedRules: Rule[];
+  const rulesRepository = {
+    getAll: vi.fn(async () => storedRules),
+    add: vi.fn(async (draft: Omit<Rule, 'id'>) => {
+      storedRules = [...storedRules, { ...draft, id: 99 }];
+      return 99;
+    }),
+  };
+  const transactionsRepository = {
+    getAll: vi.fn().mockResolvedValue([]),
+    bulkUpdate: vi.fn().mockResolvedValue(undefined),
+  };
+
+  const addedPriority = (): number => rulesRepository.add.mock.calls[0][0].priority;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    storedRules = [];
+    transactionsRepository.getAll.mockResolvedValue([]);
+    TestBed.configureTestingModule({
+      providers: [
+        ...provideFakeApi(),
+        { provide: RulesRepository, useValue: rulesRepository },
+        { provide: TransactionsRepository, useValue: transactionsRepository },
+      ],
+    });
+  });
+
+  it('saves the rule at -10 when no rules exist', async () => {
+    const store = TestBed.inject(RulesStore);
+    await store.hydrate();
+
+    await store.createRuleFromCounterparty(transaction({ counterpartyName: 'Albert Heijn' }), 1);
+
+    expect(addedPriority()).toBe(-10);
+  });
+
+  it('saves the rule 10 below the lowest priority, including a negative one', async () => {
+    storedRules = [
+      rule({ id: 1, priority: 10 }),
+      rule({ id: 2, priority: -5 }),
+      rule({ id: 3, priority: 30 }),
+    ];
+    const store = TestBed.inject(RulesStore);
+    await store.hydrate();
+
+    await store.createRuleFromCounterparty(transaction({ counterpartyName: 'Albert Heijn' }), 1);
+
+    expect(addedPriority()).toBe(-15);
+    expect(store.rulesByPriority()[0].id).toBe(99);
+  });
+
+  it('beats an older overlapping rule in the backfill, and leaves a manual row untouched', async () => {
+    const shopping = 2;
+    const groceries = 1;
+    const manualCategory = 5;
+    storedRules = [
+      rule({
+        id: 1,
+        priority: 10,
+        conditions: [{ field: 'description', operator: 'contains', value: 'POS' }],
+        action: { setCategoryId: shopping },
+      }),
+    ];
+    const albertHeijn = {
+      rawDescription: 'POS ALBERT HEIJN 1234',
+      counterpartyName: 'Albert Heijn',
+    };
+    transactionsRepository.getAll.mockResolvedValue([
+      transaction({ id: 10, ...albertHeijn, categoryId: shopping, categoryManual: false }),
+      transaction({ id: 11, ...albertHeijn, categoryId: manualCategory, categoryManual: true }),
+    ]);
+    const store = TestBed.inject(RulesStore);
+    await store.hydrate();
+    const transactionsStore = TestBed.inject(TransactionsStore);
+    await transactionsStore.hydrate();
+
+    await store.createRuleFromCounterparty(transaction({ id: 10, ...albertHeijn }), groceries);
+
+    expect(addedPriority()).toBeLessThanOrEqual(0);
+    expect(transactionsRepository.bulkUpdate).toHaveBeenCalledExactlyOnceWith([
+      { id: 10, changes: { categoryId: groceries } },
+    ]);
+    const byId = new Map(transactionsStore.transactions().map((t) => [t.id, t]));
+    expect(byId.get(10)?.categoryId).toBe(groceries);
+    expect(byId.get(11)?.categoryId).toBe(manualCategory);
   });
 });
 

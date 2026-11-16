@@ -1384,4 +1384,12 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
       'Imports no longer re-link a transfer you unlinked, or auto-link a transaction you categorised by hand',
     area: 'Transfers',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-CAT-13'],
+    title:
+      '"Always categorise this merchant" and accepted rule suggestions now win over your older, broader rules',
+    area: 'Categories',
+  },
 ];
