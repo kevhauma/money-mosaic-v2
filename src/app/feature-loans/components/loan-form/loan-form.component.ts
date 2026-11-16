@@ -6,7 +6,7 @@ import {
   inject,
   input,
   model,
-  output,
+  signal,
 } from '@angular/core';
 import {
   FormBuilder,
@@ -19,8 +19,10 @@ import {
   type ValidatorFn,
 } from '@angular/forms';
 import type { Loan } from '@/core/data-access';
+import { saveFailureMessage } from '@/core/failure-notice';
 import { CategoriesStore } from '@/core/state';
 import {
+  AlertComponent,
   ButtonComponent,
   FieldsetComponent,
   InputComponent,
@@ -84,6 +86,7 @@ const duplicateCategoryValidator =
   selector: 'app-loan-form',
   imports: [
     ReactiveFormsModule,
+    AlertComponent,
     ButtonComponent,
     FieldsetComponent,
     InputComponent,
@@ -99,7 +102,13 @@ export class LoanFormComponent {
   readonly loan = input<Loan | null>(null);
   /** Every **active** loan, used only for the duplicate-category check — excludes `loan()` itself. */
   readonly existingLoans = input<Loan[]>([]);
-  readonly saved = output<LoanFormValue>();
+  /** The parent's write, awaited so the dialog closes only on success — see `app-goal-form` (TICKET-NG-13). */
+  readonly save = input.required<(value: LoanFormValue) => Promise<unknown>>();
+
+  /** True while `save` runs — the submit button is disabled so one click is one loan. */
+  protected readonly saving = signal(false);
+  /** Why the last save failed, shown above the buttons; `''` for none. */
+  protected readonly saveError = signal('');
 
   protected readonly loanTypeOptions = LOAN_TYPE_OPTIONS;
 
@@ -202,6 +211,7 @@ export class LoanFormComponent {
   }
 
   private resetForm(): void {
+    this.saveError.set('');
     const existing = this.loan();
     this.form.reset(
       existing
@@ -226,23 +236,33 @@ export class LoanFormComponent {
     );
   }
 
-  protected submit(): void {
+  protected async submit(): Promise<void> {
+    if (this.saving()) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
 
     const value = this.form.getRawValue();
-    this.saved.emit({
-      name: value.name.trim(),
-      loanType: value.loanType as Loan['loanType'],
-      principal: Number(value.principal),
-      interestRate: Number(value.interestRate),
-      termMonths: Number(value.termMonths),
-      startDate: value.startDate,
-      categoryId: Number(value.categoryId),
-    });
-    this.open.set(false);
+    this.saving.set(true);
+    this.saveError.set('');
+    try {
+      await this.save()({
+        name: value.name.trim(),
+        loanType: value.loanType as Loan['loanType'],
+        principal: Number(value.principal),
+        interestRate: Number(value.interestRate),
+        termMonths: Number(value.termMonths),
+        startDate: value.startDate,
+        categoryId: Number(value.categoryId),
+      });
+      this.open.set(false);
+    } catch (error) {
+      // The form keeps what was typed, so fixing the input or retrying is one click.
+      this.saveError.set(saveFailureMessage(error));
+    } finally {
+      this.saving.set(false);
+    }
   }
 
   protected cancel(): void {

@@ -1,5 +1,6 @@
 import { Component, input } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 import {
@@ -9,12 +10,14 @@ import {
   type Loan,
   type Transaction,
 } from '@/core/data-access';
+import { AppErrorHandler, FailureNoticeService } from '@/core/failure-notice';
 import { ServerUnreachableError } from '@/core/server-status';
 import { TransactionsStore } from '@/core/state';
 import { LoansStore } from '../../loans.store';
 import { LoanAmortizationTableComponent } from '../loan-amortization-table/loan-amortization-table.component';
 import { LoanBalanceChartComponent } from '../loan-balance-chart/loan-balance-chart.component';
 import { LoanCompositionChartComponent } from '../loan-composition-chart/loan-composition-chart.component';
+import { LoanFormComponent } from '../loan-form/loan-form.component';
 import { LoanWhatIfComponent } from '../loan-what-if/loan-what-if.component';
 import { LoanDetailComponent } from './loan-detail.component';
 import { provideFakeApi } from '@/core/data-access/fake-api.testing';
@@ -237,6 +240,64 @@ describe('LoanDetailComponent: edit (loan feedback)', () => {
       categoryId: 1,
     });
   });
+});
+
+describe('LoanDetailComponent: a refused write is shown (TICKET-NG-13)', () => {
+  afterEach(() => {
+    loansRepository.update.mockResolvedValue(1);
+  });
+
+  it("keeps the edit dialog open with the server's message, and the loan unchanged, when the update is refused", async () => {
+    const fixture = await createFixture([loan({ id: 1, name: 'Home mortgage' })], '1');
+    loansRepository.update.mockRejectedValue(new Error('Principal must be positive'));
+    fixture.componentInstance['editFormOpen'].set(true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const form = fixture.debugElement.query(By.directive(LoanFormComponent))
+      .componentInstance as LoanFormComponent;
+    form['form'].patchValue({ name: 'Refinanced mortgage' });
+
+    await form['submit']();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance['editFormOpen']()).toBe(true);
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('app-loan-form')?.textContent,
+    ).toContain('Principal must be positive');
+    expect(TestBed.inject(LoansStore).loans()[0].name).toBe('Home mortgage');
+  });
+
+  it('closes the edit dialog and shows the new name when the update succeeds', async () => {
+    const fixture = await createFixture([loan({ id: 1, name: 'Home mortgage' })], '1');
+    fixture.componentInstance['editFormOpen'].set(true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const form = fixture.debugElement.query(By.directive(LoanFormComponent))
+      .componentInstance as LoanFormComponent;
+    form['form'].patchValue({ name: 'Refinanced mortgage' });
+
+    await form['submit']();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance['editFormOpen']()).toBe(false);
+    expect(TestBed.inject(LoansStore).loans()[0].name).toBe('Refinanced mortgage');
+  });
+
+  for (const archived of [false, true]) {
+    it(`leaves archived=${archived} alone and hands the 500's message to the shared notice when the toggle is refused`, async () => {
+      const fixture = await createFixture([loan({ id: 1, archived })], '1');
+      const failure = new Error('Internal Server Error');
+      loansRepository.update.mockRejectedValue(failure);
+
+      // The click drops this promise, so in the app it is an unhandled rejection — which
+      // `provideBrowserGlobalErrorListeners` hands to `AppErrorHandler`, as done by hand below.
+      await expect(fixture.componentInstance['toggleArchive']()).rejects.toBe(failure);
+      TestBed.runInInjectionContext(() => new AppErrorHandler()).handleError(failure);
+
+      expect(TestBed.inject(LoansStore).loans()[0].archived).toBe(archived);
+      expect(TestBed.inject(FailureNoticeService).message()).toBe('Internal Server Error');
+    });
+  }
 });
 
 describe('LoanDetailComponent: archive/unarchive/delete (TICKET-LOAN-11)', () => {

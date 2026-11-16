@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 import {
@@ -11,6 +12,7 @@ import {
 import { ServerUnreachableError } from '@/core/server-status';
 import { TransactionsStore } from '@/core/state';
 import { LoansStore } from '../../loans.store';
+import { LoanFormComponent } from '../loan-form/loan-form.component';
 import { LoansOverviewComponent } from './loans-overview.component';
 
 const loansRepository = {
@@ -119,6 +121,61 @@ describe('LoansOverviewComponent: add-loan wiring (TICKET-LOAN-03)', () => {
     expect(loansRepository.add).toHaveBeenCalledWith(
       expect.objectContaining({ name: 'Car loan', archived: false }),
     );
+  });
+});
+
+describe('LoansOverviewComponent: the add dialog closes only on success (TICKET-NG-13)', () => {
+  afterEach(() => {
+    loansRepository.add.mockResolvedValue(9);
+  });
+
+  /** Opens "Add loan", fills the real form with a valid loan and submits it. */
+  const addLoanThroughDialog = async (
+    fixture: ComponentFixture<LoansOverviewComponent>,
+  ): Promise<void> => {
+    const host = fixture.nativeElement as HTMLElement;
+    [...host.querySelectorAll('button')]
+      .find((element) => element.textContent?.includes('Add loan'))
+      ?.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const form = fixture.debugElement.query(By.directive(LoanFormComponent))
+      .componentInstance as LoanFormComponent;
+    form['form'].setValue({
+      name: 'Car loan',
+      loanType: 'auto',
+      principal: '20000',
+      interestRate: '4.5',
+      termMonths: '60',
+      startDate: '2024-01-01',
+      categoryId: '1',
+    });
+    await form['submit']();
+    fixture.detectChanges();
+  };
+
+  it("keeps the dialog open with the server's message, and lists no loan, when the add is refused", async () => {
+    const fixture = await createFixture();
+    loansRepository.add.mockRejectedValue(new Error('Principal must be positive'));
+
+    await addLoanThroughDialog(fixture);
+
+    expect(fixture.componentInstance['formOpen']()).toBe(true);
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('app-loan-form')?.textContent,
+    ).toContain('Principal must be positive');
+    expect(TestBed.inject(LoansStore).loans()).toEqual([]);
+  });
+
+  it('closes the dialog and lists the loan when the add succeeds', async () => {
+    const fixture = await createFixture();
+
+    await addLoanThroughDialog(fixture);
+
+    expect(fixture.componentInstance['formOpen']()).toBe(false);
+    expect(TestBed.inject(LoansStore).loans()).toEqual([
+      expect.objectContaining({ id: 9, name: 'Car loan' }),
+    ]);
   });
 });
 

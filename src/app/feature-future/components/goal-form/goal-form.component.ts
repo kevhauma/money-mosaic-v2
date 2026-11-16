@@ -6,7 +6,7 @@ import {
   inject,
   input,
   model,
-  output,
+  signal,
 } from '@angular/core';
 import {
   FormBuilder,
@@ -16,7 +16,9 @@ import {
   type ValidationErrors,
 } from '@angular/forms';
 import type { SavingsGoal } from '@/core/data-access';
+import { saveFailureMessage } from '@/core/failure-notice';
 import {
+  AlertComponent,
   ButtonComponent,
   FieldsetComponent,
   InputComponent,
@@ -49,6 +51,7 @@ const positiveAmountValidator = (control: AbstractControl): ValidationErrors | n
   selector: 'app-goal-form',
   imports: [
     ReactiveFormsModule,
+    AlertComponent,
     ButtonComponent,
     FieldsetComponent,
     InputComponent,
@@ -61,7 +64,17 @@ const positiveAmountValidator = (control: AbstractControl): ValidationErrors | n
 export class GoalFormComponent {
   readonly open = model(false);
   readonly goal = input<SavingsGoal | null>(null);
-  readonly saved = output<GoalFormValue>();
+  /**
+   * The parent's write, awaited so the dialog closes only once it succeeded (TICKET-NG-13). An
+   * `output()` cannot be awaited: the dialog used to close in the same tick it emitted, before the
+   * save had even started, so a refused goal vanished without a word.
+   */
+  readonly save = input.required<(value: GoalFormValue) => Promise<unknown>>();
+
+  /** True while `save` runs — the submit button is disabled so one click is one goal. */
+  protected readonly saving = signal(false);
+  /** Why the last save failed, shown above the buttons; `''` for none. */
+  protected readonly saveError = signal('');
 
   private readonly formBuilder = inject(FormBuilder);
 
@@ -107,6 +120,7 @@ export class GoalFormComponent {
   }
 
   private resetForm(): void {
+    this.saveError.set('');
     const existing = this.goal();
     this.form.reset(
       existing
@@ -120,22 +134,32 @@ export class GoalFormComponent {
     );
   }
 
-  protected submit(): void {
+  protected async submit(): Promise<void> {
+    if (this.saving()) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
 
     const value = this.form.getRawValue();
-    this.saved.emit({
-      name: value.name.trim(),
-      targetAmount: Number(value.targetAmount),
-      // A cleared date/note is `undefined`, not `''` — an empty string would persist as a bound
-      // that compares as earlier than every real date.
-      targetDate: value.targetDate || undefined,
-      note: value.note.trim() || undefined,
-    });
-    this.open.set(false);
+    this.saving.set(true);
+    this.saveError.set('');
+    try {
+      await this.save()({
+        name: value.name.trim(),
+        targetAmount: Number(value.targetAmount),
+        // A cleared date/note is `undefined`, not `''` — an empty string would persist as a bound
+        // that compares as earlier than every real date.
+        targetDate: value.targetDate || undefined,
+        note: value.note.trim() || undefined,
+      });
+      this.open.set(false);
+    } catch (error) {
+      // The form keeps what was typed, so fixing the input or retrying is one click.
+      this.saveError.set(saveFailureMessage(error));
+    } finally {
+      this.saving.set(false);
+    }
   }
 
   protected cancel(): void {

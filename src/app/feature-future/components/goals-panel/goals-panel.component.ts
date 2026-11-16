@@ -115,7 +115,8 @@ export class GoalsPanelComponent {
     this.formOpen.set(true);
   }
 
-  protected async saveGoal(value: GoalFormValue): Promise<void> {
+  /** Handed to `app-goal-form`, which awaits it — an arrow so `this` survives the hand-off. */
+  protected readonly saveGoal = async (value: GoalFormValue): Promise<void> => {
     const editing = this.editingGoal();
     if (editing?.id != null) {
       await this.goalsStore.updateGoal(editing.id, value);
@@ -126,7 +127,7 @@ export class GoalsPanelComponent {
       archived: false,
       createdAt: new Date().toISOString().slice(0, 10),
     });
-  }
+  };
 
   /** The keyboard path to the funding order — the same writes a drag makes, one slot at a time. */
   protected moveGoal(goal: SavingsGoal, direction: 'up' | 'down'): void {

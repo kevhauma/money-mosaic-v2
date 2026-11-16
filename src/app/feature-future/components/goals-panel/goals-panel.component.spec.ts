@@ -21,6 +21,7 @@ import {
   TransactionsStore,
   TransfersStore,
 } from '@/core/state';
+import { SERVER_UNREACHABLE_MESSAGE, ServerUnreachableError } from '@/core/server-status';
 import { withCleanFormatSettings } from '@/shared/utils/format-settings.testing';
 import { GoalsPanelComponent } from './goals-panel.component';
 import { provideFakeApi } from '@/core/data-access/fake-api.testing';
@@ -226,6 +227,76 @@ describe('GoalsPanelComponent: adding a goal (TICKET-FUT-04)', () => {
     expect(goalsRepository.add).toHaveBeenCalledWith(
       expect.objectContaining({ targetDate: undefined, note: undefined }),
     );
+  });
+});
+
+describe('GoalsPanelComponent: a refused save (TICKET-NG-13)', () => {
+  withCleanFormatSettings();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  // `clearAllMocks` keeps implementations, so the rejections below would leak into later suites.
+  afterEach(() => {
+    goalsRepository.add.mockResolvedValue(9);
+    goalsRepository.update.mockResolvedValue(1);
+  });
+
+  const dialogText = (fixture: ComponentFixture<GoalsPanelComponent>): string =>
+    host(fixture).querySelector('app-goal-form')?.textContent ?? '';
+
+  it('keeps the dialog open with the server message and the typed values, and adds nothing', async () => {
+    goalsRepository.add.mockRejectedValue(new Error('Target amount must be positive'));
+    const fixture = await createFixture([]);
+
+    clickAddGoal(fixture);
+    await submitForm(fixture, { name: 'Camera', targetAmount: '1200' });
+
+    expect(fixture.componentInstance['formOpen']()).toBe(true);
+    expect(dialogText(fixture)).toContain('Target amount must be positive');
+    expect(
+      (host(fixture).querySelector('mm-input[formcontrolname="name"] input') as HTMLInputElement)
+        .value,
+    ).toBe('Camera');
+    expect(rowNames(fixture)).toEqual([]);
+  });
+
+  it('says the server is unreachable, form still open, when nothing answered', async () => {
+    goalsRepository.add.mockRejectedValue(new ServerUnreachableError());
+    const fixture = await createFixture([]);
+
+    clickAddGoal(fixture);
+    await submitForm(fixture, { name: 'Camera', targetAmount: '1200' });
+
+    expect(fixture.componentInstance['formOpen']()).toBe(true);
+    expect(dialogText(fixture)).toContain(SERVER_UNREACHABLE_MESSAGE);
+  });
+
+  it('closes on the retry that succeeds, and the goal appears', async () => {
+    goalsRepository.add.mockRejectedValueOnce(new Error('Target amount must be positive'));
+    goalsRepository.add.mockResolvedValueOnce(9);
+    const fixture = await createFixture([]);
+
+    clickAddGoal(fixture);
+    await submitForm(fixture, { name: 'Camera', targetAmount: '1200' });
+    await submitForm(fixture, {});
+
+    expect(fixture.componentInstance['formOpen']()).toBe(false);
+    expect(rowNames(fixture)).toEqual(['Camera']);
+  });
+
+  it('keeps an edit dialog open and the goal unchanged when the update is refused', async () => {
+    goalsRepository.update.mockRejectedValue(new Error('Target amount must be positive'));
+    const fixture = await createFixture([goal({ id: 1, name: 'Holiday', sortOrder: 0 })]);
+
+    fixture.componentInstance['openEditForm'](TestBed.inject(GoalsStore).goals()[0]);
+    fixture.detectChanges();
+    await submitForm(fixture, { name: 'Trip' });
+
+    expect(fixture.componentInstance['formOpen']()).toBe(true);
+    expect(dialogText(fixture)).toContain('Target amount must be positive');
+    expect(rowNames(fixture)).toEqual(['Holiday']);
   });
 });
 

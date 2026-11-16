@@ -73,6 +73,20 @@
       <app-backup-reminder />
 
       <router-outlet />
+
+      <!-- A rejected write nobody awaited (TICKET-NG-13) — a toggle, an archive button, a drag.
+           Pinned to the viewport corner rather than the top of the page, because the control that
+           failed may be scrolled far below it. Stays until dismissed: the user has to read it. -->
+      @if (failureNotice.message(); as message) {
+        <div class="toast toast-end z-30">
+          <mm-alert status="error" role="alert">
+            <span>{{ message }}</span>
+            <mm-button size="sm" variant="ghost" (click)="failureNotice.dismiss()">
+              Dismiss
+            </mm-button>
+          </mm-alert>
+        </div>
+      }
     </main>
   </div>
 

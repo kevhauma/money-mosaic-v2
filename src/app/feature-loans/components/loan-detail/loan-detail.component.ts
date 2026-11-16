@@ -129,25 +129,30 @@ export class LoanDetailComponent {
   /**
    * Saves an edit through the store, which patches entity state in place — `loan()` is a `computed`
    * over `loans()`, so the header, the badge, the chart, and the schedule all re-derive from the new
-   * terms in the same cycle. Nothing here needs to close the dialog: `app-loan-form` clears its own
-   * `open` model on a successful submit.
+   * terms in the same cycle. Nothing here needs to close the dialog: `app-loan-form` awaits this and
+   * clears its own `open` model once it resolves — and keeps the dialog open with the server's
+   * message when it rejects (TICKET-NG-13). An arrow so `this` survives the hand-off.
    */
-  protected async saveEdit(value: LoanFormValue): Promise<void> {
+  protected readonly saveEdit = async (value: LoanFormValue): Promise<void> => {
     const loan = this.loan();
     if (loan?.id == null) {
       return;
     }
     await this.loansStore.updateLoan(loan.id, value);
-  }
+  };
 
-  protected toggleArchive(): void {
+  /**
+   * Returned rather than `void`-ed so a spec can await it; the click handler drops it either way, so
+   * a rejection still reaches `AppErrorHandler` as an unhandled one and is shown there (TICKET-NG-13).
+   */
+  protected toggleArchive(): Promise<void> {
     const loan = this.loan();
     if (loan?.id == null) {
-      return;
+      return Promise.resolve();
     }
-    void (loan.archived
+    return loan.archived
       ? this.loansStore.unarchiveLoan(loan.id)
-      : this.loansStore.archiveLoan(loan.id));
+      : this.loansStore.archiveLoan(loan.id);
   }
 
   /** `mm-tabs` emits the raw `string | undefined` its `TabDefinition[]` carries; narrow it rather than casting, as `loan-composition-chart` does for its basis. */

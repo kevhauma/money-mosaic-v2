@@ -33,5 +33,5 @@
   [(open)]="formOpen"
   [loan]="editingLoan()"
   [existingLoans]="loansStore.activeLoans()"
-  (saved)="saveLoan($event)"
+  [save]="saveLoan"
 />

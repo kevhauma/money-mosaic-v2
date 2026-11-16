@@ -73,12 +73,13 @@ export class LoansOverviewComponent {
   // card links to `/loans/:id` (this ticket), not an inline edit trigger, and no later FR-LOAN
   // ticket adds one to the overview either — editing an existing loan stays out of scope here.
 
-  protected async saveLoan(value: LoanFormValue): Promise<void> {
+  /** Handed to `app-loan-form`, which awaits it (TICKET-NG-13) — an arrow so `this` survives. */
+  protected readonly saveLoan = async (value: LoanFormValue): Promise<void> => {
     const editing = this.editingLoan();
     if (editing?.id != null) {
       await this.loansStore.updateLoan(editing.id, value);
       return;
     }
     await this.loansStore.addLoan({ ...value, archived: false });
-  }
+  };
 }

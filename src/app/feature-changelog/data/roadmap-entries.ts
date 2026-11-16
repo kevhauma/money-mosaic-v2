@@ -224,11 +224,6 @@ export const ROADMAP_ENTRIES: readonly RoadmapEntry[] = [
     area: 'Settings',
   },
   {
-    ticketId: 'TICKET-NG-13',
-    title: 'A failed save tells you so and keeps your form open',
-    area: 'Interface',
-  },
-  {
     ticketId: 'TICKET-NG-15',
     title: 'Ordinary server errors stop being logged as app bugs',
     area: 'Interface',

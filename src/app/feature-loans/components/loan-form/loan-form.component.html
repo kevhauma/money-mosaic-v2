@@ -90,9 +90,13 @@
       </mm-label>
     </mm-fieldset>
 
+    @if (saveError(); as message) {
+      <mm-alert status="error" role="alert" class="mt-4">{{ message }}</mm-alert>
+    }
+
     <div class="modal-action">
       <mm-button (click)="cancel()">Cancel</mm-button>
-      <mm-button type="submit" color="primary">{{ submitLabel() }}</mm-button>
+      <mm-button type="submit" color="primary" [disabled]="saving()">{{ submitLabel() }}</mm-button>
     </div>
   </form>
 </mm-modal>

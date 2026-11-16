@@ -61,7 +61,7 @@
       [(open)]="editFormOpen"
       [loan]="loan"
       [existingLoans]="loansStore.activeLoans()"
-      (saved)="saveEdit($event)"
+      [save]="saveEdit"
     />
 
     <mm-confirm-dialog

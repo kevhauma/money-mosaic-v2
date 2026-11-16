@@ -44,7 +44,7 @@
   }
 </mm-paper>
 
-<app-goal-form [(open)]="formOpen" [goal]="editingGoal()" (saved)="saveGoal($event)" />
+<app-goal-form [(open)]="formOpen" [goal]="editingGoal()" [save]="saveGoal" />
 
 <mm-confirm-dialog
   [(open)]="deleteConfirm.open"

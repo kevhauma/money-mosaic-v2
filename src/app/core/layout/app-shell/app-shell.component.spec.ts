@@ -3,6 +3,7 @@ import { provideRouter, Router } from '@angular/router';
 import { vi } from 'vitest';
 import { AuthApiService, SessionStore, type PublicUser } from '@/core/auth';
 import { TransactionsRepository, type Transaction } from '@/core/data-access';
+import { FailureNoticeService } from '@/core/failure-notice';
 import { TransactionsStore } from '@/core/state';
 import { AppShellComponent } from './app-shell.component';
 import { provideFakeApi } from '@/core/data-access/fake-api.testing';
@@ -490,5 +491,35 @@ describe('AppShellComponent: the standing notices it mounts', () => {
     fixture.detectChanges();
 
     expect(backupReminder(fixture)).toBeNull();
+  });
+});
+
+/** Where a rejected `void`-ed write is shown (TICKET-NG-13). */
+describe('AppShellComponent: the failure notice', () => {
+  const toast = (fixture: ComponentFixture<AppShellComponent>): HTMLElement | null =>
+    (fixture.nativeElement as HTMLElement).querySelector('.toast');
+
+  it('shows nothing until a write fails', () => {
+    const fixture = TestBed.createComponent(AppShellComponent);
+    fixture.detectChanges();
+
+    expect(toast(fixture)).toBeNull();
+  });
+
+  it("shows the failed write's message as an alert, until dismissed", () => {
+    const fixture = TestBed.createComponent(AppShellComponent);
+    fixture.detectChanges();
+
+    TestBed.inject(FailureNoticeService).show('Internal Server Error');
+    fixture.detectChanges();
+    expect(toast(fixture)?.querySelector('[role="alert"]')?.textContent).toContain(
+      'Internal Server Error',
+    );
+
+    [...toast(fixture)!.querySelectorAll('button')]
+      .find((button) => button.textContent?.trim() === 'Dismiss')!
+      .click();
+    fixture.detectChanges();
+    expect(toast(fixture)).toBeNull();
   });
 });

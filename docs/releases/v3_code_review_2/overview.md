@@ -27,7 +27,7 @@ The list is in recommended build order: restore and import paths that lose or re
 - [x] [TICKET-LOAN-19](../../loans/tickets/TICKET-LOAN-19-loan-pages-wait-for-data.md) — The loans pages wait for their data (CR6-14, part) — independent
 - [x] [TICKET-FUT-12](../../future/tickets/TICKET-FUT-12-future-page-waits-for-data.md) — The future page waits for its data (CR6-14, part) — independent
 - [x] [TICKET-TRF-08](../../transfers/tickets/TICKET-TRF-08-transfer-settings-form-after-hydration.md) — The transfer settings form shows the saved settings (CR6-10) — independent
-- [ ] [TICKET-NG-13](../../engineering/tickets/TICKET-NG-13-failed-saves-surfaced.md) — Failed saves are shown; dialogs close only on success (CR6-19) — independent
+- [x] [TICKET-NG-13](../../engineering/tickets/TICKET-NG-13-failed-saves-surfaced.md) — Failed saves are shown; dialogs close only on success (CR6-19) — independent
 - [ ] [TICKET-AUTH-05](../../auth/tickets/TICKET-AUTH-05-login-awaits-ui-preferences.md) — Sign-in waits for the account's UI preferences (CR6-25) — independent
 - [ ] [TICKET-STAT-53](../../dashboard/tickets/TICKET-STAT-53-all-time-range-derived-and-reset.md) — "All time" follows the data and resets on sign-out (CR6-24) — independent
 

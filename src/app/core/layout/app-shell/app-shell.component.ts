@@ -31,6 +31,7 @@ import {
   tablerUsers,
 } from '@ng-icons/tabler-icons';
 import { SessionStore } from '@/core/auth';
+import { FailureNoticeService } from '@/core/failure-notice';
 import { ServerStatusService } from '@/core/server-status';
 import { AppSettingsStore, TransactionsStore } from '@/core/state';
 // Imported directly (not via the @/shared/ui barrel) to keep the rest of shared/ui — and the
@@ -109,6 +110,7 @@ export class AppShellComponent {
   protected readonly transactionsStore = inject(TransactionsStore);
   protected readonly sessionStore = inject(SessionStore);
   protected readonly serverStatus = inject(ServerStatusService);
+  protected readonly failureNotice = inject(FailureNoticeService);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
   // Unused otherwise — injecting it is the point. `AppSettingsStore` only hydrates and wires up

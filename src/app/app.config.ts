@@ -1,6 +1,7 @@
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import {
   ApplicationConfig,
+  ErrorHandler,
   inject,
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
@@ -8,6 +9,7 @@ import {
 import { provideRouter, TitleStrategy, withComponentInputBinding } from '@angular/router';
 
 import { authInterceptor, SessionStore } from './core/auth';
+import { AppErrorHandler } from './core/failure-notice';
 // Imported straight from its file, not through the `@/core/layout` barrel: that barrel also
 // re-exports `AppShellComponent`, and `@Component` has side effects esbuild can't tree-shake — so
 // a barrel import here would drag the whole shell (and its icons, buttons and stores) into the
@@ -21,6 +23,9 @@ import { routes } from './app.routes';
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
+    // Shows the server's message for a rejected write nobody awaited (TICKET-NG-13); the listeners
+    // above are what route unhandled rejections to it.
+    { provide: ErrorHandler, useClass: AppErrorHandler },
     provideRouter(routes, withComponentInputBinding()),
     // The app's first HTTP client (TICKET-AUTH-02). `withFetch()` because the backend speaks
     // cookies and streams, and `authInterceptor` is what attaches the session to every `/api`

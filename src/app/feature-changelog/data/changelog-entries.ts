@@ -1448,4 +1448,12 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
       'The transfer settings form shows your saved match window, and saving it no longer resets the window to the default',
     area: 'Transfers',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-NG-13'],
+    title:
+      'A save the server refuses now says why: goal and loan dialogs stay open with your input, and other changes show a message',
+    area: 'Interface',
+  },
 ];
