@@ -60,7 +60,7 @@ export class NetWorthProjectionChartComponent {
    * measured one is only the comparison — so it draws whenever there is a dated goal.
    */
   protected readonly hasChart = computed(() => {
-    if (!this.forecastStore.dataReady() || this.goalCount() === 0) return false;
+    if (this.goalCount() === 0) return false;
     return this.isRequiredRateMode()
       ? this.forecastStore.requiredPlan().planRequiredPerMonth != null
       : this.forecastStore.velocity().hasEnoughHistory;

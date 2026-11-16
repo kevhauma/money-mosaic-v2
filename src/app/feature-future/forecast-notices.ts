@@ -117,7 +117,6 @@ const requiredNotice = (
 };
 
 export type ForecastNoticeInput = {
-  dataReady: boolean;
   goalCount: number;
   velocity: SavingVelocity;
   affordability: GoalAffordability[];
@@ -127,8 +126,6 @@ export type ForecastNoticeInput = {
   /** The active account scope's name, `''` for all accounts (TICKET-FUT-08). */
   scopeLabel?: string;
 };
-
-const LOADING: ForecastNotice = { text: 'Working out where this plan lands…', status: 'info' };
 
 /**
  * `null` when the page is not being read in required-rate mode. That mode still answers on a
@@ -156,7 +153,6 @@ export const forecastNotice = (input: ForecastNoticeInput): ForecastNotice => {
   // No goals: the empty state below already says what to do, and a second sentence saying nothing
   // is happening would just be noise.
   if (input.goalCount === 0) return NONE;
-  if (!input.dataReady) return LOADING;
 
   return withScope(requiredModeNotice(input) ?? measuredModeNotice(input), input.scopeLabel);
 };

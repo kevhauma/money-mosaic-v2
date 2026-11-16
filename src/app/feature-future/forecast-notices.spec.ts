@@ -25,7 +25,7 @@ const entry = (overrides: Partial<GoalAffordability> = {}): GoalAffordability =>
   ...overrides,
 });
 
-const base = { dataReady: true, goalCount: 1, velocity: velocity(), affordability: [entry()] };
+const base = { goalCount: 1, velocity: velocity(), affordability: [entry()] };
 
 describe('forecastNotice', () => {
   withCleanFormatSettings();
@@ -35,13 +35,6 @@ describe('forecastNotice', () => {
       text: '',
       status: 'info',
     });
-  });
-
-  it('holds off while the accounts data is still loading rather than showing a figure that will move', () => {
-    const notice = forecastNotice({ ...base, dataReady: false });
-
-    expect(notice.text).toContain('Working out');
-    expect(notice.status).toBe('info');
   });
 
   it('says what is missing when there is not enough history, and what would fix it', () => {

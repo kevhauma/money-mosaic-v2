@@ -9,7 +9,6 @@ import {
   ConfirmDialogComponent,
   EmptyStateComponent,
   FlexComponent,
-  LoadingSkeletonComponent,
   PaperComponent,
   TypographyComponent,
 } from '@/shared/ui';
@@ -45,7 +44,6 @@ import { GoalRowComponent } from '../goal-row/goal-row.component';
     ForecastNoticeComponent,
     GoalFormComponent,
     GoalRowComponent,
-    LoadingSkeletonComponent,
     PaperComponent,
     TypographyComponent,
   ],
@@ -54,19 +52,13 @@ import { GoalRowComponent } from '../goal-row/goal-row.component';
   viewProviders: [provideIcons({ tablerPlus, tablerTargetArrow })],
 })
 export class GoalsPanelComponent {
-  protected readonly goalsStore = inject(GoalsStore);
+  private readonly goalsStore = inject(GoalsStore);
   protected readonly privacyMode = inject(AppSettingsStore).privacyModeEnabled;
 
   private readonly forecastStore = inject(ForecastStore);
 
-  /** Gates every projected figure: an opening-balance-only net worth is not a forecast (FUT-05). */
-  protected readonly dataReady = this.forecastStore.dataReady;
-
   protected readonly rows = computed<GoalRowVm[]>(() => {
     const goals = this.goalsStore.activeGoals();
-    // Before the transactions and transfers are in, the goals are still worth listing — the
-    // verdicts are not, so the rows are built without them rather than with a figure that will move.
-    const ready = this.dataReady();
     const requiredMode = this.forecastStore.isRequiredRateMode();
     const affordabilityById = this.forecastStore.affordabilityByGoalId();
     const requiredById = this.forecastStore.requiredByGoalId();
@@ -77,10 +69,10 @@ export class GoalsPanelComponent {
         index,
         goals.length,
         requiredMode
-          ? { mode: 'required-rate', required: ready ? requiredById.get(goal.id!) : undefined }
+          ? { mode: 'required-rate', required: requiredById.get(goal.id!) }
           : {
               mode: 'when-affordable',
-              affordability: ready ? affordabilityById.get(goal.id!) : undefined,
+              affordability: affordabilityById.get(goal.id!),
             },
       ),
     );
@@ -93,7 +85,6 @@ export class GoalsPanelComponent {
    */
   protected readonly notice = computed(() =>
     forecastNotice({
-      dataReady: this.dataReady(),
       goalCount: this.goalsStore.activeGoals().length,
       velocity: this.forecastStore.velocity(),
       affordability: this.forecastStore.affordability(),

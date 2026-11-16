@@ -1432,4 +1432,12 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
       'The Loans pages show they are loading, or that loading failed, instead of "no loans", "Loan not found" or "0% paid off"',
     area: 'Loans',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-FUT-12'],
+    title:
+      'The Future page shows it is loading, or that loading failed, before any control can overwrite your saved forecast settings',
+    area: 'Goals & forecast',
+  },
 ];

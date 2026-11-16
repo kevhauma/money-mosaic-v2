@@ -1,10 +1,20 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import {
+  AccountsStore,
+  CategoriesStore,
+  ForecastSettingsStore,
+  GoalsStore,
+  TransactionsStore,
+  TransfersStore,
+} from '@/core/state';
+import {
+  HydrationBoundaryComponent,
   PageHeaderComponent,
   PaperComponent,
   PrivacyToggleComponent,
   TypographyComponent,
 } from '@/shared/ui';
+import { hydrationOf } from '@/shared/utils';
 import { ForecastControlsComponent } from '../forecast-controls/forecast-controls.component';
 import { GoalsPanelComponent } from '../goals-panel/goals-panel.component';
 import { NetWorthProjectionChartComponent } from '../net-worth-projection-chart/net-worth-projection-chart.component';
@@ -28,6 +38,7 @@ import { NetWorthProjectionChartComponent } from '../net-worth-projection-chart/
   imports: [
     ForecastControlsComponent,
     GoalsPanelComponent,
+    HydrationBoundaryComponent,
     NetWorthProjectionChartComponent,
     PageHeaderComponent,
     PaperComponent,
@@ -37,4 +48,17 @@ import { NetWorthProjectionChartComponent } from '../net-worth-projection-chart/
   templateUrl: './future-overview.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class FutureOverviewComponent {}
+export class FutureOverviewComponent {
+  /**
+   * Every section reads these six (TICKET-FUT-12). The controls start on the built-in defaults, and
+   * a click saves a whole value built from them, so no section renders until all six have answered.
+   */
+  protected readonly hydration = hydrationOf(
+    inject(TransactionsStore),
+    inject(TransfersStore),
+    inject(AccountsStore),
+    inject(CategoriesStore),
+    inject(GoalsStore),
+    inject(ForecastSettingsStore),
+  );
+}

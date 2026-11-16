@@ -119,8 +119,8 @@ const createFixture = async (
 
   const fixture = TestBed.createComponent(GoalsPanelComponent);
   await TestBed.inject(GoalsStore).hydrate();
-  // The forecast reads all four (TICKET-FUT-05) and gates its figures on `AccountsStore.dataReady`,
-  // which is `TransactionsStore.hydrated() && TransfersStore.hydrated()`.
+  // The forecast reads all of these (TICKET-FUT-05); on the page, `/future` holds this panel until
+  // they have loaded (TICKET-FUT-12), so the panel is mounted the same way here.
   await Promise.all([
     TestBed.inject(AccountsStore).hydrate(),
     TestBed.inject(TransactionsStore).hydrate(),
@@ -504,41 +504,6 @@ describe('GoalsPanelComponent: the affordability readout (TICKET-FUT-05)', () =>
     });
 
     expect(host(fixture).textContent).toContain('Not enough complete months');
-  });
-
-  it('renders no ETA at all while the accounts data is still loading', async () => {
-    goalsRepository.getAll.mockResolvedValue([goal({ id: 1, targetAmount: 1200 })]);
-    await TestBed.configureTestingModule({
-      imports: [GoalsPanelComponent],
-      providers: [
-        ...provideFakeApi(),
-        { provide: GoalsRepository, useValue: goalsRepository },
-        { provide: AppSettingsRepository, useValue: appSettingsRepository },
-        { provide: AccountsRepository, useValue: { getAll: vi.fn().mockResolvedValue([]) } },
-        // Never resolves — `dataReady` stays false, which is the state under test.
-        {
-          provide: TransactionsRepository,
-          useValue: { getAll: vi.fn(() => new Promise(() => {})) },
-        },
-        {
-          provide: TransfersRepository,
-          useValue: {
-            getAll: vi.fn(() => new Promise(() => {})),
-            getRejectedPairs: vi.fn().mockResolvedValue([]),
-          },
-        },
-        { provide: CategoriesRepository, useValue: { getAll: vi.fn().mockResolvedValue([]) } },
-      ],
-    }).compileComponents();
-
-    const fixture = TestBed.createComponent(GoalsPanelComponent);
-    await TestBed.inject(GoalsStore).hydrate();
-    fixture.detectChanges();
-
-    expect(TestBed.inject(AccountsStore).dataReady()).toBe(false);
-    expect(host(fixture).textContent).toContain('Working out where this plan lands');
-    expect(host(fixture).textContent).not.toContain('You can buy this now');
-    expect(host(fixture).textContent).not.toContain('Not at this rate');
   });
 
   it('shows an on-track chip against a wanted-by date, and behind when it will not make it', async () => {

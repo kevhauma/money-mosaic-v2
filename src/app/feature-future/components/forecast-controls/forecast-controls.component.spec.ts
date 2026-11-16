@@ -18,6 +18,7 @@ import {
 } from '@/core/data-access';
 import {
   AccountsStore,
+  CategoriesStore,
   ForecastSettingsStore,
   GoalsStore,
   TransactionsStore,
@@ -352,6 +353,8 @@ describe('ForecastControlsComponent: the controls move the forecast below them (
       TestBed.inject(TransactionsStore).hydrate(),
       TestBed.inject(TransfersStore).hydrate(),
       TestBed.inject(GoalsStore).hydrate(),
+      // `/future` holds its sections until every store it reads has answered (TICKET-FUT-12).
+      TestBed.inject(CategoriesStore).hydrate(),
     ]);
     fixture.detectChanges();
     return fixture;

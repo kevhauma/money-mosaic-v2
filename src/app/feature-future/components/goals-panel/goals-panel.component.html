@@ -18,9 +18,8 @@
        goals: "we can't answer that yet, and here's what's missing" is itself an answer. -->
   <app-forecast-notice [notice]="notice()" />
 
-  @if (!goalsStore.hydrated()) {
-    <mm-loading-skeleton [rows]="2" />
-  } @else if (rows().length === 0) {
+  <!-- No loading branch: the page holds every section until its stores answer (TICKET-FUT-12). -->
+  @if (rows().length === 0) {
     <mm-empty-state
       title="Nothing planned yet"
       message="Add something you're saving for — a name and what it costs — and this page works out when you can afford it."

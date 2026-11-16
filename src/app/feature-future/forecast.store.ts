@@ -296,8 +296,6 @@ export const ForecastStore = signalStore(
       affordabilityByGoalId: computed(
         () => new Map(affordability().map((entry) => [entry.goalId, entry])),
       ),
-      /** Gates every figure on the page: an opening-balance-only net worth is not a forecast. */
-      dataReady: accountsStore.dataReady,
     };
   }),
 );

@@ -32,15 +32,15 @@ As someone planning on the Future page, I want it to show it's loading, or that 
 
 ## Acceptance criteria
 
-- [ ] While `ForecastSettingsStore` is loading, no forecast control is rendered or clickable.
-- [ ] Saved scope = accounts 1, 2 and 3. If the settings load fails, the page shows the error with Retry, no scope checkbox is shown, and the saved scope stays [1, 2, 3].
-- [ ] A failed `GoalsStore` load shows the error with Retry instead of an endless skeleton. Retry after the server returns shows the goals.
-- [ ] A failed transactions load shows the error with Retry instead of an endless "loading" notice.
-- [ ] Once everything has loaded, the page renders exactly as today (existing future-page specs pass).
-- [ ] Settings writes still go through `ForecastSettingsStore` → its repository, never a direct API call from a component.
-- [ ] Component specs cover loading, error and Retry, and loaded states.
-- [ ] `ng lint`, `ng test` and `ng build --configuration development` pass. Verified via the fallow skill and coding-conventions skill.
-- [ ] Browser check: reloading `/future` shows a skeleton, then the page. With the API stopped, it shows the error and Retry, and no control can be clicked.
+- [x] While `ForecastSettingsStore` is loading, no forecast control is rendered or clickable. (`future-overview.component.html` wraps all three sections in `mm-hydration-boundary` over `hydrationOf(...)` the six stores; `future-overview.component.spec.ts` "renders no control while the forecast settings are loading": skeleton shown, no `app-forecast-controls`, no `input`/`select`.)
+- [x] Saved scope = accounts 1, 2 and 3. If the settings load fails, the page shows the error with Retry, no scope checkbox is shown, and the saved scope stays [1, 2, 3]. (`future-overview.component.spec.ts` "shows the error and Try again when the settings fail…": "Cannot reach the server", zero checkboxes, `setScopeAccountIds` never called; after Try again only the settings are re-read and all three boxes come back ticked.)
+- [x] A failed `GoalsStore` load shows the error with Retry instead of an endless skeleton. Retry after the server returns shows the goals. (`goals-panel.component.html` lost its `!goalsStore.hydrated()` skeleton branch; `future-overview.component.spec.ts` "shows the error instead of an endless skeleton when the goals fail…" shows the goal after Try again.)
+- [x] A failed transactions load shows the error with Retry instead of an endless "loading" notice. (The notice's `LOADING` state, its `dataReady` input and `ForecastStore.dataReady` are removed, `forecast-notices.ts`/`forecast.store.ts`; `future-overview.component.spec.ts` "shows the error instead of an endless 'working out' notice…".)
+- [x] Once everything has loaded, the page renders exactly as today (existing future-page specs pass). (All 8 `feature-future` spec files pass, 114 tests; `future-overview.component.spec.ts` "renders every section once all six stores have loaded". The goals-panel spec's "no ETA while accounts load" case and the notices spec's "holds off while loading" case were removed with the state they tested, which now lives at the page boundary.)
+- [x] Settings writes still go through `ForecastSettingsStore` → its repository, never a direct API call from a component. (No setter or repository changed; `forecast-controls.component.ts` untouched; the page only injects stores.)
+- [x] Component specs cover loading, error and Retry, and loaded states. (`future-overview.component.spec.ts`, describe "FutureOverviewComponent waits for its stores (TICKET-FUT-12)", five cases.)
+- [x] `ng lint`, `ng test` and `ng build --configuration development` pass. Verified via the fallow skill and coding-conventions skill. (2026-11-16: lint clean; 351 files / 4031 tests pass; dev build complete; `fallow dead-code --baseline` and `fallow health --complexity` both exit 0.)
+- [ ] Browser check: reloading `/future` shows a skeleton, then the page. With the API stopped, it shows the error and Retry, and no control can be clicked. — not ticked: browser check waived by the user for the v3_code_review_2 batch; ran headless in ticket-worker.
 
 ## Notes
 
