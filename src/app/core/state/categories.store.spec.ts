@@ -77,6 +77,7 @@ describe('CategoriesStore: archive/unarchive round-trip (TICKET-NG-04)', () => {
 describe('CategoriesStore: manual category ordering (TICKET-CAT-03)', () => {
   const categoriesRepository = {
     getAll: vi.fn().mockResolvedValue([]),
+    add: vi.fn().mockResolvedValue(9),
     update: vi.fn().mockResolvedValue(1),
   };
   const transactionsRepository = { getAll: vi.fn().mockResolvedValue([]) };
@@ -118,6 +119,41 @@ describe('CategoriesStore: manual category ordering (TICKET-CAT-03)', () => {
     expect(categoriesRepository.update).toHaveBeenCalledWith(3, { sortOrder: 10 });
     expect(categoriesRepository.update).toHaveBeenCalledWith(2, { sortOrder: 20 });
     expect(categoriesStore.categories().map((c) => c.id)).toEqual([1, 3, 2]);
+  });
+
+  it('moves a new category up twice after the first one was deleted (TICKET-NG-17)', async () => {
+    // A=0 was deleted, leaving C=1, B=2; D predates NG-17 and has no sortOrder.
+    categoriesRepository.getAll.mockResolvedValue([
+      category({ id: 3, name: 'C', sortOrder: 1 }),
+      category({ id: 2, name: 'B', sortOrder: 2 }),
+      category({ id: 4, name: 'D' }),
+    ]);
+    const categoriesStore = TestBed.inject(CategoriesStore);
+    await categoriesStore.hydrate();
+    const names = (): string[] => categoriesStore.categories().map((c) => c.name);
+
+    await categoriesStore.moveCategory(4, 'up');
+    expect(names()).toEqual(['C', 'D', 'B']);
+
+    await categoriesStore.moveCategory(4, 'up');
+    expect(names()).toEqual(['D', 'C', 'B']);
+  });
+
+  it('gives a new category the next sortOrder after every existing one, archived included (TICKET-NG-17)', async () => {
+    categoriesRepository.getAll.mockResolvedValue([
+      category({ id: 1, name: 'A', sortOrder: 0 }),
+      category({ id: 2, name: 'B', sortOrder: 1, archived: true }),
+    ]);
+    const categoriesStore = TestBed.inject(CategoriesStore);
+    await categoriesStore.hydrate();
+
+    const added = await categoriesStore.addCategory(category({ id: undefined, name: 'New' }));
+
+    expect(categoriesRepository.add).toHaveBeenCalledWith(
+      expect.objectContaining({ sortOrder: 2 }),
+    );
+    expect(added).toEqual(expect.objectContaining({ id: 9, sortOrder: 2 }));
+    expect(categoriesStore.categories().map((c) => c.name)).toEqual(['A', 'B', 'New']);
   });
 
   it('does nothing when moving the last category down', async () => {

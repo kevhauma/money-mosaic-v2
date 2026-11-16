@@ -185,6 +185,7 @@ describe('AccountsStore: archive/unarchive round-trip (TICKET-NG-04)', () => {
 describe('AccountsStore: manual account ordering (TICKET-ACC-04)', () => {
   const accountsRepository = {
     getAll: vi.fn().mockResolvedValue([]),
+    add: vi.fn().mockResolvedValue(9),
     update: vi.fn().mockResolvedValue(1),
   };
   const transactionsRepository = { getAll: vi.fn().mockResolvedValue([]) };
@@ -227,6 +228,36 @@ describe('AccountsStore: manual account ordering (TICKET-ACC-04)', () => {
     expect(accountsRepository.update).toHaveBeenCalledWith(3, { sortOrder: 10 });
     expect(accountsRepository.update).toHaveBeenCalledWith(2, { sortOrder: 20 });
     expect(accountsStore.accounts().map((a) => a.id)).toEqual([1, 3, 2]);
+  });
+
+  it('moves the lower of two accounts tied at sortOrder 3 to the top (TICKET-NG-17)', async () => {
+    accountsRepository.getAll.mockResolvedValue([
+      account({ id: 1, name: 'A', sortOrder: 3 }),
+      account({ id: 2, name: 'B', sortOrder: 3 }),
+    ]);
+    const accountsStore = TestBed.inject(AccountsStore);
+    await accountsStore.hydrate();
+
+    await accountsStore.moveAccount(2, 'up');
+
+    expect(accountsRepository.update).toHaveBeenCalledWith(2, { sortOrder: 0 });
+    expect(accountsRepository.update).toHaveBeenCalledWith(1, { sortOrder: 1 });
+    expect(accountsStore.accounts().map((a) => a.id)).toEqual([2, 1]);
+  });
+
+  it('gives a new account the next sortOrder after every existing one, archived included (TICKET-NG-17)', async () => {
+    accountsRepository.getAll.mockResolvedValue([
+      account({ id: 1, name: 'A', sortOrder: 0 }),
+      account({ id: 2, name: 'B', sortOrder: 1, archived: true }),
+    ]);
+    const accountsStore = TestBed.inject(AccountsStore);
+    await accountsStore.hydrate();
+
+    const added = await accountsStore.addAccount(account({ id: undefined, name: 'New' }));
+
+    expect(accountsRepository.add).toHaveBeenCalledWith(expect.objectContaining({ sortOrder: 2 }));
+    expect(added.sortOrder).toBe(2);
+    expect(accountsStore.accounts().map((a) => a.name)).toEqual(['A', 'B', 'New']);
   });
 
   it('does nothing when moving the first account up', async () => {

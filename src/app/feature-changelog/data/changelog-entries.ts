@@ -1635,4 +1635,12 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
     title: 'Going back during a multi-file import never imports a file twice',
     area: 'Import',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-NG-17'],
+    title:
+      'The up and down arrows on accounts, categories and rules always move the item, even after deleting or adding one',
+    area: 'Accounts',
+  },
 ];

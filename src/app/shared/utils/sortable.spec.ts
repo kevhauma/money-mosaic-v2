@@ -1,4 +1,4 @@
-import { compareBySortOrder, computeReorderUpdates } from './sortable';
+import { compareBySortOrder, computeReorderUpdates, nextSortOrder } from './sortable';
 
 describe('compareBySortOrder', () => {
   it('sorts ascending by sortOrder when both entities have one', () => {
@@ -102,5 +102,89 @@ describe('computeReorderUpdates', () => {
     ];
 
     expect(computeReorderUpdates(ordered, 99, 'up')).toEqual([]);
+  });
+});
+
+describe('computeReorderUpdates renumbers tied or colliding orders (TICKET-NG-17)', () => {
+  type Item = { id: number; name: string; sortOrder?: number };
+
+  /** Applies the writes and re-sorts, the way a store's sorted computed would. */
+  const move = (ordered: Item[], id: number, direction: 'up' | 'down', step?: number): Item[] => {
+    const writes = new Map(
+      computeReorderUpdates(ordered, id, direction, step).map((u) => [u.id, u.sortOrder]),
+    );
+    return ordered
+      .map((item) => ({ ...item, sortOrder: writes.get(item.id) ?? item.sortOrder }))
+      .sort(compareBySortOrder);
+  };
+  const names = (items: Item[]): string[] => items.map((item) => item.name);
+
+  it('moves a sortOrder-less last item up twice after a delete left C=1, B=2', () => {
+    const ordered = [
+      { id: 3, name: 'C', sortOrder: 1 },
+      { id: 2, name: 'B', sortOrder: 2 },
+      { id: 4, name: 'D' },
+    ];
+
+    const once = move(ordered, 4, 'up');
+    expect(names(once)).toEqual(['C', 'D', 'B']);
+
+    const twice = move(once, 4, 'up');
+    expect(names(twice)).toEqual(['D', 'C', 'B']);
+  });
+
+  it('puts the lower of two items tied at sortOrder 3 first when it moves up', () => {
+    const ordered = [
+      { id: 1, name: 'X', sortOrder: 3 },
+      { id: 2, name: 'Y', sortOrder: 3 },
+    ];
+
+    const updates = computeReorderUpdates(ordered, 2, 'up');
+
+    expect(updates).toEqual(
+      expect.arrayContaining([
+        { id: 2, sortOrder: 0 },
+        { id: 1, sortOrder: 1 },
+      ]),
+    );
+    expect(names(move(ordered, 2, 'up'))).toEqual(['Y', 'X']);
+  });
+
+  it('renumbers in steps of `step` and writes only the rows whose value changes', () => {
+    const ordered = [
+      { id: 1, name: 'A', sortOrder: 0 },
+      { id: 2, name: 'B', sortOrder: 10 },
+      { id: 3, name: 'C', sortOrder: 10 },
+      { id: 4, name: 'D', sortOrder: 30 },
+    ];
+
+    // A, C, B, D → 0, 10, 20, 30: A, C and D already hold theirs, so only B is written.
+    expect(computeReorderUpdates(ordered, 3, 'up', 10)).toEqual([{ id: 2, sortOrder: 20 }]);
+    expect(names(move(ordered, 3, 'up', 10))).toEqual(['A', 'C', 'B', 'D']);
+  });
+
+  it('keeps a plain two-row swap for distinct values, without renumbering the rest', () => {
+    const ordered = [
+      { id: 1, name: 'A', sortOrder: 5 },
+      { id: 2, name: 'B', sortOrder: 7 },
+      { id: 3, name: 'C', sortOrder: 40 },
+    ];
+
+    expect(computeReorderUpdates(ordered, 2, 'down')).toEqual(
+      expect.arrayContaining([
+        { id: 2, sortOrder: 40 },
+        { id: 3, sortOrder: 7 },
+      ]),
+    );
+    expect(computeReorderUpdates(ordered, 2, 'down')).toHaveLength(2);
+  });
+});
+
+describe('nextSortOrder', () => {
+  it('is one past the highest sortOrder, or 0 for an empty or unordered list', () => {
+    expect(nextSortOrder([{ sortOrder: 0 }, { sortOrder: 1 }])).toBe(2);
+    expect(nextSortOrder([{ sortOrder: 4 }, {}])).toBe(5);
+    expect(nextSortOrder([])).toBe(0);
+    expect(nextSortOrder([{}])).toBe(0);
   });
 });

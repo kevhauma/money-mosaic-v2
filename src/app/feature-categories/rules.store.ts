@@ -12,7 +12,7 @@ import { entityConfig, setAllEntities, withEntities } from '@ngrx/signals/entiti
 import { RulesRepository, type Rule, type Transaction } from '@/core/data-access';
 import { RulesEngineService } from '@/core/categorisation';
 import { CategoriesStore, TransactionsStore } from '@/core/state';
-import { withPersistedCrud } from '@/shared/utils';
+import { computeReorderUpdates, withPersistedCrud } from '@/shared/utils';
 import {
   parseSharedRulesFile,
   toSharedRules,
@@ -74,17 +74,19 @@ export const RulesStore = signalStore(
       toggleEnabled: (rule: Rule): Promise<void> =>
         store.updateRule(rule.id!, { enabled: !rule.enabled }),
 
-      /** Moves a rule earlier/later in evaluation order by swapping priority with its neighbour (FR-CAT-2). */
+      /**
+       * Moves a rule earlier/later in evaluation order by swapping priority with its neighbour
+       * (FR-CAT-2); tied priorities are first renumbered in steps of 10 in displayed order, so
+       * evaluation order stays what the list shows (TICKET-NG-17).
+       */
       moveRule: async (rule: Rule, direction: 'up' | 'down'): Promise<void> => {
-        const ordered = store.rulesByPriority();
-        const index = ordered.findIndex((candidate) => candidate.id === rule.id);
-        const neighbour = ordered[direction === 'up' ? index - 1 : index + 1];
-        if (index === -1 || !neighbour) return;
-
-        await Promise.all([
-          store.updateRule(rule.id!, { priority: neighbour.priority }),
-          store.updateRule(neighbour.id!, { priority: rule.priority }),
-        ]);
+        const ordered = store
+          .rulesByPriority()
+          .map((candidate) => ({ id: candidate.id, sortOrder: candidate.priority }));
+        const updates = computeReorderUpdates(ordered, rule.id!, direction, 10);
+        await Promise.all(
+          updates.map((update) => store.updateRule(update.id, { priority: update.sortOrder })),
+        );
       },
 
       /**

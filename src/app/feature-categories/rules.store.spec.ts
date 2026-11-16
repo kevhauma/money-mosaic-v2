@@ -8,7 +8,7 @@ import {
   type Rule,
   type Transaction,
 } from '@/core/data-access';
-import { RulesEngineService } from '@/core/categorisation';
+import { RulesEngineService, resolveCategoryForTransaction } from '@/core/categorisation';
 import { CategoriesStore, TransactionsStore } from '@/core/state';
 import { RulesStore } from './rules.store';
 import type { SharedRulesFile } from './rule-share';
@@ -67,7 +67,7 @@ const transaction = (overrides: Partial<Transaction> = {}): Transaction => ({
   ...overrides,
 });
 
-describe('RulesStore: moveRule swaps priority with its neighbour (TICKET-TEST-01)', () => {
+describe('RulesStore: moveRule swaps priority with its neighbour (TICKET-TEST-01, TICKET-NG-17)', () => {
   const rulesRepository = {
     getAll: vi.fn().mockResolvedValue([]),
     update: vi.fn().mockResolvedValue(1),
@@ -145,25 +145,30 @@ describe('RulesStore: moveRule swaps priority with its neighbour (TICKET-TEST-01
     expect(store.rulesByPriority().map((r) => r.id)).toEqual([1, 2]);
   });
 
-  it('is a values-equal no-op when two rules share a priority — pinned as accepted behaviour, not a bug to fix here', async () => {
+  it('renumbers two rules tied at priority 10 in steps of 10, so moving the second up puts it first (TICKET-NG-17)', async () => {
     rulesRepository.getAll.mockResolvedValue([
-      rule({ id: 1, priority: 10 }),
-      rule({ id: 2, priority: 10 }),
+      rule({ id: 1, priority: 10, action: { setCategoryId: 1 } }),
+      rule({ id: 2, priority: 10, action: { setCategoryId: 2 } }),
     ]);
     const store = TestBed.inject(RulesStore);
     await store.hydrate();
 
-    await store.moveRule(store.rulesByPriority()[0], 'down');
+    await store.moveRule(store.rulesByPriority()[1], 'up');
 
-    // Both updates fire, but each writes back the same priority value it already had —
-    // the swap is a no-op in effect, not a reindex. See ticket notes: file a follow-up
-    // rather than "fixing" this while pinning.
-    expect(rulesRepository.update).toHaveBeenCalledWith(1, { priority: 10 });
-    expect(rulesRepository.update).toHaveBeenCalledWith(2, { priority: 10 });
+    expect(rulesRepository.update).toHaveBeenCalledWith(2, { priority: 0 });
+    // Rule 1 already sits at 10 after the renumber, so only rule 2 is written.
+    expect(rulesRepository.update).toHaveBeenCalledTimes(1);
     expect(store.rulesByPriority().map((r) => [r.id, r.priority])).toEqual([
+      [2, 0],
       [1, 10],
-      [2, 10],
     ]);
+    // Both rules match the same transaction; first match wins, so evaluation follows the new order.
+    expect(
+      resolveCategoryForTransaction(
+        transaction({ rawDescription: 'carrefour market' }),
+        store.rules(),
+      ),
+    ).toBe(2);
   });
 });
 

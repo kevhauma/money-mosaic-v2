@@ -27,16 +27,18 @@ A move swaps the item's order value with its neighbour's. When the two values ar
 
 ## Acceptance criteria
 
-- [ ] C=1, B=2, D=undefined (D last): moving D up yields an order of C, D, B, and moving D up again yields D, C, B.
-- [ ] Two accounts both at `sortOrder` 3: moving the lower one up puts it first.
-- [ ] A new account added after A=0, B=1 gets `sortOrder` 2; same for a new category.
-- [ ] Two rules at priority 10: moving the second up puts it first in `rulesByPriority()`, and the evaluation order matches.
-- [ ] Distinct values still produce exactly two writes (no needless renumbering).
-- [ ] Writes go through the stores' repositories; no component calls the API.
-- [ ] `sortable.spec.ts`, `accounts.store.spec.ts`, `categories.store.spec.ts` and `rules.store.spec.ts` cover the cases above.
-- [ ] `ng lint`, `ng test`, `ng build --configuration development` pass.
-- [ ] Live browser check: delete the first category, add a new one, move it up twice; it moves both times.
-- [ ] Verified via the fallow skill and coding-conventions skill.
+> **Implementation note (2026-11-16):** the renumber trigger is slightly broader than the to-be's "the two values are equal, or a backfill would collide": `computeReorderUpdates` renumbers whenever the resolved order (`sortOrder ?? index`) is not strictly ascending, which also covers a tie elsewhere in the list and a backfill that would land *below* a stored value (e.g. A=5, B=7, C unset → C backfilled to 2 would jump to the top). A renumber returns only the rows whose value changes. `moveRule` reuses the same helper with a `step` of 10 (priorities 0, 10, 20, …) instead of its own swap, so tied rules are handled by one code path; distinct values still give exactly the old two-row swap.
+
+- [x] C=1, B=2, D=undefined (D last): moving D up yields an order of C, D, B, and moving D up again yields D, C, B. (`sortable.spec.ts` "moves a sortOrder-less last item up twice after a delete left C=1, B=2"; through the store in `categories.store.spec.ts` "moves a new category up twice after the first one was deleted")
+- [x] Two accounts both at `sortOrder` 3: moving the lower one up puts it first. (`accounts.store.spec.ts` "moves the lower of two accounts tied at sortOrder 3 to the top" — writes 0 and 1, `accounts()` reads [2, 1]; also `sortable.spec.ts`)
+- [x] A new account added after A=0, B=1 gets `sortOrder` 2; same for a new category. (`nextSortOrder` in `shared/utils/sortable.ts`, used by `addAccount` and `addCategory` over `store.entities()`; specs "gives a new account/category the next sortOrder after every existing one, archived included" with B archived)
+- [x] Two rules at priority 10: moving the second up puts it first in `rulesByPriority()`, and the evaluation order matches. (`rules.store.spec.ts` "renumbers two rules tied at priority 10 in steps of 10…" — priorities become 0/10, and `resolveCategoryForTransaction` over the store's rules now returns the moved rule's category; replaces the old spec that pinned the tie as a no-op)
+- [x] Distinct values still produce exactly two writes (no needless renumbering). (`sortable.spec.ts` "keeps a plain two-row swap for distinct values, without renumbering the rest" plus the existing swap specs asserting length 2; existing accounts/categories/rules swap specs unchanged and green)
+- [x] Writes go through the stores' repositories; no component calls the API. (`moveAccount`/`moveCategory`/`moveRule` still write via `updateAccount`/`updateCategory`/`updateRule`; no component touched)
+- [x] `sortable.spec.ts`, `accounts.store.spec.ts`, `categories.store.spec.ts` and `rules.store.spec.ts` cover the cases above. (new specs named in the criteria above, plus a `nextSortOrder` spec)
+- [x] `ng lint`, `ng test`, `ng build --configuration development` pass. (2026-11-16: lint clean, 354 files / 4199 tests passed, development build succeeded)
+- [ ] Live browser check: delete the first category, add a new one, move it up twice; it moves both times. — not ticked: browser check waived by the user for this batch, ran headless in ticket-worker (the same sequence is covered by `categories.store.spec.ts`)
+- [x] Verified via the fallow skill and coding-conventions skill. (`fallow dead-code --baseline` and `fallow health --complexity` both exit 0; diff follows the conventions: store writes via repositories, barrel import of `@/shared/utils`, specs beside the code)
 
 ## Notes
 

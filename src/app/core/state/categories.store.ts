@@ -18,7 +18,12 @@ import {
 } from '@ngrx/signals/entities';
 import { CategoriesRepository, type Category } from '@/core/data-access';
 import { TransactionsStore } from './transactions.store';
-import { computeReorderUpdates, sortedBySortOrder, withArchivable } from '@/shared/utils';
+import {
+  computeReorderUpdates,
+  nextSortOrder,
+  sortedBySortOrder,
+  withArchivable,
+} from '@/shared/utils';
 import { createHydration, registerStoreReset, withHydrationState } from '@/core/store-reset';
 
 const categoryConfig = entityConfig({
@@ -72,9 +77,11 @@ export const CategoriesStore = signalStore(
       hydrate,
       retry,
 
+      // Appended after every category so a new one never ties a neighbour's sortOrder (TICKET-NG-17).
       addCategory: async (category: Category): Promise<Category> => {
-        const id = await categoriesRepository.add(category);
-        const added: Category = { ...category, id };
+        const positioned: Category = { ...category, sortOrder: nextSortOrder(store.entities()) };
+        const id = await categoriesRepository.add(positioned);
+        const added: Category = { ...positioned, id };
         patchState(store, addEntity(added, categoryConfig));
         return added;
       },

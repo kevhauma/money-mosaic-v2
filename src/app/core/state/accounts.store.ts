@@ -25,6 +25,7 @@ import { TransactionsStore } from './transactions.store';
 import { TransfersStore } from './transfers.store';
 import {
   computeReorderUpdates,
+  nextSortOrder,
   sortedBySortOrder,
   withArchivable,
   withPersistedCrud,
@@ -202,7 +203,9 @@ export const AccountsStore = signalStore(
 
       // Aliased to the store's own public method names (same pattern as `withArchivable`'s
       // `activeEntities`/`archivedEntities` -> `activeAccounts`/`archivedAccounts`).
-      addAccount: (account: Account): Promise<Account> => store.add(account),
+      // Appended after every account so a new one never ties a neighbour's sortOrder (TICKET-NG-17).
+      addAccount: (account: Account): Promise<Account> =>
+        store.add({ ...account, sortOrder: nextSortOrder(store.entities()) }),
       updateAccount: (id: number, changes: Partial<Account>): Promise<void> =>
         store.update(id, changes),
 

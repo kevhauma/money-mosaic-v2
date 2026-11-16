@@ -94,11 +94,6 @@ export const ROADMAP_ENTRIES: readonly RoadmapEntry[] = [
     area: 'Accessibility',
   },
   {
-    ticketId: 'TICKET-NG-17',
-    title: 'Reorder arrows always move the item, even after deleting or adding one',
-    area: 'Accounts',
-  },
-  {
     ticketId: 'TICKET-NG-19',
     title: 'Deleting an account always removes its transactions and transfers from view too',
     area: 'Accounts',

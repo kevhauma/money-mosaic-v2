@@ -19,23 +19,45 @@ export function sortedBySortOrder<T extends Sortable>(items: Signal<readonly T[]
   return computed(() => [...items()].sort(compareBySortOrder));
 }
 
+/** The `sortOrder` that appends a new entity after every existing one (archived included). */
+export function nextSortOrder(items: readonly Sortable[]): number {
+  return items.reduce((max, item) => Math.max(max, item.sortOrder ?? -1), -1) + 1;
+}
+
 /**
  * Computes the `sortOrder` writes needed to move `id` one slot up/down within `ordered` (already
  * sorted via `compareBySortOrder`). Lazily backfills a concrete `sortOrder` (its current position)
  * onto every entity that doesn't have one yet — the first reorder anywhere in the list "locks in"
  * today's order for entities the fallback rule was silently placing, so a plain value swap between
- * neighbours is all subsequent moves need. Returns `[]` at either boundary or for an unknown id.
+ * neighbours is all subsequent moves need. When those resolved values are not strictly ascending
+ * (a tie, or a backfill colliding with / undercutting a stored value) a swap could write the same
+ * number to both rows, so the whole list is renumbered `0, step, 2·step, …` in displayed order
+ * with the move applied instead (TICKET-NG-17). Returns `[]` at either boundary or for an unknown
+ * id; only rows whose value actually changes are returned.
  */
 export function computeReorderUpdates<T extends Sortable>(
   ordered: readonly T[],
   id: number,
   direction: 'up' | 'down',
+  step = 1,
 ): { id: number; sortOrder: number }[] {
   const index = ordered.findIndex((item) => item.id === id);
   const neighbourIndex = direction === 'up' ? index - 1 : index + 1;
   if (index === -1 || neighbourIndex < 0 || neighbourIndex >= ordered.length) return [];
 
   const resolvedOrder = ordered.map((item, i) => item.sortOrder ?? i);
+  const strictlyAscending = resolvedOrder.every(
+    (value, i) => i === 0 || value > resolvedOrder[i - 1],
+  );
+
+  if (!strictlyAscending) {
+    const moved = [...ordered];
+    [moved[index], moved[neighbourIndex]] = [moved[neighbourIndex], moved[index]];
+    return moved
+      .map((item, i) => ({ item, sortOrder: i * step }))
+      .filter(({ item, sortOrder }) => item.sortOrder !== sortOrder)
+      .map(({ item, sortOrder }) => ({ id: item.id!, sortOrder }));
+  }
 
   const updates = new Map<number, number>();
   ordered.forEach((item, i) => {
