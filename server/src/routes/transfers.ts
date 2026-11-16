@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, or } from 'drizzle-orm';
 import { Router, type Request } from 'express';
 
 import type { DbOrTx, DrizzleDb } from '../db.js';
@@ -11,6 +11,7 @@ import {
   deriveReimbursementTransferId,
 } from '../operations/reimbursement-column.js';
 import { clearDanglingOverrides } from '../operations/transfer-cleanup.js';
+import { rejectedTransferPairs } from '../schema/rejected-transfer-pairs.js';
 import { transactions } from '../schema/transactions.js';
 import { transfers } from '../schema/transfers.js';
 import {
@@ -49,6 +50,25 @@ const idOf = (req: Request): number => {
   return id;
 };
 
+/** The pair as a filter, in either orientation: a rejection of A→B also rejects B→A. */
+const pairOf = (a: number, b: number) =>
+  or(
+    and(
+      eq(rejectedTransferPairs.fromTransactionId, a),
+      eq(rejectedTransferPairs.toTransactionId, b),
+    ),
+    and(
+      eq(rejectedTransferPairs.fromTransactionId, b),
+      eq(rejectedTransferPairs.toTransactionId, a),
+    ),
+  );
+
+const clearRejection = (tx: DbOrTx, a: number, b: number, userId: number): void => {
+  tx.delete(rejectedTransferPairs)
+    .where(and(eq(rejectedTransferPairs.userId, userId), pairOf(a, b)))
+    .run();
+};
+
 /**
  * Creates the `Transfer` and stamps both legs, inside the caller's transaction.
  *
@@ -70,6 +90,9 @@ const linkTransfer = (tx: DbOrTx, body: unknown, userId: number): TransferLinkRe
   const transferId = transfer['id'] as number;
 
   const legIds = [values['fromTransactionId'] as number, values['toTransactionId'] as number];
+  // Linking a pair the user once unlinked is their own decision now, so the rejection goes
+  // (TICKET-TRF-07). Auto-link never proposes a rejected pair, so in practice only a manual link hits it.
+  clearRejection(tx, legIds[0]!, legIds[1]!, userId);
   const updatedTransactions = legIds.map((legId) => {
     const updated = updateOwnedRow(
       tx,
@@ -89,6 +112,18 @@ const linkTransfer = (tx: DbOrTx, body: unknown, userId: number): TransferLinkRe
 
 export const createTransfersRouter = (db: DrizzleDb): Router => {
   const router = Router();
+
+  /** The pairs the user unlinked, which auto-link and transfer review skip (TICKET-TRF-07). */
+  router.get('/rejected-pairs', (req, res) => {
+    const user = authUserOf(req);
+    const rows = db
+      .select()
+      .from(rejectedTransferPairs)
+      .where(eq(rejectedTransferPairs.userId, user.id))
+      .all();
+
+    res.json(rows.map((row) => toEntity(row)));
+  });
 
   // Registered before the shared router, so `/link` is matched as itself rather than as a `/:id`.
   router.post('/link', (req, res) => {
@@ -120,6 +155,9 @@ export const createTransfersRouter = (db: DrizzleDb): Router => {
    * Decision (TICKET-TRF-01): unlinking leaves the category **empty** rather than re-running the
    * rules engine. No pre-link category is persisted, so exact restoration is not possible, and
    * re-suggesting one would need a deliberate action of its own.
+   *
+   * Records the pair as rejected (TICKET-TRF-07), or the next import's auto-link pass would find it
+   * again, re-link it, and clear whatever category the user sets on a leg meanwhile.
    */
   router.post('/:id/unlink', (req, res) => {
     const user = authUserOf(req);
@@ -142,7 +180,21 @@ export const createTransfersRouter = (db: DrizzleDb): Router => {
           .run();
       }
 
-      return { clearedAttributionOverrides: clearDanglingOverrides(tx, id, user.id) };
+      const [fromTransactionId, toTransactionId] = [
+        transfer['fromTransactionId'] as number,
+        transfer['toTransactionId'] as number,
+      ];
+      clearRejection(tx, fromTransactionId, toTransactionId, user.id);
+      const rejectedPair = tx
+        .insert(rejectedTransferPairs)
+        .values({ userId: user.id, fromTransactionId, toTransactionId })
+        .returning()
+        .get();
+
+      return {
+        clearedAttributionOverrides: clearDanglingOverrides(tx, id, user.id),
+        rejectedPair: toEntity(rejectedPair),
+      };
     });
 
     res.json(result);

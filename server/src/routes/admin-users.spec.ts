@@ -17,6 +17,7 @@ import { readCookie, SESSION_COOKIE } from '../auth/cookies.js';
 import { apiTokens } from '../schema/api-tokens.js';
 import { ownerOf, PER_USER_TABLES } from '../operations/user-rows.js';
 import { categoryModel } from '../schema/category-model.js';
+import { rejectedTransferPairs } from '../schema/rejected-transfer-pairs.js';
 import { sessions } from '../schema/sessions.js';
 import { users } from '../schema/users.js';
 import type { AdminUser } from '../types.js';
@@ -556,6 +557,16 @@ describe('api: DELETE /api/admin/users/:id', () => {
         metrics: { accuracy: 1, trainedSampleCount: 1, epochsRun: 1 },
         trainedAt: '2026-03-01T10:00:00.000Z',
         schemaVersion: 2,
+      })
+      .run();
+
+    // Written only by `POST /transfers/:id/unlink`, so it has no entity router to sample.
+    app.db
+      .insert(rejectedTransferPairs)
+      .values({
+        userId: user.id,
+        fromTransactionId: fixtures.transactionIds[0],
+        toTransactionId: fixtures.transactionIds[1],
       })
       .run();
   };

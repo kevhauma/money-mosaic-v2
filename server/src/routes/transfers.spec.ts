@@ -284,3 +284,58 @@ describe('POST /api/transfers/:id/unlink', () => {
     );
   });
 });
+
+describe('rejected transfer pairs (TICKET-TRF-07)', () => {
+  type Pair = { id: number; fromTransactionId: number; toTransactionId: number };
+
+  const rejectedPairs = async (app: TestApp, as: TestSession): Promise<Pair[]> =>
+    (await apiJson<Pair[]>(app, '/api/transfers/rejected-pairs', { as })).body;
+
+  const linkedThenUnlinked = async (app: TestApp, as: TestSession, fixtures: EntityFixtures) => {
+    const [from, to] = await legs(app, as, fixtures);
+    const { body } = await link(app, as, linkBody(from, to));
+    const unlinked = await apiJson<{ rejectedPair: Pair }>(
+      app,
+      `/api/transfers/${body.transfer.id}/unlink`,
+      { as, method: 'POST' },
+    );
+    return { from, to, unlinked };
+  };
+
+  it('unlink records the rejected pair, visible to its owner only', async () => {
+    const { app, alice, bob } = await startTwoUserApp();
+    const { from, to, unlinked } = await linkedThenUnlinked(app, alice.session, alice.fixtures);
+
+    expect(unlinked.body.rejectedPair).toEqual({
+      id: expect.any(Number),
+      fromTransactionId: from,
+      toTransactionId: to,
+    });
+    expect(await rejectedPairs(app, alice.session)).toEqual([unlinked.body.rejectedPair]);
+    expect(await rejectedPairs(app, bob.session)).toEqual([]);
+  });
+
+  it('a manual link of the pair, in either orientation, clears the rejection', async () => {
+    const { app, alice } = await startTwoUserApp();
+    const { from, to } = await linkedThenUnlinked(app, alice.session, alice.fixtures);
+
+    const relinked = await link(app, alice.session, linkBody(to, from));
+
+    expect(relinked.status).toBe(201);
+    expect(await rejectedPairs(app, alice.session)).toEqual([]);
+  });
+
+  it('deleting either leg cascades the rejection away', async () => {
+    const { app, alice } = await startTwoUserApp();
+    const { from } = await linkedThenUnlinked(app, alice.session, alice.fixtures);
+
+    const deleted = await apiFetch(app, '/api/transactions/delete', {
+      as: alice.session,
+      method: 'POST',
+      body: { ids: [from] },
+    });
+
+    expect(deleted.status).toBe(200);
+    expect(await rejectedPairs(app, alice.session)).toEqual([]);
+  });
+});

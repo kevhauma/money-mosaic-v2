@@ -81,6 +81,7 @@ const ENDPOINTS: Record<string, Record<string, Endpoint>> = {
   TransfersRepository: {
     getAll: ['GET', '/api/transfers'],
     add: ['POST', '/api/transfers'],
+    getRejectedPairs: ['GET', '/api/transfers/rejected-pairs'],
     // `getByIds` is gone too: its only caller was `TransferCleanupService`, deleted with `remove`
     // below, and the surface spec pinning it was the only thing keeping it alive.
     // `remove` is gone (TICKET-SRV-05). `DELETE /api/transfers/1` still exists, but it removes the

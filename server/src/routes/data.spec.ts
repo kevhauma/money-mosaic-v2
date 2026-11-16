@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { abortOn, apiFetch, apiJson, type TestApp, type TestSession } from '../app.testing.js';
 import { JSON_BODY_LIMIT } from '../app.js';
+import { rejectedTransferPairs } from '../schema/rejected-transfer-pairs.js';
 import { rules } from '../schema/rules.js';
 import { transactions } from '../schema/transactions.js';
 import { transfers } from '../schema/transfers.js';
@@ -393,6 +394,36 @@ describe('POST /api/data/import', () => {
       { mode: 'shared', jointAccountId: accountId },
       { mode: 'shared', jointAccountId: accountId },
     ]);
+  });
+
+  it("points a rejected transfer pair at the importer's renumbered legs (TICKET-TRF-07)", async () => {
+    const { app, alice, bob } = await startTwoUserApp();
+    const [fromTransactionId, toTransactionId] = bob.fixtures.transactionIds;
+    app.db
+      .insert(rejectedTransferPairs)
+      .values({ userId: bob.session.id, fromTransactionId, toTransactionId })
+      .run();
+    const theirBackup = (await exportAs(app, bob.session)).body;
+    expect(theirBackup.tables['rejectedTransferPairs']).toHaveLength(1);
+
+    expect(
+      (await importAs(app, alice.session, { mode: 'replace', data: theirBackup })).status,
+    ).toBe(204);
+
+    const copied = (await apiJson<Row[]>(app, '/api/transactions', { as: alice.session })).body;
+    const [pair] = (
+      await apiJson<Row[]>(app, '/api/transfers/rejected-pairs', { as: alice.session })
+    ).body;
+    expect(copied.map((row) => row.id)).not.toContain(fromTransactionId);
+    expect([pair!['fromTransactionId'], pair!['toTransactionId']]).toEqual(
+      copied.map((row) => row.id),
+    );
+    // bob's own rejection still names his legs.
+    expect(
+      (await apiJson<Row[]>(app, '/api/transfers/rejected-pairs', { as: bob.session })).body.map(
+        (row) => [row['fromTransactionId'], row['toTransactionId']],
+      ),
+    ).toEqual([[fromTransactionId, toTransactionId]]);
   });
 
   it('rejects a document whose rows reference rows it does not contain', async () => {

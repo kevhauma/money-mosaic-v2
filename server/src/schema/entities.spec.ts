@@ -18,6 +18,7 @@ import {
   loans,
   mappingProfiles,
   recurringOverrides,
+  rejectedTransferPairs,
   rules,
   salaryMetadata,
   savingsGoals,
@@ -54,7 +55,7 @@ const AWKWARD_RAW_ROW: Record<string, string> = {
   'Tab\tseparated': 'a\tb',
 };
 
-/** One row in every one of the nineteen tables, all owned by `userId`. */
+/** One row in every one of the twenty tables, all owned by `userId`. */
 const insertEveryTable = (db: DrizzleDb, userId: number): { transactionId: number } => {
   const accountId = db
     .insert(accounts)
@@ -236,6 +237,9 @@ const insertEveryTable = (db: DrizzleDb, userId: number): { transactionId: numbe
       createdAt: '2026-02-05T10:00:00.000Z',
     })
     .run();
+  db.insert(rejectedTransferPairs)
+    .values({ userId, fromTransactionId: transactionId, toTransactionId: counterpartId })
+    .run();
 
   return { transactionId };
 };
@@ -414,7 +418,7 @@ describe('schema: reimbursement lookup', () => {
 });
 
 describe('schema: per-user isolation', () => {
-  it('gives each user their own rows in all nineteen tables, invisible to the other', () => {
+  it('gives each user their own rows in all twenty tables, invisible to the other', () => {
     const { db } = freshDatabase();
     const first = createTestUser(db, 'a');
     const second = createTestUser(db, 'b');
@@ -440,7 +444,7 @@ describe('schema: per-user isolation', () => {
 });
 
 describe('schema: user deletion', () => {
-  it('cascades across all nineteen tables and leaves the other user untouched', () => {
+  it('cascades across all twenty tables and leaves the other user untouched', () => {
     const { sqlite, db } = freshDatabase();
     expect(sqlite.pragma('foreign_keys', { simple: true })).toBe(1);
 

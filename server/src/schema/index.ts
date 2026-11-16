@@ -23,6 +23,7 @@ export * from './import-batches.js';
 export * from './loans.js';
 export * from './mapping-profiles.js';
 export * from './recurring-overrides.js';
+export * from './rejected-transfer-pairs.js';
 export * from './rules.js';
 export * from './salary-metadata.js';
 export * from './savings-goals.js';

@@ -106,7 +106,13 @@ const createFixture = async ({
         provide: TransactionsRepository,
         useValue: { getAll: vi.fn().mockResolvedValue(transactions) },
       },
-      { provide: TransfersRepository, useValue: { getAll: vi.fn().mockResolvedValue([]) } },
+      {
+        provide: TransfersRepository,
+        useValue: {
+          getAll: vi.fn().mockResolvedValue([]),
+          getRejectedPairs: vi.fn().mockResolvedValue([]),
+        },
+      },
       { provide: CategoriesRepository, useValue: { getAll: vi.fn().mockResolvedValue([]) } },
       {
         provide: ForecastSettingsRepository,

@@ -89,7 +89,13 @@ const createFixture = async (
         provide: TransactionsRepository,
         useValue: { getAll: vi.fn().mockResolvedValue(transactions) },
       },
-      { provide: TransfersRepository, useValue: { getAll: vi.fn().mockResolvedValue([]) } },
+      {
+        provide: TransfersRepository,
+        useValue: {
+          getAll: vi.fn().mockResolvedValue([]),
+          getRejectedPairs: vi.fn().mockResolvedValue([]),
+        },
+      },
       { provide: CategoriesRepository, useValue: { getAll: vi.fn().mockResolvedValue([]) } },
       { provide: GoalsRepository, useValue: { getAll: vi.fn().mockResolvedValue([]) } },
       {
@@ -322,7 +328,13 @@ describe('ForecastControlsComponent: the controls move the forecast below them (
           provide: TransactionsRepository,
           useValue: { getAll: vi.fn().mockResolvedValue(transactions) },
         },
-        { provide: TransfersRepository, useValue: { getAll: vi.fn().mockResolvedValue([]) } },
+        {
+          provide: TransfersRepository,
+          useValue: {
+            getAll: vi.fn().mockResolvedValue([]),
+            getRejectedPairs: vi.fn().mockResolvedValue([]),
+          },
+        },
         { provide: CategoriesRepository, useValue: { getAll: vi.fn().mockResolvedValue([]) } },
         { provide: GoalsRepository, useValue: { getAll: vi.fn().mockResolvedValue(goals) } },
         {

@@ -1376,4 +1376,12 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
       'An import that saved your rows is never reported as failed: if categorising or linking fails, you see a warning instead',
     area: 'Import',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-TRF-07'],
+    title:
+      'Imports no longer re-link a transfer you unlinked, or auto-link a transaction you categorised by hand',
+    area: 'Transfers',
+  },
 ];

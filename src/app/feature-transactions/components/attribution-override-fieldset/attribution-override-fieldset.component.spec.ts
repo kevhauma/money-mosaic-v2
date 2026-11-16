@@ -52,7 +52,10 @@ describe('AttributionOverrideFieldsetComponent', () => {
   let component: AttributionOverrideFieldsetComponent;
   const internals = (): Internals => component as unknown as Internals;
 
-  const transfersRepository = { getAll: vi.fn().mockResolvedValue([]) };
+  const transfersRepository = {
+    getAll: vi.fn().mockResolvedValue([]),
+    getRejectedPairs: vi.fn().mockResolvedValue([]),
+  };
 
   const setup = async (jointAccounts: Account[]): Promise<void> => {
     vi.clearAllMocks();

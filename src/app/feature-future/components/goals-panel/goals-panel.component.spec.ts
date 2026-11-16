@@ -94,7 +94,13 @@ const createFixture = async (
         provide: TransactionsRepository,
         useValue: { getAll: vi.fn().mockResolvedValue(transactions) },
       },
-      { provide: TransfersRepository, useValue: { getAll: vi.fn().mockResolvedValue([]) } },
+      {
+        provide: TransfersRepository,
+        useValue: {
+          getAll: vi.fn().mockResolvedValue([]),
+          getRejectedPairs: vi.fn().mockResolvedValue([]),
+        },
+      },
       { provide: CategoriesRepository, useValue: { getAll: vi.fn().mockResolvedValue([]) } },
       {
         provide: ForecastSettingsRepository,
@@ -514,7 +520,13 @@ describe('GoalsPanelComponent: the affordability readout (TICKET-FUT-05)', () =>
           provide: TransactionsRepository,
           useValue: { getAll: vi.fn(() => new Promise(() => {})) },
         },
-        { provide: TransfersRepository, useValue: { getAll: vi.fn(() => new Promise(() => {})) } },
+        {
+          provide: TransfersRepository,
+          useValue: {
+            getAll: vi.fn(() => new Promise(() => {})),
+            getRejectedPairs: vi.fn().mockResolvedValue([]),
+          },
+        },
         { provide: CategoriesRepository, useValue: { getAll: vi.fn().mockResolvedValue([]) } },
       ],
     }).compileComponents();

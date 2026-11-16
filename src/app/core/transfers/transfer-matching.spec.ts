@@ -625,3 +625,69 @@ describe('resolveTransferMatches: TICKET-TRF-05 mutual IBAN corroboration', () =
     ]);
   });
 });
+
+describe('resolveTransferMatches: TICKET-TRF-07 manual categories and rejected pairs', () => {
+  const accounts = [account({ id: 1, iban: 'BE01' }), account({ id: 2, iban: 'BE02' })];
+
+  it('never auto-links a pair with a hand-categorised leg; it lands in ambiguous instead', () => {
+    const transactions = [
+      transaction({ id: 1, accountId: 1, amount: -100, counterpartyIban: 'BE02' }),
+      transaction({ id: 2, accountId: 2, amount: 100, categoryId: 9, categoryManual: true }),
+      transaction({ id: 3, accountId: 1, amount: -40, categoryId: 9, categoryManual: true }),
+      transaction({ id: 4, accountId: 2, amount: 40 }),
+    ];
+
+    const { autoLink, ambiguous } = resolveTransferMatches(
+      transactions,
+      accounts,
+      noCategories,
+      3,
+      true,
+    );
+
+    expect(autoLink).toEqual([]);
+    expect(ambiguous.map(({ from, to }) => [from.id, to.id])).toEqual([
+      [1, 2],
+      [3, 4],
+    ]);
+  });
+
+  it('skips a rejected pair in both passes, in either orientation', () => {
+    const transactions = [
+      transaction({ id: 1, accountId: 1, amount: -100, counterpartyIban: 'BE02' }),
+      transaction({ id: 2, accountId: 2, amount: 100 }),
+      transaction({ id: 3, accountId: 1, amount: -40 }),
+      transaction({ id: 4, accountId: 2, amount: 40 }),
+    ];
+    const rejected = [
+      { fromTransactionId: 1, toTransactionId: 2 },
+      { fromTransactionId: 4, toTransactionId: 3 },
+    ];
+
+    for (const autoLinkMedium of [true, false]) {
+      const result = resolveTransferMatches(
+        transactions,
+        accounts,
+        noCategories,
+        3,
+        autoLinkMedium,
+        rejected,
+      );
+      expect(result).toEqual({ autoLink: [], ambiguous: [] });
+    }
+  });
+
+  it('still pairs a rejected leg with a different counterpart', () => {
+    const transactions = [
+      transaction({ id: 1, accountId: 1, amount: -100, counterpartyIban: 'BE02' }),
+      transaction({ id: 2, accountId: 2, amount: 100 }),
+      transaction({ id: 3, accountId: 2, amount: 100, bookingDate: '2026-07-02' }),
+    ];
+
+    const { autoLink } = resolveTransferMatches(transactions, accounts, noCategories, 3, true, [
+      { fromTransactionId: 1, toTransactionId: 2 },
+    ]);
+
+    expect(autoLink.map(({ from, to }) => [from.id, to.id])).toEqual([[1, 3]]);
+  });
+});

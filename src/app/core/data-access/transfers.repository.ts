@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { ApiClient } from './api-client';
-import type { Transfer } from './entities';
+import type { RejectedTransferPair, Transfer } from './entities';
 
 const PATH = '/transfers';
 
@@ -20,6 +20,10 @@ export class TransfersRepository {
   private readonly api = inject(ApiClient);
 
   getAll = (): Promise<Transfer[]> => this.api.get<Transfer[]>(PATH);
+
+  /** Pairs the user unlinked, which matching never proposes again (TICKET-TRF-07). */
+  getRejectedPairs = (): Promise<RejectedTransferPair[]> =>
+    this.api.get<RejectedTransferPair[]>(`${PATH}/rejected-pairs`);
 
   add = (transfer: Transfer): Promise<number> =>
     this.api.post<{ id: number }>(PATH, transfer).then(({ id }) => id);

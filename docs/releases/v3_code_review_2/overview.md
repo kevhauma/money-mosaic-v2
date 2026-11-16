@@ -15,7 +15,7 @@ The list is in recommended build order: restore and import paths that lose or re
 - [x] [TICKET-SRV-19](../../server/tickets/TICKET-SRV-19-transaction-delete-clears-reimbursement-overrides.md) — Deleting transactions clears overrides naming their deleted transfers (CR6-7) — independent
 - [x] [TICKET-IMP-20](../../import/tickets/TICKET-IMP-20-wizard-pipelines-survive-errors.md) — The import wizard survives a failed parse or duplicate scan (CR6-2) — independent
 - [x] [TICKET-IMP-21](../../import/tickets/TICKET-IMP-21-commit-point-of-no-return.md) — A committed import is never reported as failed (CR5-6, CR6-A3) — independent
-- [ ] [TICKET-TRF-07](../../transfers/tickets/TICKET-TRF-07-auto-link-respects-manual-category.md) — Auto-link never clears a hand-set category or re-links an unlinked pair (CR5-3) — independent
+- [x] [TICKET-TRF-07](../../transfers/tickets/TICKET-TRF-07-auto-link-respects-manual-category.md) — Auto-link never clears a hand-set category or re-links an unlinked pair (CR5-3) — independent
 - [ ] [TICKET-CAT-13](../../categories/tickets/TICKET-CAT-13-merchant-rules-top-precedence.md) — "Always categorise" and accepted ML rules take top precedence (CR6-8) — independent
 - [ ] [TICKET-IMP-24](../../import/tickets/TICKET-IMP-24-fingerprint-normalised-iban.md) — The duplicate fingerprint uses the normalised IBAN (CR6-18, part) — after CAT-14 if `normalizeIban` moves to `shared/` there
 - [ ] [TICKET-SRV-21](../../server/tickets/TICKET-SRV-21-import-commit-skips-duplicate-fingerprints.md) — The server skips already-present fingerprints on import commit (CR6-18 part, CR6-A4) — after IMP-24

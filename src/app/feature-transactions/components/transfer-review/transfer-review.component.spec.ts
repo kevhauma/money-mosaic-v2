@@ -7,6 +7,7 @@ import {
   TransactionsRepository,
   TransfersRepository,
   type Account,
+  type RejectedTransferPair,
   type Transaction,
   type Transfer,
 } from '@/core/data-access';
@@ -80,6 +81,7 @@ describe('TransferReviewComponent: the review trigger states its status (TICKET-
   const render = async (options: {
     transactions?: Transaction[];
     transfers?: Transfer[];
+    rejectedPairs?: RejectedTransferPair[];
     accounts?: Account[];
   }): Promise<{ fixture: ComponentFixture<TransferReviewComponent>; element: HTMLElement }> => {
     await TestBed.configureTestingModule({
@@ -93,7 +95,10 @@ describe('TransferReviewComponent: the review trigger states its status (TICKET-
         },
         {
           provide: TransfersRepository,
-          useValue: { getAll: vi.fn().mockResolvedValue(options.transfers ?? []) },
+          useValue: {
+            getAll: vi.fn().mockResolvedValue(options.transfers ?? []),
+            getRejectedPairs: vi.fn().mockResolvedValue(options.rejectedPairs ?? []),
+          },
         },
         {
           provide: AccountsRepository,
@@ -143,6 +148,22 @@ describe('TransferReviewComponent: the review trigger states its status (TICKET-
     expect(element.textContent).toContain('need');
   });
 
+  it('does not list a pair the user unlinked, but still lists its legs with other counterparts (TICKET-TRF-07)', async () => {
+    const { fixture } = await render({
+      transactions: [...ambiguousSet, transaction({ id: 4, accountId: 2, amount: 500 })],
+      rejectedPairs: [{ id: 1, fromTransactionId: 1, toTransactionId: 2 }],
+      accounts,
+    });
+    const internals = fixture.componentInstance as unknown as {
+      ambiguousCandidates: () => { from: Transaction; to: Transaction }[];
+    };
+
+    expect(internals.ambiguousCandidates().map(({ from, to }) => [from.id, to.id])).toEqual([
+      [1, 3],
+      [1, 4],
+    ]);
+  });
+
   it('reads as resolved, not merely empty, when pairs are linked and none are pending', async () => {
     const { fixture, element } = await render({
       transactions: [
@@ -167,7 +188,13 @@ describe('TransferReviewComponent: the review trigger states its status (TICKET-
         ...provideFakeApi(),
         provideRouter([]),
         { provide: TransactionsRepository, useValue: { getAll: vi.fn().mockResolvedValue([]) } },
-        { provide: TransfersRepository, useValue: { getAll: vi.fn().mockResolvedValue([]) } },
+        {
+          provide: TransfersRepository,
+          useValue: {
+            getAll: vi.fn().mockResolvedValue([]),
+            getRejectedPairs: vi.fn().mockResolvedValue([]),
+          },
+        },
         {
           provide: AccountsRepository,
           useValue: { getAll: vi.fn().mockResolvedValue([]), update: vi.fn().mockResolvedValue(1) },

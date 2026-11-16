@@ -34,7 +34,10 @@ const transfer = (overrides: Partial<Transfer> = {}): Transfer => ({
 });
 
 describe('TransfersStore: link/unlink mirror transferId into TransactionsStore (TICKET-TEST-01)', () => {
-  const transfersRepository = { getAll: vi.fn().mockResolvedValue([]) };
+  const transfersRepository = {
+    getAll: vi.fn().mockResolvedValue([]),
+    getRejectedPairs: vi.fn().mockResolvedValue([]),
+  };
   const transferLinkingService = { linkManually: vi.fn(), unlink: vi.fn() };
   const transferMatchingService = { runAndPersist: vi.fn().mockResolvedValue([]) };
   const transferSettingsStore = { matchWindowDays: () => 3, autoLinkMediumConfidence: () => true };
@@ -75,10 +78,18 @@ describe('TransfersStore: link/unlink mirror transferId into TransactionsStore (
       ],
     });
 
+    // TICKET-TRF-07: a rejection of this pair (in the other orientation) goes with the link;
+    // an unrelated one stays.
+    transfersRepository.getRejectedPairs.mockResolvedValueOnce([
+      { id: 5, fromTransactionId: 2, toTransactionId: 1 },
+      { id: 6, fromTransactionId: 1, toTransactionId: 3 },
+    ]);
     const store = TestBed.inject(TransfersStore);
+    await store.hydrate();
     await store.link(from, to);
 
     expect(store.transfers().some((t) => t.id === 42)).toBe(true);
+    expect(store.rejectedPairs()).toEqual([{ id: 6, fromTransactionId: 1, toTransactionId: 3 }]);
     const byId = new Map(transactionsStore.transactions().map((t) => [t.id, t]));
     expect(byId.get(1)?.transferId).toBe(42);
     expect(byId.get(2)?.transferId).toBe(42);
@@ -123,7 +134,11 @@ describe('TransfersStore: link/unlink mirror transferId into TransactionsStore (
     transfersRepository.getAll.mockResolvedValue([
       transfer({ id: 42, fromTransactionId: 1, toTransactionId: 2 }),
     ]);
-    transferLinkingService.unlink.mockResolvedValue({ clearedAttributionOverrides: [] });
+    const rejectedPair = { id: 5, fromTransactionId: 1, toTransactionId: 2 };
+    transferLinkingService.unlink.mockResolvedValue({
+      clearedAttributionOverrides: [],
+      rejectedPair,
+    });
 
     const store = TestBed.inject(TransfersStore);
     await store.hydrate();
@@ -132,6 +147,8 @@ describe('TransfersStore: link/unlink mirror transferId into TransactionsStore (
 
     expect(transferLinkingService.unlink).toHaveBeenCalledWith(expect.objectContaining({ id: 42 }));
     expect(store.transfers().some((t) => t.id === 42)).toBe(false);
+    // TICKET-TRF-07: the rejection is mirrored so transfer review stops proposing the pair.
+    expect(store.rejectedPairs()).toEqual([rejectedPair]);
     const byId = new Map(transactionsStore.transactions().map((t) => [t.id, t]));
     expect(byId.get(1)?.transferId).toBeUndefined();
     expect(byId.get(2)?.transferId).toBeUndefined();
@@ -237,7 +254,7 @@ describe('TransfersStore: link/unlink mirror transferId into TransactionsStore (
 });
 
 describe('TransfersStore: hydrate (TICKET-PERF-05)', () => {
-  const transfersRepository = { getAll: vi.fn() };
+  const transfersRepository = { getAll: vi.fn(), getRejectedPairs: vi.fn().mockResolvedValue([]) };
   const transferLinkingService = { linkManually: vi.fn(), unlink: vi.fn() };
   const transferMatchingService = { runAndPersist: vi.fn() };
   const transferSettingsStore = { matchWindowDays: () => 3, autoLinkMediumConfidence: () => true };

@@ -132,8 +132,10 @@ cannot change hands between the check and the write.
   confidence }`, `linkedAt` optional) → `{ transfer, updatedTransactions }`, writing the link and
   stamping both legs, whose category it clears (a transfer is neither spending nor income).
   `POST /api/transfers/link/batch` takes an array of those and links a whole auto-matching pass in one
-  transaction. `POST /api/transfers/:id/unlink` → `{ clearedAttributionOverrides }`, removing the row,
-  clearing both stamps and dropping any `attributionOverride.reimbursementTransferId` that named it.
+  transaction. `POST /api/transfers/:id/unlink` → `{ clearedAttributionOverrides, rejectedPair }`,
+  removing the row, clearing both stamps and dropping any `attributionOverride.reimbursementTransferId`
+  that named it. It also records the pair as rejected, so auto-link never re-links it; linking the
+  pair again clears that. `GET /api/transfers/rejected-pairs` lists the rejected pairs (TICKET-TRF-07).
 - **Accounts** — `DELETE /api/accounts/:id` answers **200 with the cascade report** rather than 204:
   the account, its transactions and their transfers go, and a linked transaction in *another* account
   has its `transferId` cleared (the half no foreign key can do).

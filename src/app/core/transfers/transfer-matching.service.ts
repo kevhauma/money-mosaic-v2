@@ -3,6 +3,7 @@ import {
   AccountsRepository,
   CategoriesRepository,
   TransactionsRepository,
+  TransfersRepository,
   type Transfer,
 } from '@/core/data-access';
 import { resolveTransferMatches } from './transfer-matching';
@@ -13,6 +14,7 @@ export class TransferMatchingService {
   private readonly transactionsRepository = inject(TransactionsRepository);
   private readonly accountsRepository = inject(AccountsRepository);
   private readonly categoriesRepository = inject(CategoriesRepository);
+  private readonly transfersRepository = inject(TransfersRepository);
   private readonly transferLinkingService = inject(TransferLinkingService);
 
   /** Re-scans the whole dataset (not just newly imported rows) and auto-links every safe match (FR-TRF-2). */
@@ -20,10 +22,11 @@ export class TransferMatchingService {
     windowDays: number,
     autoLinkMediumConfidence: boolean,
   ): Promise<Transfer[]> => {
-    const [transactions, accounts, categories] = await Promise.all([
+    const [transactions, accounts, categories, rejectedPairs] = await Promise.all([
       this.transactionsRepository.getAll(),
       this.accountsRepository.getAll(),
       this.categoriesRepository.getAll(),
+      this.transfersRepository.getRejectedPairs(),
     ]);
     const { autoLink } = resolveTransferMatches(
       transactions,
@@ -31,6 +34,7 @@ export class TransferMatchingService {
       categories,
       windowDays,
       autoLinkMediumConfidence,
+      rejectedPairs,
     );
 
     const results = await this.transferLinkingService.linkAutoBatch(autoLink);

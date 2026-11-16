@@ -128,7 +128,10 @@ describe('TransactionEditFormComponent: manual attribution override (TICKET-TXN-
   const internals = (): Internals => component as unknown as Internals;
 
   const accountsRepository = { getAll: vi.fn().mockResolvedValue([]) };
-  const transfersRepository = { getAll: vi.fn().mockResolvedValue([]) };
+  const transfersRepository = {
+    getAll: vi.fn().mockResolvedValue([]),
+    getRejectedPairs: vi.fn().mockResolvedValue([]),
+  };
 
   const setup = async (accounts: Account[]): Promise<void> => {
     vi.clearAllMocks();

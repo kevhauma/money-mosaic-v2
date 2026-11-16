@@ -112,7 +112,13 @@ const writeBody = (request: HttpRequest<unknown>, nextId: () => number): unknown
   if (last === 'bulk' && request.method === 'POST')
     return { ids: (body as unknown[]).map(() => nextId()) };
   if (last === 'bulk') return { updated: (body as unknown[]).length };
-  if (last === 'delete' || last === 'unlink' || request.method === 'DELETE') return EMPTY_CASCADE;
+  // The unlink records the rejected pair (TICKET-TRF-07); the fake does not know the legs.
+  if (last === 'unlink')
+    return {
+      ...EMPTY_CASCADE,
+      rejectedPair: { id: nextId(), fromTransactionId: 0, toTransactionId: 0 },
+    };
+  if (last === 'delete' || request.method === 'DELETE') return EMPTY_CASCADE;
   if (segments[1] === 'settings') return body;
 
   return { ...(body as Record<string, unknown>), id: nextId() };

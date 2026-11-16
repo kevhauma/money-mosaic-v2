@@ -27,4 +27,15 @@ describe('TransfersRepository', () => {
       ),
     ).toBe(16);
   });
+
+  it('getRejectedPairs reads the pairs the user unlinked (TICKET-TRF-07)', async () => {
+    const pair = { id: 3, fromTransactionId: 10, toTransactionId: 11 };
+    expect(
+      await callApi(
+        () => repository().getRejectedPairs(),
+        { method: 'GET', url: '/api/transfers/rejected-pairs' },
+        [pair],
+      ),
+    ).toEqual([pair]);
+  });
 });

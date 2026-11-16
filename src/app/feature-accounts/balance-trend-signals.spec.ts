@@ -48,7 +48,10 @@ const transaction = (overrides: Partial<Transaction> = {}): Transaction => ({
 describe('balanceTrendSignals', () => {
   const accountsRepository = { getAll: vi.fn().mockResolvedValue([]) };
   const transactionsRepository = { getAll: vi.fn().mockResolvedValue([]) };
-  const transfersRepository = { getAll: vi.fn().mockResolvedValue([]) };
+  const transfersRepository = {
+    getAll: vi.fn().mockResolvedValue([]),
+    getRejectedPairs: vi.fn().mockResolvedValue([]),
+  };
   const categoriesRepository = { getAll: vi.fn().mockResolvedValue([]) };
 
   beforeEach(() => {

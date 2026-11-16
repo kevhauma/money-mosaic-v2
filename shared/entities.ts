@@ -78,6 +78,13 @@ export type Transfer = {
   linkedAt: string;
 };
 
+/** A pair the user unlinked, which auto-link never proposes again (TICKET-TRF-07). */
+export type RejectedTransferPair = {
+  id?: number;
+  fromTransactionId: number;
+  toTransactionId: number;
+};
+
 export type TransferSettings = {
   id?: number;
   matchWindowDays: number;

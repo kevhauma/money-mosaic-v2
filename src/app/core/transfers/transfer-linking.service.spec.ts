@@ -160,13 +160,14 @@ describe('TransferLinkingService', () => {
     const request = http().expectOne('/api/transfers/42/unlink');
 
     expect(request.request.method).toBe('POST');
-    request.flush({
+    const answer = {
       clearedAttributionOverrides: [{ id: 20, attributionOverride: { mode: 'shared' } }],
-    });
+      // TICKET-TRF-07: the rejection the unlink recorded.
+      rejectedPair: { id: 3, fromTransactionId: 10, toTransactionId: 11 },
+    };
+    request.flush(answer);
 
-    expect(await settled).toEqual({
-      clearedAttributionOverrides: [{ id: 20, attributionOverride: { mode: 'shared' } }],
-    });
+    expect(await settled).toEqual(answer);
   });
 
   it('unlink reports nothing cleared when no transaction referenced the transfer', async () => {

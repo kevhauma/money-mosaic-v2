@@ -84,7 +84,10 @@ describe('StatsStore: scoped by STATS_SCOPE (TICKET-ACC-14)', () => {
         { provide: TransactionsRepository, useValue: { getAll: vi.fn().mockResolvedValue([]) } },
         {
           provide: TransfersRepository,
-          useValue: { getAll: vi.fn().mockResolvedValue([checkingToSavings]) },
+          useValue: {
+            getAll: vi.fn().mockResolvedValue([checkingToSavings]),
+            getRejectedPairs: vi.fn().mockResolvedValue([]),
+          },
         },
         { provide: CategoriesRepository, useValue: { getAll: vi.fn().mockResolvedValue([]) } },
       ],

@@ -85,6 +85,7 @@ export class TransferReviewComponent {
         this.categoriesStore.categories(),
         this.settingsStore.matchWindowDays(),
         this.settingsStore.autoLinkMediumConfidence(),
+        this.transfersStore.rejectedPairs(),
       ).ambiguous,
   );
 

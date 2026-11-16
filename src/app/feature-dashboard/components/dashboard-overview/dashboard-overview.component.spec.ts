@@ -229,7 +229,10 @@ describe('DashboardOverviewComponent', () => {
           provideEchartsCore({ echarts }),
           {
             provide: TransfersRepository,
-            useValue: { getAll: vi.fn(() => new Promise(() => {})) },
+            useValue: {
+              getAll: vi.fn(() => new Promise(() => {})),
+              getRejectedPairs: vi.fn().mockResolvedValue([]),
+            },
           },
         ],
         deferBlockBehavior: DeferBlockBehavior.Manual,

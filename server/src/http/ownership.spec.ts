@@ -24,6 +24,7 @@ const EXPECTED_REFERENCES: Record<string, string[]> = {
   transactions: ['accountId', 'categoryId', 'transferId', 'importBatchId'],
   transfers: ['fromTransactionId', 'toTransactionId'],
   recurringOverrides: ['anchorTransactionId', 'mergedIntoTransactionId'],
+  rejectedTransferPairs: ['fromTransactionId', 'toTransactionId'],
   loans: ['categoryId'],
   importBatches: ['accountId', 'mappingProfileId'],
   mappingProfiles: ['defaultAccountId'],

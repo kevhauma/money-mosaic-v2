@@ -108,7 +108,13 @@ describe('AccountInsightsComponent (TICKET-ACC-14)', () => {
           useValue: { getAll: vi.fn().mockResolvedValue([checking]) },
         },
         { provide: TransactionsRepository, useValue: transactionsRepository },
-        { provide: TransfersRepository, useValue: { getAll: vi.fn().mockResolvedValue([]) } },
+        {
+          provide: TransfersRepository,
+          useValue: {
+            getAll: vi.fn().mockResolvedValue([]),
+            getRejectedPairs: vi.fn().mockResolvedValue([]),
+          },
+        },
         { provide: CategoriesRepository, useValue: { getAll: vi.fn().mockResolvedValue([]) } },
       ],
       // The panels sit in `@defer (on viewport)`, which jsdom can never trigger; each has its own spec.

@@ -85,7 +85,10 @@ describe('AccountsStore: savings movements still count toward balances (TICKET-T
 describe('AccountsStore: dataReady mirrors TransactionsStore/TransfersStore hydration (TICKET-PERF-05)', () => {
   const accountsRepository = { getAll: vi.fn().mockResolvedValue([]) };
   const transactionsRepository = { getAll: vi.fn().mockResolvedValue([]) };
-  const transfersRepository = { getAll: vi.fn().mockResolvedValue([]) };
+  const transfersRepository = {
+    getAll: vi.fn().mockResolvedValue([]),
+    getRejectedPairs: vi.fn().mockResolvedValue([]),
+  };
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -246,7 +249,10 @@ describe('AccountsStore: contribution-based net worth for joint accounts (TICKET
     update: vi.fn().mockResolvedValue(1),
   };
   const transactionsRepository = { getAll: vi.fn().mockResolvedValue([]) };
-  const transfersRepository = { getAll: vi.fn().mockResolvedValue([]) };
+  const transfersRepository = {
+    getAll: vi.fn().mockResolvedValue([]),
+    getRejectedPairs: vi.fn().mockResolvedValue([]),
+  };
   const categoriesRepository = { getAll: vi.fn().mockResolvedValue([]) };
 
   const neutralCategory: Category = {
@@ -379,7 +385,10 @@ describe('AccountsStore: manual attributionOverride reweights net worth (TICKET-
     update: vi.fn().mockResolvedValue(1),
   };
   const transactionsRepository = { getAll: vi.fn().mockResolvedValue([]) };
-  const transfersRepository = { getAll: vi.fn().mockResolvedValue([]) };
+  const transfersRepository = {
+    getAll: vi.fn().mockResolvedValue([]),
+    getRejectedPairs: vi.fn().mockResolvedValue([]),
+  };
   const categoriesRepository = { getAll: vi.fn().mockResolvedValue([]) };
 
   beforeEach(() => {
@@ -478,7 +487,10 @@ describe('AccountsStore: nullified transactions do not affect net worth (TICKET-
     getAll: vi.fn().mockResolvedValue([]),
     update: vi.fn().mockResolvedValue(1),
   };
-  const transfersRepository = { getAll: vi.fn().mockResolvedValue([]) };
+  const transfersRepository = {
+    getAll: vi.fn().mockResolvedValue([]),
+    getRejectedPairs: vi.fn().mockResolvedValue([]),
+  };
   const categoriesRepository = { getAll: vi.fn().mockResolvedValue([]) };
 
   beforeEach(() => {
@@ -545,7 +557,10 @@ describe('AccountsStore: removeAccount cascades to entities, transactions, and t
     update: vi.fn().mockResolvedValue(1),
   };
   const transactionsRepository = { getAll: vi.fn().mockResolvedValue([]) };
-  const transfersRepository = { getAll: vi.fn().mockResolvedValue([]) };
+  const transfersRepository = {
+    getAll: vi.fn().mockResolvedValue([]),
+    getRejectedPairs: vi.fn().mockResolvedValue([]),
+  };
   const categoriesRepository = { getAll: vi.fn().mockResolvedValue([]) };
   const accountDeletionService = { deleteAccount: vi.fn(), clearTransactions: vi.fn() };
 
@@ -657,7 +672,10 @@ describe('AccountsStore: removeAccount cascades to entities, transactions, and t
 describe('AccountsStore: per-account net-worth contributions (TICKET-FUT-08)', () => {
   const accountsRepository = { getAll: vi.fn().mockResolvedValue([]), update: vi.fn() };
   const transactionsRepository = { getAll: vi.fn().mockResolvedValue([]) };
-  const transfersRepository = { getAll: vi.fn().mockResolvedValue([]) };
+  const transfersRepository = {
+    getAll: vi.fn().mockResolvedValue([]),
+    getRejectedPairs: vi.fn().mockResolvedValue([]),
+  };
   const categoriesRepository = { getAll: vi.fn().mockResolvedValue([]) };
 
   beforeEach(() => {

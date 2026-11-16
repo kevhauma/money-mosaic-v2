@@ -79,9 +79,10 @@ import { transfers } from '../schema/transfers.js';
  * in the same change as any migration that alters what a document carries — `data.spec.ts` pins the
  * refusal of a higher number, not the number itself, since there is no second declaration of the
  * schema left to compare against. 17 is TICKET-SRV-10's `uiPreferences`, a table the document now
- * carries; a v16 backup simply arrives without it, which reads as the unwritten row it was.
+ * carries; a v16 backup simply arrives without it, which reads as the unwritten row it was. 18 is
+ * TICKET-TRF-07's `rejectedTransferPairs`; an older backup arrives with no rejections, as it had none.
  */
-export const DATA_SCHEMA_VERSION = 17;
+export const DATA_SCHEMA_VERSION = 18;
 
 /** Columns the server computes, which are neither exported nor accepted back (`ParseOptions`). */
 const derivedOf = (table: PerUserTable): readonly string[] =>

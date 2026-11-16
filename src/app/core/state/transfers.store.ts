@@ -17,7 +17,12 @@ import {
   setAllEntities,
   withEntities,
 } from '@ngrx/signals/entities';
-import { TransfersRepository, type Transaction, type Transfer } from '@/core/data-access';
+import {
+  TransfersRepository,
+  type RejectedTransferPair,
+  type Transaction,
+  type Transfer,
+} from '@/core/data-access';
 import { TransferLinkingService, TransferMatchingService } from '@/core/transfers';
 import { TransactionsStore } from './transactions.store';
 import { TransferSettingsStore } from './transfer-settings.store';
@@ -44,7 +49,8 @@ export const TransfersStore = signalStore(
     /** Keyed by the transfer's own id, for resolving a `attributionOverride.reimbursementTransferId` (TICKET-TXN-03). */
     transfersById: computed(() => new Map(entities().map((transfer) => [transfer.id!, transfer]))),
   })),
-  withState({ hydrated: false }),
+  // `rejectedPairs`: pairs the user unlinked, which transfer review never proposes (TICKET-TRF-07).
+  withState({ hydrated: false, rejectedPairs: [] as RejectedTransferPair[] }),
   withHydrationState(),
   withMethods((store) => {
     const transfersRepository = inject(TransfersRepository);
@@ -56,9 +62,14 @@ export const TransfersStore = signalStore(
      * signed-in user changes (TICKET-SRV-06, TICKET-AUTH-02).
      */
     const { hydrate, retry, reset } = createHydration(store, () =>
-      transfersRepository.getAll().then((transfers) => {
-        patchState(store, setAllEntities(transfers, transferConfig), { hydrated: true });
-      }),
+      Promise.all([transfersRepository.getAll(), transfersRepository.getRejectedPairs()]).then(
+        ([transfers, rejectedPairs]) => {
+          patchState(store, setAllEntities(transfers, transferConfig), {
+            hydrated: true,
+            rejectedPairs,
+          });
+        },
+      ),
     );
 
     return {
@@ -71,7 +82,16 @@ export const TransfersStore = signalStore(
           fromTransaction,
           toTransaction,
         );
-        patchState(store, addEntity(transfer, transferConfig));
+        // The server dropped any rejection of this pair along with the link (TICKET-TRF-07).
+        const linkedPair = new Set([fromTransaction.id, toTransaction.id]);
+        patchState(store, addEntity(transfer, transferConfig), {
+          rejectedPairs: store
+            .rejectedPairs()
+            .filter(
+              (pair) =>
+                !(linkedPair.has(pair.fromTransactionId) && linkedPair.has(pair.toTransactionId)),
+            ),
+        });
         transactionsStore.patchMany(
           updatedTransactions.map((transaction) => ({
             id: transaction.id!,
@@ -88,9 +108,12 @@ export const TransfersStore = signalStore(
         const transfer = store.transfers().find((candidate) => candidate.id === transferId);
         if (!transfer) return;
 
-        const { clearedAttributionOverrides } = await transferLinkingService.unlink(transfer);
+        const { clearedAttributionOverrides, rejectedPair } =
+          await transferLinkingService.unlink(transfer);
 
-        patchState(store, removeEntity(transferId));
+        patchState(store, removeEntity(transferId), {
+          rejectedPairs: [...store.rejectedPairs(), rejectedPair],
+        });
         transactionsStore.patchMany([
           { id: transfer.fromTransactionId, changes: { transferId: undefined } },
           { id: transfer.toTransactionId, changes: { transferId: undefined } },

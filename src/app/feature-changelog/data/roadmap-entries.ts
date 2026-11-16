@@ -89,11 +89,6 @@ export const ROADMAP_ENTRIES: readonly RoadmapEntry[] = [
     area: 'Transactions',
   },
   {
-    ticketId: 'TICKET-TRF-07',
-    title: 'Imports never undo a transfer you unlinked or a category you set by hand',
-    area: 'Transfers',
-  },
-  {
     ticketId: 'TICKET-TRF-08',
     title: 'The transfer settings form shows your saved settings',
     area: 'Transfers',

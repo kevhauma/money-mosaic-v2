@@ -1,4 +1,4 @@
-import type { Account, Category, Transaction } from '@/core/data-access';
+import type { Account, Category, RejectedTransferPair, Transaction } from '@/core/data-access';
 // Deep import (not the `@/core/accounts` barrel): kept from when that barrel's
 // account-deletion.service.ts imported `@/core/transfers`, which made the pair a cycle.
 import { resolveCoOwnerByIban } from '@/core/accounts/joint-owner-lookup';
@@ -22,7 +22,19 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const daysBetween = (a: string, b: string): number =>
   Math.abs(new Date(a).getTime() - new Date(b).getTime()) / MS_PER_DAY;
 
-const isCandidatePair = (a: Transaction, b: Transaction, windowDays: number): boolean =>
+/** Order-independent key of a pair, so A↔B and B↔A are the same pair. */
+const pairKey = (a: number, b: number): string => (a < b ? `${a}:${b}` : `${b}:${a}`);
+
+/** Pairs the user unlinked — never proposed again, in either pass (TICKET-TRF-07). */
+type RejectedPairKeys = ReadonlySet<string>;
+
+const isCandidatePair = (
+  a: Transaction,
+  b: Transaction,
+  windowDays: number,
+  rejected: RejectedPairKeys,
+): boolean =>
+  !rejected.has(pairKey(a.id!, b.id!)) &&
   a.accountId !== b.accountId &&
   a.amount !== 0 &&
   a.amount === -b.amount &&
@@ -168,6 +180,7 @@ type HighConfidencePass = {
   buckets: Map<number, Transaction[]>;
   accountsById: Map<number, Account>;
   windowDays: number;
+  rejected: RejectedPairKeys;
   matches: TransferCandidate[];
   consumed: Set<number>;
 };
@@ -182,7 +195,7 @@ const corroboratedCandidates = (
     (other) =>
       other.id !== transaction.id &&
       !pass.consumed.has(other.id!) &&
-      isCandidatePair(transaction, other, pass.windowDays) &&
+      isCandidatePair(transaction, other, pass.windowDays, pass.rejected) &&
       accept(ibanCorroboration(transaction, other, pass.accountsById)),
   );
 
@@ -253,11 +266,13 @@ const findHighConfidenceMatches = (
   accountsById: Map<number, Account>,
   windowDays: number,
   contributionIds: ReadonlySet<number>,
+  rejected: RejectedPairKeys,
 ): { matches: TransferCandidate[]; consumed: Set<number> } => {
   const pass: HighConfidencePass = {
     buckets: bucketByAbsAmount(unlinked),
     accountsById,
     windowDays,
+    rejected,
     matches: [],
     consumed: new Set<number>(),
   };
@@ -273,13 +288,15 @@ const findMediumConfidenceMatches = (
   remaining: Transaction[],
   windowDays: number,
   autoLinkMediumConfidence: boolean,
+  rejected: RejectedPairKeys,
 ): { autoLink: TransferCandidate[]; ambiguous: TransferCandidate[] } => {
   const buckets = bucketByAbsAmount(remaining);
   const candidatesByTransactionId = new Map<number, Transaction[]>(
     remaining.map((transaction) => [
       transaction.id!,
       (buckets.get(Math.abs(transaction.amount)) ?? []).filter(
-        (other) => other.id !== transaction.id && isCandidatePair(transaction, other, windowDays),
+        (other) =>
+          other.id !== transaction.id && isCandidatePair(transaction, other, windowDays, rejected),
       ),
     ]),
   );
@@ -290,9 +307,9 @@ const findMediumConfidenceMatches = (
 
   for (const transaction of remaining) {
     for (const match of candidatesByTransactionId.get(transaction.id!) ?? []) {
-      const pairKey = [transaction.id!, match.id!].sort((a, b) => a - b).join(':');
-      if (seenPairs.has(pairKey)) continue;
-      seenPairs.add(pairKey);
+      const key = pairKey(transaction.id!, match.id!);
+      if (seenPairs.has(key)) continue;
+      seenPairs.add(key);
 
       const unique =
         candidatesByTransactionId.get(transaction.id!)!.length === 1 &&
@@ -320,6 +337,10 @@ const findMediumConfidenceMatches = (
  * High confidence weighs the same suspicion rather than ignoring it (TICKET-TRF-05): it prefers
  * mutually IBAN-corroborated pairs, and only falls back to a suspected contribution when nothing
  * else corroborates. A `neutral`-tagged transaction is excluded from both passes outright.
+ *
+ * TICKET-TRF-07: a pair the user unlinked (`rejectedPairs`) is never proposed again, though each
+ * leg may still pair elsewhere; and a pair with a hand-categorised leg is never auto-linked —
+ * linking clears the category, so it goes to `ambiguous` for the user to decide.
  */
 export const resolveTransferMatches = (
   transactions: Transaction[],
@@ -327,7 +348,11 @@ export const resolveTransferMatches = (
   categories: Category[],
   windowDays: number,
   autoLinkMediumConfidence: boolean,
+  rejectedPairs: readonly RejectedTransferPair[] = [],
 ): TransferMatchResult => {
+  const rejected = new Set(
+    rejectedPairs.map((pair) => pairKey(pair.fromTransactionId, pair.toTransactionId)),
+  );
   const accountsById = new Map(accounts.map((account) => [account.id!, account]));
   const categoriesById = new Map(categories.map((category) => [category.id!, category]));
   const ownIbans = ownAccountIbans(accounts);
@@ -356,6 +381,7 @@ export const resolveTransferMatches = (
     accountsById,
     windowDays,
     contributionIds,
+    rejected,
   );
   const remaining = unlinked
     .filter((transaction) => !highConfidence.consumed.has(transaction.id!))
@@ -364,10 +390,14 @@ export const resolveTransferMatches = (
     remaining,
     windowDays,
     autoLinkMediumConfidence,
+    rejected,
   );
 
+  const found = [...highConfidence.matches, ...mediumConfidence.autoLink];
+  const hasManualLeg = ({ from, to }: TransferCandidate): boolean =>
+    from.categoryManual === true || to.categoryManual === true;
   return {
-    autoLink: [...highConfidence.matches, ...mediumConfidence.autoLink],
-    ambiguous: mediumConfidence.ambiguous,
+    autoLink: found.filter((candidate) => !hasManualLeg(candidate)),
+    ambiguous: [...mediumConfidence.ambiguous, ...found.filter(hasManualLeg)],
   };
 };

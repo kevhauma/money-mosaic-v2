@@ -5,6 +5,7 @@ import {
   CategoriesStore,
   TransactionsStore,
   TransferSettingsStore,
+  TransfersStore,
 } from '@/core/state';
 import { LoadingSkeletonComponent, PaperComponent, TypographyComponent } from '@/shared/ui';
 import { UNCATEGORISED_SENTINEL } from '@/shared/utils';
@@ -21,6 +22,7 @@ export class ActionQueuePanelComponent {
   private readonly accountsStore = inject(AccountsStore);
   private readonly categoriesStore = inject(CategoriesStore);
   private readonly transferSettingsStore = inject(TransferSettingsStore);
+  private readonly transfersStore = inject(TransfersStore);
 
   protected readonly uncategorisedSentinel = UNCATEGORISED_SENTINEL;
 
@@ -33,6 +35,7 @@ export class ActionQueuePanelComponent {
         this.categoriesStore.categories(),
         this.transferSettingsStore.matchWindowDays(),
         this.transferSettingsStore.autoLinkMediumConfidence(),
+        this.transfersStore.rejectedPairs(),
       ).ambiguous.length,
   );
 }

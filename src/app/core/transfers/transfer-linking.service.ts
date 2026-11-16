@@ -1,5 +1,10 @@
 import { Injectable, inject } from '@angular/core';
-import { ApiClient, type Transaction, type Transfer } from '@/core/data-access';
+import {
+  ApiClient,
+  type RejectedTransferPair,
+  type Transaction,
+  type Transfer,
+} from '@/core/data-access';
 import type { TransferCleanupResult } from './transfer-cleanup-result';
 import type { TransferCandidate } from './transfer-matching';
 
@@ -92,9 +97,15 @@ export class TransferLinkingService {
    * pointed at this transfer (TICKET-TXN-03) — the reference would otherwise name nothing, silently
    * un-suppressing a leg that was never re-checked. `mode`/`jointAccountId` are kept; only the stale
    * reference is dropped, in the same transaction as the unlink.
+   *
+   * Also records the pair as rejected, so auto-link never re-links it (TICKET-TRF-07); the response
+   * carries the new row for the store to mirror.
    */
   unlink = (
     transfer: Transfer,
-  ): Promise<Pick<TransferCleanupResult, 'clearedAttributionOverrides'>> =>
-    this.api.post(`/transfers/${transfer.id!}/unlink`, {});
+  ): Promise<
+    Pick<TransferCleanupResult, 'clearedAttributionOverrides'> & {
+      rejectedPair: RejectedTransferPair;
+    }
+  > => this.api.post(`/transfers/${transfer.id!}/unlink`, {});
 }

@@ -30,6 +30,7 @@ import type {
   MappingProfile,
   RecentRange,
   RecurringOverride,
+  RejectedTransferPair,
   Rule,
   SalaryMetadata,
   SavingsGoal,
@@ -143,6 +144,8 @@ type Pins = [
     {
       getAll: () => Promise<Transfer[]>;
       add: (transfer: Transfer) => Promise<number>;
+      /** Added by TICKET-TRF-07: the pairs the user unlinked. */
+      getRejectedPairs: () => Promise<RejectedTransferPair[]>;
     }
   >,
   Pinned<
@@ -272,7 +275,7 @@ const ARITIES: readonly [string, new () => object, Arities][] = [
     { getAll: 0, getById: 1, add: 1, remove: 1 },
   ],
   ['RecurringOverridesRepository', RecurringOverridesRepository, { getAll: 0, add: 1, remove: 1 }],
-  ['TransfersRepository', TransfersRepository, { getAll: 0, add: 1 }],
+  ['TransfersRepository', TransfersRepository, { getAll: 0, add: 1, getRejectedPairs: 0 }],
   ['SalaryMetadataRepository', SalaryMetadataRepository, { getAll: 0, upsert: 1, remove: 1 }],
   [
     'GoalsRepository',
