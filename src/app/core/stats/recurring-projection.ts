@@ -1,4 +1,4 @@
-import { formatIsoDate, MS_PER_DAY, parseIsoDate } from '@/shared/utils';
+import { addCalendarMonths, formatIsoDate, MS_PER_DAY, parseIsoDate } from '@/shared/utils';
 import type { RecurringCadence, RecurringPaymentSeries } from './recurring-payments';
 
 /**
@@ -27,10 +27,6 @@ export type ProjectedOccurrence = {
  * otherwise enumerate 500+ dates per series); every real caller asks for one month.
  */
 const MAX_STEPS = 2000;
-
-/** Last day of the given month, so a step never overflows into the next one. */
-const daysInMonth = (year: number, monthIndex: number): number =>
-  new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate();
 
 const MONTHS_PER_STEP: Partial<Record<RecurringCadence, number>> = {
   monthly: 1,
@@ -62,13 +58,7 @@ const stepBy = (anchorIso: string, cadence: RecurringCadence, steps: number): st
     return formatIsoDate(new Date(anchor.getTime() + steps * daysPerStep * MS_PER_DAY));
   }
 
-  const monthsPerStep = MONTHS_PER_STEP[cadence] ?? 1;
-  const targetMonth = anchor.getUTCMonth() + steps * monthsPerStep;
-  const year = anchor.getUTCFullYear() + Math.floor(targetMonth / 12);
-  const monthIndex = ((targetMonth % 12) + 12) % 12;
-  const day = Math.min(anchor.getUTCDate(), daysInMonth(year, monthIndex));
-
-  return formatIsoDate(new Date(Date.UTC(year, monthIndex, day)));
+  return addCalendarMonths(anchorIso, steps * (MONTHS_PER_STEP[cadence] ?? 1));
 };
 
 /** Every date this series is expected on inside `[fromIso, toIso]`, walking out from its anchor in both directions. */

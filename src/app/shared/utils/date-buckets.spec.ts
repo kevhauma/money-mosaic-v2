@@ -1,9 +1,11 @@
 import {
+  addCalendarMonths,
   alignedCalendarUnit,
   bucketDateBoundaries,
   bucketKeyForDate,
   bucketKeysInRange,
   formatAlignedRangeLabel,
+  monthEndAfter,
   shiftRangeByDayCount,
   todayIso,
 } from './date-buckets';
@@ -21,6 +23,27 @@ describe('todayIso (TICKET-SOLID-08)', () => {
 
   it('is the local date late in the evening, in any timezone', () => {
     expect(todayIso(new Date(2026, 9, 31, 23, 30))).toBe('2026-10-31');
+  });
+});
+
+describe('addCalendarMonths (TICKET-SOLID-10)', () => {
+  it('keeps the day-of-month, clamped to a shorter month’s last day', () => {
+    expect(addCalendarMonths('2026-01-31', 1)).toBe('2026-02-28');
+    expect(addCalendarMonths('2028-01-31', 1)).toBe('2028-02-29');
+    expect(addCalendarMonths('2026-01-31', 2)).toBe('2026-03-31');
+    expect(addCalendarMonths('2026-01-15', 13)).toBe('2027-02-15');
+  });
+
+  it('steps back with a negative count', () => {
+    expect(addCalendarMonths('2026-03-31', -1)).toBe('2026-02-28');
+    expect(addCalendarMonths('2026-01-15', -1)).toBe('2025-12-15');
+  });
+});
+
+describe('monthEndAfter (TICKET-SOLID-10)', () => {
+  it('is the last day of the month that many months on', () => {
+    expect(monthEndAfter('2026-08-09', 0)).toBe('2026-08-31');
+    expect(monthEndAfter('2026-01-31', 1)).toBe('2026-02-28');
   });
 });
 

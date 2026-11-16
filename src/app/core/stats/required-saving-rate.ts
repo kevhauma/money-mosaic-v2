@@ -1,5 +1,5 @@
 import type { SavingsGoal } from '@/core/data-access';
-import { formatIsoDate, parseIsoDate } from '@/shared/utils';
+import { monthEndAfter } from '@/shared/utils';
 
 export type RequiredSavingReason =
   | 'already-affordable' // spendable balance already covers it (and everything above it)
@@ -33,14 +33,6 @@ export type RequiredSavingPlan = {
 /** Backstop against a pathological `targetDate` (a goal wanted in the year 9999). */
 const MAX_MONTHS = 1200;
 
-/** The last day of the month `offset` calendar months after `today`'s month. FUT-05's grid. */
-const monthEnd = (today: string, offset: number): string => {
-  const date = parseIsoDate(today);
-  return formatIsoDate(
-    new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + offset + 1, 0)),
-  );
-};
-
 /**
  * Whole month-ends strictly after `today` and on or before `targetDate` — the months there is
  * actually still time to save in.
@@ -51,7 +43,7 @@ const monthEnd = (today: string, offset: number): string => {
 const monthsAvailableUntil = (today: string, targetDate: string): number => {
   let count = 0;
   for (let offset = 0; offset <= MAX_MONTHS; offset++) {
-    const end = monthEnd(today, offset);
+    const end = monthEndAfter(today, offset);
     if (end > targetDate) break;
     if (end > today) count++;
   }

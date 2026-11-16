@@ -1480,4 +1480,12 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
       '"Today" is your local date, so just after midnight "This month" already shows the new month',
     area: 'Date ranges',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-SOLID-10'],
+    title:
+      'A loan starting on the 31st now pays on the last day of shorter months, instead of skipping into the next one',
+    area: 'Loans',
+  },
 ];

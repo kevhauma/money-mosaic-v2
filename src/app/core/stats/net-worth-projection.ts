@@ -1,4 +1,4 @@
-import { formatIsoDate, parseIsoDate } from '@/shared/utils';
+import { monthEndAfter } from '@/shared/utils';
 
 /** One month of the projected balance, and what (if anything) is bought that month. */
 export type NetWorthProjectionPoint = {
@@ -29,18 +29,6 @@ const groupByMonth = (purchases: ProjectedPurchase[]): Map<string, ProjectedPurc
     byMonth.set(key, [...(byMonth.get(key) ?? []), purchase]);
   }
   return byMonth;
-};
-
-/**
- * Month 0 is `today` exactly — so this series and the Dashboard's stat card agree on day zero by
- * construction rather than by coincidence. Every later point is that month's real end.
- */
-const pointDate = (today: string, month: number): string => {
-  if (month === 0) return today;
-  const start = parseIsoDate(today);
-  return formatIsoDate(
-    new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + month + 1, 0)),
-  );
 };
 
 const totalOf = (purchases: ProjectedPurchase[]): number =>
@@ -80,7 +68,9 @@ export const computeNetWorthProjection = (options: {
   let balance = startingBalance;
 
   for (let month = 0; month <= horizonMonths; month++) {
-    const date = pointDate(today, month);
+    // Month 0 is `today` exactly, so this series and the Dashboard's stat card agree on day zero
+    // by construction. Every later point is that month's real end.
+    const date = month === 0 ? today : monthEndAfter(today, month);
     const bucketKey = date.slice(0, 7);
     const monthPurchases = purchasesByMonth.get(bucketKey) ?? [];
 

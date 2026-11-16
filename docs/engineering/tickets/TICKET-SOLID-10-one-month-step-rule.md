@@ -28,14 +28,14 @@ The app steps months two ways. `addMonths` in `core/loans` lets the day spill in
 
 ## Acceptance criteria
 
-- [ ] `addCalendarMonths('2026-01-31', 1)` is `2026-02-28`; `('2028-01-31', 1)` is `2028-02-29`; `('2026-01-31', 2)` is `2026-03-31`; `('2026-03-31', -1)` is `2026-02-28`; `('2026-01-15', 13)` is `2027-02-15`.
-- [ ] `monthEndAfter('2026-08-09', 0)` is `2026-08-31`; `('2026-01-31', 1)` is `2026-02-28`.
-- [ ] A loan starting 2026-01-31 has schedule dates 2026-02-28, 2026-03-31, 2026-04-30 (amortization spec updated; the change of dates is intended and called out in the spec).
-- [ ] `grep -rn "addMonths\b" src/app` finds no definition outside `date-buckets.ts`'s replacement and no caller of the old name; no private month-end helper remains in the three files above.
-- [ ] Recurring projection, goal affordability, required saving rate and net-worth projection specs pass unchanged (they already clamp).
-- [ ] `ng lint`, `ng test`, `ng build --configuration development` pass.
-- [ ] Live browser check: a loan starting on the 31st shows month-end payment dates in its schedule.
-- [ ] Verified via the fallow skill and coding-conventions skill.
+- [x] `addCalendarMonths('2026-01-31', 1)` is `2026-02-28`; `('2028-01-31', 1)` is `2028-02-29`; `('2026-01-31', 2)` is `2026-03-31`; `('2026-03-31', -1)` is `2026-02-28`; `('2026-01-15', 13)` is `2027-02-15`. (exported from `src/app/shared/utils/date-buckets.ts`; every case asserted in `date-buckets.spec.ts` › `addCalendarMonths (TICKET-SOLID-10)`)
+- [x] `monthEndAfter('2026-08-09', 0)` is `2026-08-31`; `('2026-01-31', 1)` is `2026-02-28`. (`date-buckets.ts`; asserted in `date-buckets.spec.ts` › `monthEndAfter (TICKET-SOLID-10)`)
+- [x] A loan starting 2026-01-31 has schedule dates 2026-02-28, 2026-03-31, 2026-04-30 (amortization spec updated; the change of dates is intended and called out in the spec). (new case `clamps a 31st start to each month-end…` in `src/app/core/loans/amortization.spec.ts`, with a comment naming the old 03-03/03-31/05-01 dates; `computeScheduleComparison`'s projected payoff now also steps from `loan.startDate` rather than back from the clamped final entry, `loan-progress.ts`)
+- [x] `grep -rn "addMonths\b" src/app` finds no definition outside `date-buckets.ts`'s replacement and no caller of the old name; no private month-end helper remains in the three files above. (grep returns nothing; `goal-affordability.ts` and `required-saving-rate.ts` call `monthEndAfter`; `net-worth-projection.ts`'s `pointDate` is inlined as `month === 0 ? today : monthEndAfter(today, month)`; `recurring-projection.ts`'s `daysInMonth` is gone and `stepBy` calls `addCalendarMonths`)
+- [x] Recurring projection, goal affordability, required saving rate and net-worth projection specs pass unchanged (they already clamp). (none of the four spec files is in the diff; all pass in `ng test`. The loan-progress specs also pass unchanged: none uses a 29th–31st start)
+- [x] `ng lint`, `ng test`, `ng build --configuration development` pass. (2026-11-16: lint clean; 352 files / 4077 tests passed; development build succeeded)
+- [ ] Live browser check: a loan starting on the 31st shows month-end payment dates in its schedule. — not ticked: browser check waived by the user for the v3_code_review_2 batch; ran headless in ticket-worker (the schedule dates themselves are covered by the amortization spec above)
+- [x] Verified via the fallow skill and coding-conventions skill. (`fallow dead-code --baseline` and `fallow health --complexity` both exit 0; imports go through the `@/shared/utils` barrel, no new deep paths, no new private date helpers)
 
 ## Notes
 

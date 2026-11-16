@@ -53,6 +53,14 @@ describe('computeAmortizationSchedule (TICKET-LOAN-04)', () => {
     expect(schedule.map((entry) => entry.date)).toEqual(['2024-02-15', '2024-03-15', '2024-04-15']);
   });
 
+  it('clamps a 31st start to each month-end instead of spilling into the next month (TICKET-SOLID-10)', () => {
+    // Intended change: before SOLID-10 this was 2026-03-03, 2026-03-31, 2026-05-01 — two March
+    // payments, none in February.
+    const schedule = computeAmortizationSchedule(1000, 6, 3, '2026-01-31');
+
+    expect(schedule.map((entry) => entry.date)).toEqual(['2026-02-28', '2026-03-31', '2026-04-30']);
+  });
+
   it('takes no loanType or mortgage-specific parameter — same call shape for every loan type', () => {
     // Type-level assertion: the function has exactly four parameters, none of them loanType.
     expect(computeAmortizationSchedule.length).toBe(4);

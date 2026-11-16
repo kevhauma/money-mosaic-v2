@@ -1,10 +1,10 @@
-import { formatIsoDate, parseIsoDate } from '@/shared/utils';
+import { addCalendarMonths } from '@/shared/utils';
 
 /** One scheduled month of a loan's theoretical, textbook amortization (TICKET-LOAN-04). */
 export type AmortizationEntry = {
   /** 1-indexed. */
   month: number;
-  /** ISO `yyyy-mm-dd`, `startDate` advanced by `month` calendar months. */
+  /** ISO `yyyy-mm-dd`, `startDate` advanced by `month` calendar months, clamped to month-end. */
   date: string;
   payment: number;
   principalPortion: number;
@@ -19,21 +19,6 @@ export type AmortizationEntry = {
  */
 export const monthlyRateOf = (annualInterestRatePercent: number): number =>
   annualInterestRatePercent / 100 / 12;
-
-/**
- * `date` advanced (or, with a negative `months`, moved back) by whole calendar months, same
- * day-of-month where the target month has one — a day past a shorter month's end rolls forward
- * (native `Date` day-overflow behaviour), same as `net-worth-projection.ts`'s `pointDate` uses
- * `Date.UTC` for its own month stepping. Every forward walk in `core/loans` steps months through
- * this one helper (TICKET-LOAN-12), so a schedule, a payoff projection, and a what-if series can
- * never disagree about which day a month lands on.
- */
-export const addMonths = (date: string, months: number): string => {
-  const parsed = parseIsoDate(date);
-  return formatIsoDate(
-    new Date(Date.UTC(parsed.getUTCFullYear(), parsed.getUTCMonth() + months, parsed.getUTCDate())),
-  );
-};
 
 /**
  * The fixed monthly payment a loan's stated terms imply — the standard annuity formula, with the
@@ -83,7 +68,7 @@ export function computeAmortizationSchedule(
 
     entries.push({
       month,
-      date: addMonths(startDate, month),
+      date: addCalendarMonths(startDate, month),
       payment: isFinalMonth ? interestPortion + principalPortion : payment,
       principalPortion,
       interestPortion,

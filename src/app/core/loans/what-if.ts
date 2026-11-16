@@ -1,5 +1,6 @@
 import type { Loan } from '@/core/data-access';
-import { addMonths, monthlyRateOf, scheduledMonthlyPayment } from './amortization';
+import { addCalendarMonths } from '@/shared/utils';
+import { monthlyRateOf, scheduledMonthlyPayment } from './amortization';
 import type { LoanProgress } from './loan-progress';
 
 /** A one-off extra payment in a hypothetical scenario (TICKET-LOAN-12, consumed by LOAN-14's UI). */
@@ -128,7 +129,7 @@ function runProjection(
 
   while (balance > 0 && month < MAX_PROJECTION_MONTHS) {
     month++;
-    const date = addMonths(fromDate, month);
+    const date = addCalendarMonths(fromDate, month);
     const interest = balance * monthlyRate;
     let lumpSum = 0;
     // A lump sum lands in the projected month whose `yyyy-mm` it shares. One dated before the first

@@ -24,6 +24,29 @@ const pad = (value: number, length = 2): string => String(value).padStart(length
 export const todayIso = (now: Date = new Date()): string =>
   `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 
+/**
+ * The app's one "N months later" rule (TICKET-SOLID-10): same day-of-month, clamped to the target
+ * month's last day — 31 January + 1 is 28/29 February, never 3 March. Negative `months` steps back.
+ * Step from the original anchor (`start + n`), never month to month, or one February clamp pulls
+ * every later month to the 28th.
+ */
+export const addCalendarMonths = (isoDate: string, months: number): string => {
+  const date = parseIsoDate(isoDate);
+  const year = date.getUTCFullYear();
+  const month = date.getUTCMonth() + months;
+  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  return formatIsoDate(new Date(Date.UTC(year, month, Math.min(date.getUTCDate(), lastDay))));
+};
+
+/** The last day of the month `months` calendar months after `isoDate`'s month (TICKET-SOLID-10). */
+export const monthEndAfter = (isoDate: string, months: number): string => {
+  const date = parseIsoDate(isoDate);
+  // Day 0 of the following month is the last day of the target one.
+  return formatIsoDate(
+    new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + months + 1, 0)),
+  );
+};
+
 /** Monday-start ISO-8601 week number: the week containing the year's first Thursday is week 1. */
 const isoWeekOf = (date: Date): { year: number; week: number } => {
   const target = new Date(date.getTime());

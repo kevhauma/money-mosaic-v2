@@ -1,11 +1,6 @@
 import type { Loan, Transaction } from '@/core/data-access';
-import { parseIsoDate } from '@/shared/utils';
-import {
-  addMonths,
-  computeAmortizationSchedule,
-  monthlyRateOf,
-  type AmortizationEntry,
-} from './amortization';
+import { addCalendarMonths, parseIsoDate } from '@/shared/utils';
+import { computeAmortizationSchedule, monthlyRateOf, type AmortizationEntry } from './amortization';
 
 /** A loan's real payoff position, reconciled against its actual linked-category payments (TICKET-LOAN-05). */
 export type LoanProgress = {
@@ -185,6 +180,10 @@ export function computeScheduleComparison(
   return {
     monthsAheadOfSchedule,
     interestSavedEstimate: scheduleTotalInterest - projectedTotalInterest,
-    projectedPayoffDate: addMonths(finalEntry.date, -monthsAheadOfSchedule),
+    // From the start date, not back from `finalEntry.date`, which may already be clamped.
+    projectedPayoffDate: addCalendarMonths(
+      loan.startDate,
+      finalEntry.month - monthsAheadOfSchedule,
+    ),
   };
 }

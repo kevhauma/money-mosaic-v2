@@ -1,5 +1,5 @@
 import type { SavingsGoal } from '@/core/data-access';
-import { formatIsoDate, parseIsoDate } from '@/shared/utils';
+import { monthEndAfter } from '@/shared/utils';
 
 export type GoalAffordabilityReason =
   | 'already-affordable' // spendable balance already covers it (and everything above it)
@@ -25,16 +25,6 @@ export type GoalAffordability = {
  * a century out, and a date past it is noise dressed up as an answer.
  */
 const DEFAULT_HORIZON_MONTHS = 600;
-
-/** The last day of the month `months` calendar months after `today`'s month. */
-const monthEndAfter = (today: string, months: number): string => {
-  const date = parseIsoDate(today);
-  // Day 0 of the following month is the last day of the target one — and it steps by the calendar,
-  // so a projection from 31 January lands on the 28th/29th of February rather than the 3rd of March.
-  return formatIsoDate(
-    new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + months + 1, 0)),
-  );
-};
 
 /**
  * Which of the three answers this goal gets. `months` is `Infinity` when the rate is non-positive,
