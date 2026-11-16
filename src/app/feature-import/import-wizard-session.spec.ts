@@ -496,3 +496,77 @@ describe('ImportWizardSession: a batch file that cannot auto-commit says why (TI
     expect(session.step2View()).toBe('batch-waiting');
   });
 });
+
+/**
+ * TICKET-IMP-26 — once a file of the batch is committed, Back is locked, so Next can't restart at
+ * the first file and commit it again as an empty duplicate batch. Waits poll for the state itself
+ * rather than racing the 300ms parse debounce with a fixed timer.
+ */
+describe('ImportWizardSession: Back after a partial batch never re-commits a file (TICKET-IMP-26)', () => {
+  const until = (assertion: () => void): Promise<void> =>
+    vi.waitFor(
+      () => {
+        TestBed.tick(); // runs the auto-commit effect, if one is due
+        assertion();
+      },
+      { timeout: 3000 },
+    );
+
+  const enterThreeFileBatch = (): void => {
+    session.queue.set(
+      ['one.csv', 'two.csv', 'three.csv'].map((name, i) => ({
+        ...queueRow(11 + i),
+        file: csvFile(name),
+      })),
+    );
+    session.currentFileIndex.set(0);
+    session.step.set(2);
+    session.mapResult.set(VALID_RESULT);
+  };
+
+  const committedFileNames = (): string[] =>
+    commitImport.mock.calls.map(([input]) => (input as { fileName: string }).fileName);
+
+  it('manual: commit file 1, Back, Next commits file 2, never file 1 again', async () => {
+    enterThreeFileBatch();
+    await until(() => expect(session.parsedRows()).toHaveLength(1));
+    await session.goNext();
+    expect(session.currentFileIndex()).toBe(1);
+
+    expect(session.canGoBack()).toBe(false);
+    expect(session.backLocked()).toBe(true);
+    session.goBack();
+    expect(session.step()).toBe(2);
+
+    session.mapResult.set(VALID_RESULT); // file 2 is mapped by hand, like file 1 was
+    await until(() => expect(session.parsedRows()).toHaveLength(1));
+    await session.goNext();
+
+    expect(committedFileNames()).toEqual(['one.csv', 'two.csv']);
+    expect(session.commitResults()).toHaveLength(2);
+  });
+
+  it('batch auto-commit: Back after file 1 is a no-op and each file commits exactly once', async () => {
+    enterThreeFileBatch();
+    session.batchMapping.set(MAPPING_PROFILE);
+    await until(() => expect(commitImport).toHaveBeenCalledTimes(1));
+
+    session.goBack();
+    expect(session.step()).toBe(2);
+
+    await until(() => expect(session.step()).toBe(3));
+    expect(committedFileNames()).toEqual(['one.csv', 'two.csv', 'three.csv']);
+    expect(session.commitResults()).toHaveLength(3);
+  });
+
+  it('Back before any commit still returns to step 1 with the mapping kept', () => {
+    enterThreeFileBatch();
+    expect(session.canGoBack()).toBe(true);
+
+    session.goBack();
+
+    expect(session.step()).toBe(1);
+    expect(session.mapResult()).toBe(VALID_RESULT);
+    expect(session.canGoBack()).toBe(false); // nothing before step 1
+  });
+});

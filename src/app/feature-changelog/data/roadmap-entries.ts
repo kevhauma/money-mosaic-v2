@@ -49,11 +49,6 @@ export const ROADMAP_ENTRIES: readonly RoadmapEntry[] = [
   // Code review 6 (docs/releases/v3_code_review_2). SRV and AUTH tickets get no entries, per
   // docs/server/overview.md and docs/auth/overview.md.
   {
-    ticketId: 'TICKET-IMP-26',
-    title: 'Going back during a multi-file import never imports a file twice',
-    area: 'Import',
-  },
-  {
     ticketId: 'TICKET-CAT-14',
     title: 'Rules on an IBAN match however the bank spaced it',
     area: 'Categories',

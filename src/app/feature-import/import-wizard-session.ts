@@ -185,6 +185,13 @@ export class ImportWizardSession {
     });
   });
 
+  /** Once any file is in, Back is locked (TICKET-IMP-26): Next restarts at the first queued file, so
+   * going back would commit the imported files a second time, as empty duplicate batches. */
+  readonly backLocked = computed(() => this.commitResults().length > 0);
+  readonly canGoBack = computed(
+    () => this.step() === 2 && !this.committing() && !this.backLocked(),
+  );
+
   readonly showManualMapStep = computed(() => !this.batchMapping() || this.manualOverrideActive());
   readonly remainingFilesCount = computed(() => this.totalFiles() - this.currentFileIndex() - 1);
   readonly canOfferApplyToRemaining = computed(
@@ -414,7 +421,7 @@ export class ImportWizardSession {
   }
 
   goBack(): void {
-    if (this.step() > 1) this.step.set((this.step() - 1) as WizardStep);
+    if (this.canGoBack()) this.step.set(1);
   }
 
   /**

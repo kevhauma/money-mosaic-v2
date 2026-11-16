@@ -1628,4 +1628,11 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
       "A file in a multi-file import that can't be read says why and lets you map it yourself, instead of waiting forever",
     area: 'Import',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-IMP-26'],
+    title: 'Going back during a multi-file import never imports a file twice',
+    area: 'Import',
+  },
 ];

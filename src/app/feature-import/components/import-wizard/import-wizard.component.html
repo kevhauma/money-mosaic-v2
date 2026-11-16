@@ -38,7 +38,7 @@
         <mm-button
           variant="ghost"
           size="sm"
-          [disabled]="session.step() === 1 || session.committing()"
+          [disabled]="!session.canGoBack()"
           (click)="session.goBack()"
         >
           Back
@@ -52,6 +52,12 @@
           {{ session.ctaViewModel().label }}
         </mm-button>
       </div>
+      @if (session.backLocked()) {
+        <mm-text as="p" class="-mt-4 mb-6 text-xs text-base-content/60">
+          Back is off once a file is imported. To undo an imported file, use What changed when the
+          batch is done, or Import history.
+        </mm-text>
+      }
     }
 
     @switch (session.step()) {

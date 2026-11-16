@@ -26,12 +26,12 @@ After some files of a batch are committed, Back returns to step 1 but keeps the 
 
 ## Acceptance criteria
 
-- [ ] After file 1 of 3 is committed, Back can't lead to file 1 being committed again (Back disabled, or Next resumes at the first uncommitted file).
-- [ ] No 0-row batch is created by navigating Back and Next in a partially committed batch, and `commitResults` holds one entry per file.
-- [ ] Back still works before anything is committed (step 2 → step 1, mapping kept as today).
-- [ ] Unit tests in `import-wizard-session.spec.ts` cover: commit file 1, Back, Next → file 1 isn't committed again (manual and batch auto-commit paths); Back before any commit still returns to step 1.
-- [ ] Live browser check: 3-file import, confirm file 1, try Back, and confirm import history gains no empty batch.
-- [ ] Verified via the fallow skill and coding-conventions skill.
+- [x] After file 1 of 3 is committed, Back can't lead to file 1 being committed again (Back disabled, or Next resumes at the first uncommitted file). (Back disabled: `ImportWizardSession.backLocked` / `canGoBack` in `import-wizard-session.ts` lock it once `commitResults` is non-empty, `goBack()` is a no-op then, and the Back button binds `[disabled]="!session.canGoBack()"` with a caption pointing at What changed / Import history in `import-wizard.component.html`)
+- [x] No 0-row batch is created by navigating Back and Next in a partially committed batch, and `commitResults` holds one entry per file. (spec `Back after a partial batch never re-commits a file (TICKET-IMP-26)`: `commitImport` is called once per file name, in order, and `commitResults` has one entry per committed file on both the manual and batch paths)
+- [x] Back still works before anything is committed (step 2 → step 1, mapping kept as today). (spec `Back before any commit still returns to step 1 with the mapping kept`: `step()` is 1 and `mapResult()` is unchanged)
+- [x] Unit tests in `import-wizard-session.spec.ts` cover: commit file 1, Back, Next → file 1 isn't committed again (manual and batch auto-commit paths); Back before any commit still returns to step 1. (three specs in the TICKET-IMP-26 describe block; they poll for state with `vi.waitFor` instead of the fixed 350ms timer; full `ng test` 4190/4190 pass)
+- [ ] Live browser check: 3-file import, confirm file 1, try Back, and confirm import history gains no empty batch. — not ticked: the user waived the browser check for this batch (code review 6); ran headless in ticket-worker
+- [x] Verified via the fallow skill and coding-conventions skill. (`fallow dead-code --baseline` and `fallow health --complexity` both exit 0; the template only branches on `backLocked`/`canGoBack`, which the session derives, per the "templates branch on state, never derive it" rule)
 
 ## Notes
 
