@@ -59,11 +59,6 @@ export const ROADMAP_ENTRIES: readonly RoadmapEntry[] = [
     area: 'Import',
   },
   {
-    ticketId: 'TICKET-IMP-24',
-    title: 'Overlapping imports recognise duplicates however the IBAN is spaced',
-    area: 'Import',
-  },
-  {
     ticketId: 'TICKET-IMP-25',
     title: "A file in a multi-file import that can't be read says so",
     area: 'Import',

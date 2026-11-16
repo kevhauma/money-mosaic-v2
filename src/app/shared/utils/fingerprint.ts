@@ -1,3 +1,5 @@
+import { normalizeIban } from './iban';
+
 export type FingerprintInput = {
   accountId: number;
   bookingDate: string;
@@ -33,7 +35,9 @@ export const computeFingerprint = (input: FingerprintInput): string => {
     input.bookingDate,
     normalizedAmount,
     normalizeDescription(input.description),
-    input.counterpartyIban ?? '',
+    // Spacing and case are formatting, not identity (TICKET-IMP-24): a description-derived `BE12 3456 …`
+    // and an IBAN column's `BE123456…` are the same counterparty. A missing IBAN still keys as ''.
+    normalizeIban(input.counterpartyIban),
     input.statementReference ?? '',
   ].join('|');
   return fnv1a64(key);

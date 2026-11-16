@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { TransactionsRepository, type ImportBatch, type Transaction } from '@/core/data-access';
 import { untilRequested } from '@/core/data-access/api-client.testing';
+import { computeFingerprint } from '@/shared/utils';
 import type { ParsedRowResult } from './csv-row-mapper';
 import {
   ImportService,
@@ -525,6 +526,102 @@ describe('ImportService: duplicate preview and handling (TICKET-IMP-14)', () => 
     expect(preview.duplicateRows).toHaveLength(1);
     expect(preview.newRows).toHaveLength(1);
     expect(preview.newRows[0].transaction.rawDescription).toBe('Only in file two');
+  });
+});
+
+describe('ImportService: fingerprints use the normalised IBAN (TICKET-IMP-24)', () => {
+  const setup = (existingTransactions: Transaction[]): ImportService => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: importProviders({ getByAccount: vi.fn().mockResolvedValue(existingTransactions) }),
+    });
+    return TestBed.inject(ImportService);
+  };
+
+  const input = (
+    validRows: ValidParsedRow[],
+    duplicateHandling?: CommitImportInput['duplicateHandling'],
+  ): CommitImportInput => ({
+    accountId: 1,
+    fileName: 'file.csv',
+    totalRowsRead: validRows.length,
+    validRows,
+    duplicateHandling,
+  });
+
+  /** A row stored before this ticket: its `fingerprint` is a raw-IBAN hash nothing can reproduce now. */
+  const legacy = (id: number, overrides: Partial<Transaction> = {}): Transaction => ({
+    id,
+    accountId: 1,
+    bookingDate: '2026-07-01',
+    amount: -10,
+    currency: 'EUR',
+    rawDescription: 'Carrefour Market',
+    counterpartyIban: 'BE12 3456 7890 1234',
+    fingerprint: `raw-iban-hash-${id}|1`,
+    createdAt: '2026-06-01T00:00:00.000Z',
+    ...overrides,
+  });
+
+  it('treats a spaced-IBAN import followed by an unspaced one as all duplicates, in preview and commit', async () => {
+    const spaced = [
+      validRow({ counterpartyIban: 'BE12 3456 7890 1234' }),
+      validRow({ amount: -20, counterpartyIban: 'BE71 0961 2345 6769' }),
+    ];
+    const { result: first } = await commitAgainstApi(setup([]), input(spaced));
+
+    const unspaced = [
+      validRow({ counterpartyIban: 'BE12345678901234' }),
+      validRow({ amount: -20, counterpartyIban: 'be71096123456769' }),
+    ];
+    const service = setup(first.addedTransactions);
+    const preview = await service.previewImport(1, unspaced);
+    const { result } = await commitAgainstApi(service, input(unspaced));
+
+    expect(preview.newRows).toEqual([]);
+    expect(preview.duplicateRows).toHaveLength(2);
+    expect(result.addedTransactions).toEqual([]);
+    expect(result.duplicateCount).toBe(2);
+  });
+
+  it('still recognises a row stored under the old raw-IBAN hash', async () => {
+    const service = setup([legacy(42)]);
+    const row = validRow({ counterpartyIban: 'BE12 3456 7890 1234' });
+
+    const preview = await service.previewImport(1, [row]);
+    const { result } = await commitAgainstApi(service, input([row]));
+
+    expect(preview.duplicateRows).toHaveLength(1);
+    expect(result.duplicateCount).toBe(1);
+    expect(result.addedTransactions).toEqual([]);
+  });
+
+  it('import-anyway numbers past every legacy occurrence, on the recomputed key', async () => {
+    const service = setup([legacy(42), legacy(43, { fingerprint: 'raw-iban-hash-42|2' })]);
+    const rows = [validRow({ counterpartyIban: 'BE12345678901234' })];
+
+    const { sent } = await commitAgainstApi(service, input([...rows, ...rows], 'import'));
+
+    const base = computeFingerprint({
+      accountId: 1,
+      bookingDate: '2026-07-01',
+      amount: -10,
+      description: 'Carrefour Market',
+      counterpartyIban: 'BE12345678901234',
+    });
+    expect(sent.transactions.map((transaction) => transaction.fingerprint)).toEqual([
+      `${base}|3`,
+      `${base}|4`,
+    ]);
+  });
+
+  it('backfills rawLine onto the legacy row it matched by recomputed fingerprint', async () => {
+    const service = setup([legacy(42)]);
+    const row = validRow({ counterpartyIban: 'BE12345678901234', rawLine: 'the original line' });
+
+    const { sent } = await commitAgainstApi(service, input([row]));
+
+    expect(sent.backfill).toEqual([{ id: 42, changes: { rawLine: 'the original line' } }]);
   });
 });
 

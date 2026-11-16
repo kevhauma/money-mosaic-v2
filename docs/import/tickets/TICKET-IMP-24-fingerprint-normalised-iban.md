@@ -29,14 +29,14 @@ The duplicate fingerprint hashes the counterparty IBAN exactly as it came out of
 
 ## Acceptance criteria
 
-- [ ] `computeFingerprint` gives the same hash for `BE12 3456 7890 1234`, `be12345678901234` and `BE12345678901234`, all else equal. A missing IBAN hashes as today.
-- [ ] Importing the same rows first with a description-derived spaced IBAN, then with an unspaced IBAN column, reports every overlapping row as a duplicate (preview and commit agree).
-- [ ] A row stored before this change (raw-IBAN hash in `fingerprint`) is recognised as a duplicate by the next import of the same file.
-- [ ] Import-anyway (TICKET-IMP-14) still walks past every existing occurrence, and two genuinely identical rows in one file still both import.
-- [ ] The rawLine/rawRow backfill for legacy duplicates (TICKET-TXN-06) still finds its existing row.
-- [ ] No Drizzle migration. If the implementation does move the schema, it goes in a new migration and never edits a shipped one.
-- [ ] Unit tests cover: `fingerprint.spec.ts` normalisation cases; `import.service.spec.ts` › spaced-then-unspaced overlap is all duplicates, legacy stored hash still matched, import-anyway occurrence numbering, backfill against a recomputed match.
-- [ ] Verified via the fallow skill and coding-conventions skill.
+- [x] `computeFingerprint` gives the same hash for `BE12 3456 7890 1234`, `be12345678901234` and `BE12345678901234`, all else equal. A missing IBAN hashes as today. (`fingerprint.ts` hashes `normalizeIban(counterpartyIban)`, which maps undefined/null to `''` as before; `fingerprint.spec.ts` › IBAN normalisation (TICKET-IMP-24) › ignores spacing and case / hashes a missing IBAN the same as before)
+- [x] Importing the same rows first with a description-derived spaced IBAN, then with an unspaced IBAN column, reports every overlapping row as a duplicate (preview and commit agree). (`import.service.spec.ts` › fingerprints use the normalised IBAN (TICKET-IMP-24) › treats a spaced-IBAN import followed by an unspaced one as all duplicates, in preview and commit)
+- [x] A row stored before this change (raw-IBAN hash in `fingerprint`) is recognised as a duplicate by the next import of the same file. (`ImportService` keys existing rows by `existingByFingerprint`, recomputed from `bookingDate`/`amount`/`rawDescription`/`counterpartyIban` with occurrences counted via `partitionByFingerprint` against an empty set; spec › still recognises a row stored under the old raw-IBAN hash)
+- [x] Import-anyway (TICKET-IMP-14) still walks past every existing occurrence, and two genuinely identical rows in one file still both import. (spec › import-anyway numbers past every legacy occurrence, on the recomputed key → `|3`, `|4`; the existing TICKET-IMP-14 import-anyway specs and `partitionByFingerprint` › direction 1 still pass unchanged)
+- [x] The rawLine/rawRow backfill for legacy duplicates (TICKET-TXN-06) still finds its existing row. (backfill looks up `existingByKey`, the recomputed map; spec › backfills rawLine onto the legacy row it matched by recomputed fingerprint, plus the three TICKET-TXN-06 backfill specs still pass)
+- [x] No Drizzle migration. If the implementation does move the schema, it goes in a new migration and never edits a shipped one. (diff touches only `src/app/shared/utils/fingerprint.ts` and `src/app/core/import/import.service.ts` plus specs; nothing under `server/` or `shared/`)
+- [x] Unit tests cover: `fingerprint.spec.ts` normalisation cases; `import.service.spec.ts` › spaced-then-unspaced overlap is all duplicates, legacy stored hash still matched, import-anyway occurrence numbering, backfill against a recomputed match. (the two spec blocks named above; `ng test` 351 files / 4010 tests pass)
+- [x] Verified via the fallow skill and coding-conventions skill. (`fallow dead-code --baseline` and `fallow health --complexity` both exit 0; `ng lint` clean; no `normalizeIban` move needed — it already sits next to `fingerprint.ts` in `src/app/shared/utils/`, CAT-14 not yet done)
 
 ## Notes
 

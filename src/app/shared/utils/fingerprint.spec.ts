@@ -78,3 +78,17 @@ describe('normalizeDescription: normalization', () => {
     expect(a).toBe(b);
   });
 });
+
+describe('computeFingerprint: IBAN normalisation (TICKET-IMP-24)', () => {
+  it('ignores spacing and case in the counterparty IBAN', () => {
+    const spaced = computeFingerprint({ ...baseInput, counterpartyIban: 'BE12 3456 7890 1234' });
+    expect(computeFingerprint({ ...baseInput, counterpartyIban: 'be12345678901234' })).toBe(spaced);
+    expect(computeFingerprint({ ...baseInput, counterpartyIban: 'BE12345678901234' })).toBe(spaced);
+  });
+
+  it('hashes a missing IBAN the same as before, as an empty key part', () => {
+    expect(computeFingerprint({ ...baseInput, counterpartyIban: undefined })).toBe(
+      computeFingerprint({ ...baseInput, counterpartyIban: '' }),
+    );
+  });
+});

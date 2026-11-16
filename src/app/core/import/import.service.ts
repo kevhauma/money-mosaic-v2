@@ -78,7 +78,7 @@ const occurrenceKey = (fingerprint: string, occurrence: number): string =>
   `${fingerprint}|${occurrence}`;
 
 /**
- * Partitions candidate rows into accepted vs. duplicates against the account's stored fingerprints.
+ * Partitions candidate rows into accepted vs. duplicates against the account's existing fingerprints.
  *
  * Each accepted row is keyed by `<baseFingerprint>|<occurrence>`, where occurrence is the 1-based
  * count of that base fingerprint *within this batch* (CR-1.2). This keeps two genuinely-identical
@@ -133,6 +133,41 @@ export const partitionByFingerprint = <T extends { fingerprint: string }>(
   };
 };
 
+type FingerprintedColumns = Pick<
+  Transaction,
+  'bookingDate' | 'amount' | 'rawDescription' | 'counterpartyIban'
+>;
+
+const baseFingerprint = (accountId: number, transaction: FingerprintedColumns): string =>
+  computeFingerprint({
+    accountId,
+    bookingDate: transaction.bookingDate,
+    amount: transaction.amount,
+    description: transaction.rawDescription,
+    counterpartyIban: transaction.counterpartyIban,
+  });
+
+/**
+ * The account's existing rows keyed by `<baseFingerprint>|<occurrence>` **recomputed from their
+ * stored columns** under the current rule, not by their stored `fingerprint` (TICKET-IMP-24). A row
+ * stored before the IBAN was normalised carries a raw-IBAN hash no incoming row can reproduce;
+ * recomputing keys old and new rows alike. Occurrences are counted over the existing rows in the
+ * order they come back, through the same partition an import uses against an empty history.
+ *
+ * Assumes the hashed columns are never edited after import — nothing edits them today. If an edit
+ * path appears, keep the stored `fingerprint` as a fallback key.
+ */
+const existingByFingerprint = (transactions: Transaction[]): Map<string, Transaction> =>
+  new Map(
+    partitionByFingerprint(
+      transactions.map((transaction) => ({
+        transaction,
+        fingerprint: baseFingerprint(transaction.accountId, transaction),
+      })),
+      new Set(),
+    ).accepted.map(({ transaction, fingerprint }) => [fingerprint, transaction]),
+  );
+
 @Injectable({ providedIn: 'root' })
 export class ImportService {
   private readonly transactionsRepository = inject(TransactionsRepository);
@@ -143,13 +178,7 @@ export class ImportService {
   private fingerprintCandidates(accountId: number, validRows: ValidParsedRow[]) {
     return validRows.map((row) => ({
       row,
-      fingerprint: computeFingerprint({
-        accountId,
-        bookingDate: row.transaction.bookingDate,
-        amount: row.transaction.amount,
-        description: row.transaction.rawDescription,
-        counterpartyIban: row.transaction.counterpartyIban,
-      }),
+      fingerprint: baseFingerprint(accountId, row.transaction),
     }));
   }
 
@@ -173,7 +202,7 @@ export class ImportService {
     const existingTransactions = await this.transactionsRepository.getByAccount(accountId);
     const { accepted, duplicates } = partitionByFingerprint(
       this.fingerprintCandidates(accountId, validRows),
-      new Set(existingTransactions.map((transaction) => transaction.fingerprint)),
+      new Set(existingByFingerprint(existingTransactions).keys()),
     );
 
     return {
@@ -184,16 +213,14 @@ export class ImportService {
 
   commitImport = async (input: CommitImportInput): Promise<CommitImportResult> => {
     const existingTransactions = await this.transactionsRepository.getByAccount(input.accountId);
-    const existingByFingerprint = new Map(
-      existingTransactions.map((transaction) => [transaction.fingerprint, transaction]),
-    );
+    const existingByKey = existingByFingerprint(existingTransactions);
 
     const candidates = this.fingerprintCandidates(input.accountId, input.validRows);
 
     const { accepted, duplicates, duplicateCount, recognisedAcceptedCount } =
       partitionByFingerprint(
         candidates,
-        new Set(existingByFingerprint.keys()),
+        new Set(existingByKey.keys()),
         input.duplicateHandling ?? 'skip',
       );
 
@@ -202,7 +229,7 @@ export class ImportService {
     // data (TICKET-TXN-06). Each field is only ever filled in, never overwritten.
     const backfillUpdates = duplicates
       .map(({ row, fingerprint }) => {
-        const existing = existingByFingerprint.get(fingerprint);
+        const existing = existingByKey.get(fingerprint);
         if (!existing?.id) return null;
         const changes: Pick<Transaction, 'rawLine' | 'rawRow'> = {};
         if (!existing.rawLine && row.transaction.rawLine) changes.rawLine = row.transaction.rawLine;

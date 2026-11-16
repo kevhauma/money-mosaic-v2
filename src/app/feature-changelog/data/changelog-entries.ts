@@ -1392,4 +1392,12 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
       '"Always categorise this merchant" and accepted rule suggestions now win over your older, broader rules',
     area: 'Categories',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-IMP-24'],
+    title:
+      'Overlapping imports now recognise rows you already have, whether the IBAN was written with spaces or without',
+    area: 'Import',
+  },
 ];
