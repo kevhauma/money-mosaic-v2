@@ -529,6 +529,39 @@ describe('ImportService: duplicate preview and handling (TICKET-IMP-14)', () => 
   });
 });
 
+describe('ImportService: rows the server skipped (TICKET-SRV-21)', () => {
+  it('reports what the server added and counted, not what it sent', async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: importProviders({ getByAccount: vi.fn().mockResolvedValue([]) }),
+    });
+    const service = TestBed.inject(ImportService);
+
+    const settled = service.commitImport({
+      accountId: 1,
+      fileName: 'second-tab.csv',
+      totalRowsRead: 2,
+      validRows: [validRow(), validRow({ amount: -20 })],
+    });
+    await untilRequested();
+    const request = TestBed.inject(HttpTestingController).expectOne('/api/import/commit');
+    const sent = request.request.body as CommitBody;
+    // Another tab committed the first row in between, so the server skipped it.
+    const added = { ...sent.transactions[1], id: 100, importBatchId: 1 };
+    request.flush({
+      batch: { ...sent.batch, id: 1, rowsAdded: 1, rowsDuplicate: 1 },
+      addedTransactions: [added],
+      duplicateCount: 1,
+    });
+    const result = await settled;
+
+    expect(sent.transactions).toHaveLength(2);
+    expect(result.addedTransactions).toEqual([added]);
+    expect(result.duplicateCount).toBe(1);
+    expect(result.batch).toEqual(expect.objectContaining({ rowsAdded: 1, rowsDuplicate: 1 }));
+  });
+});
+
 describe('ImportService: fingerprints use the normalised IBAN (TICKET-IMP-24)', () => {
   const setup = (existingTransactions: Transaction[]): ImportService => {
     TestBed.resetTestingModule();

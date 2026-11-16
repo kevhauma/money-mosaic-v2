@@ -1,3 +1,4 @@
+import { computeFingerprint } from 'shared/fingerprint.js';
 import { describe, expect, it } from 'vitest';
 
 import { abortOn, apiFetch, apiJson, type TestApp, type TestSession } from '../app.testing.js';
@@ -206,6 +207,139 @@ describe('POST /api/import/commit', () => {
       [],
     );
     expect((await transactionsOf(app, alice.session)).body).toHaveLength(before);
+  });
+});
+
+describe('POST /api/import/commit: rows the account already holds (TICKET-SRV-21)', () => {
+  /** A row keyed the way the client keys it: `<base fingerprint>|<occurrence>`. */
+  const keyedRow = (accountId: number, description: string, occurrence: number) => {
+    const row = transactionBody(accountId, { rawDescription: description });
+    const base = computeFingerprint({
+      accountId,
+      bookingDate: row['bookingDate'] as string,
+      amount: row['amount'] as number,
+      description,
+    });
+    return { ...row, fingerprint: `${base}|${occurrence}` };
+  };
+
+  const commitKeyed = (
+    app: TestApp,
+    as: TestSession,
+    accountId: number,
+    rows: Record<string, unknown>[],
+  ) =>
+    commit(app, as, {
+      batch: batchBody(accountId, { rowsAdded: rows.length, rowsDuplicate: 0 }),
+      transactions: rows,
+    });
+
+  const storedWith = async (app: TestApp, as: TestSession, description: string) =>
+    (await transactionsOf(app, as)).body.filter((row) => row['rawDescription'] === description);
+
+  it('skips rows whose fingerprint the account already holds', async () => {
+    const { app, alice } = await startTwoUserApp();
+    const accountId = alice.fixtures.accountId;
+    const rows = [keyedRow(accountId, 'Tab one', 1), keyedRow(accountId, 'Tab two', 1)];
+
+    const first = await commitKeyed(app, alice.session, accountId, rows);
+    // The user hand-categorises a row before the second tab's identical commit lands.
+    await apiFetch(app, `/api/transactions/${first.body.addedTransactions[0]!.id}`, {
+      as: alice.session,
+      method: 'PATCH',
+      body: { categoryId: alice.fixtures.categoryId, categoryManual: true },
+    });
+    const second = await commitKeyed(app, alice.session, accountId, rows);
+
+    expect(second.status).toBe(201);
+    expect(second.body.addedTransactions).toEqual([]);
+    expect(second.body.duplicateCount).toBe(2);
+    expect(second.body.batch).toEqual(expect.objectContaining({ rowsAdded: 0, rowsDuplicate: 2 }));
+    expect(await storedWith(app, alice.session, 'Tab two')).toHaveLength(1);
+    const [kept] = await storedWith(app, alice.session, 'Tab one');
+    expect(kept).toEqual(
+      expect.objectContaining({ categoryId: alice.fixtures.categoryId, categoryManual: true }),
+    );
+  });
+
+  it('does not skip a fingerprint held on another account or by another user', async () => {
+    const { app, alice, bob } = await startTwoUserApp();
+    const otherAccount = (
+      await apiJson<Row>(app, '/api/accounts', {
+        as: alice.session,
+        method: 'POST',
+        body: {
+          name: 'Savings',
+          type: 'savings',
+          currency: 'EUR',
+          openingBalance: 0,
+          openingBalanceDate: '2026-01-01',
+          color: '#0ea5e9',
+          icon: 'bank',
+          archived: false,
+        },
+      })
+    ).body.id;
+    await commitKeyed(app, alice.session, alice.fixtures.accountId, [
+      keyedRow(alice.fixtures.accountId, 'Shared', 1),
+    ]);
+
+    const onOtherAccount = await commitKeyed(app, alice.session, otherAccount, [
+      keyedRow(otherAccount, 'Shared', 1),
+    ]);
+    const byBob = await commitKeyed(app, bob.session, bob.fixtures.accountId, [
+      keyedRow(bob.fixtures.accountId, 'Shared', 1),
+    ]);
+
+    expect(onOtherAccount.body.addedTransactions).toHaveLength(1);
+    expect(byBob.body.addedTransactions).toHaveLength(1);
+    expect(byBob.body.duplicateCount).toBe(0);
+  });
+
+  it('inserts an import-anyway commit in full, past the occurrences already held', async () => {
+    const { app, alice } = await startTwoUserApp();
+    const accountId = alice.fixtures.accountId;
+    await commitKeyed(app, alice.session, accountId, [keyedRow(accountId, 'Twice', 1)]);
+
+    const anyway = await commitKeyed(app, alice.session, accountId, [
+      keyedRow(accountId, 'Twice', 2),
+      keyedRow(accountId, 'Twice', 3),
+    ]);
+
+    expect(anyway.body.addedTransactions).toHaveLength(2);
+    expect(anyway.body.duplicateCount).toBe(0);
+    expect(await storedWith(app, alice.session, 'Twice')).toHaveLength(3);
+  });
+
+  it('counts held rows by their columns, so an undo gap or a legacy hash agrees with the client', async () => {
+    const { app, alice } = await startTwoUserApp();
+    const accountId = alice.fixtures.accountId;
+    // Occurrences 1, 2, 3 of one row, then 2 undone: the account holds two, stored as `|1` and `|3`.
+    for (const occurrence of [1, 2, 3]) {
+      await commitKeyed(app, alice.session, accountId, [keyedRow(accountId, 'Gap', occurrence)]);
+    }
+    const batches = (await apiJson<Row[]>(app, '/api/importBatches', { as: alice.session })).body;
+    await apiFetch(app, `/api/import/${batches[1]!.id}/undo`, {
+      as: alice.session,
+      method: 'POST',
+    });
+
+    // The client recomputes two held occurrences and sends the third as new; a stored-string match
+    // on the surviving `|3` would wrongly drop it.
+    const third = await commitKeyed(app, alice.session, accountId, [keyedRow(accountId, 'Gap', 3)]);
+    // A row stored under some other hash (a pre-IMP-24 raw-IBAN one) still counts as held.
+    await apiFetch(app, '/api/transactions', {
+      as: alice.session,
+      method: 'POST',
+      body: { ...keyedRow(accountId, 'Legacy', 1), fingerprint: 'raw-iban-hash|1' },
+    });
+    const legacy = await commitKeyed(app, alice.session, accountId, [
+      keyedRow(accountId, 'Legacy', 1),
+    ]);
+
+    expect(third.body.addedTransactions).toHaveLength(1);
+    expect(await storedWith(app, alice.session, 'Gap')).toHaveLength(3);
+    expect(legacy.body.addedTransactions).toEqual([]);
   });
 });
 

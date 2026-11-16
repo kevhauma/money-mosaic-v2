@@ -32,13 +32,15 @@ Duplicate detection runs only in the browser. It reads the account's stored fing
 
 ## Acceptance criteria
 
-- [ ] Posting the same commit body twice inserts each transaction once. The second batch reports 0 added and all rows as duplicates. (`import.spec.ts` → new case "skips rows whose fingerprint the account already holds".)
-- [ ] A fingerprint held by the same user on a **different** account, or by another user, is not skipped. (`import.spec.ts`, second case.)
-- [ ] An "import anyway" commit (occurrence keys `|2`, `|3`, …) is still inserted in full. (`import.spec.ts`, third case.)
-- [ ] The client applies the response's `addedTransactions` and `duplicateCount` and adds no rows the server skipped. (`import.service.spec.ts`, new case.)
-- [ ] `categoryManual` on existing transactions is untouched by a skipped row.
-- [ ] `npm run test:server`, `npm --prefix server run lint`, `npm --prefix server run typecheck`, `ng lint`, `ng test` and `ng build --configuration development` pass.
-- [ ] Verified via the fallow skill and coding-conventions skill.
+> **Implementation note (2026-11-16).** "Already holds the fingerprint" is decided the way the client decides it since TICKET-IMP-24, not by matching stored `fingerprint` strings: legacy rows carry a raw-IBAN hash, and an undo leaves gaps in occurrence numbers (stored `|1`, `|3`), so a string match would drop a row the client rightly sent as new. The server recomputes each existing row's base fingerprint from its stored columns, counts them per base, and skips a submitted `<base>|<n>` when `n <=` that count. To hash identically, `computeFingerprint` and `normalizeIban` moved from `src/app/shared/utils/` into the repo-root `shared/` workspace (`shared/fingerprint.ts`, `shared/iban.ts`), re-exported from their old paths like `shared/rule-matching.ts`. No schema change.
+
+- [x] Posting the same commit body twice inserts each transaction once. The second batch reports 0 added and all rows as duplicates. (`import.spec.ts` → new case "skips rows whose fingerprint the account already holds".) (`server/src/routes/import.spec.ts` › rows the account already holds (TICKET-SRV-21) › skips rows whose fingerprint the account already holds: second commit answers `addedTransactions: []`, `duplicateCount: 2`, batch `rowsAdded: 0, rowsDuplicate: 2`, one stored copy each; plus › counts held rows by their columns, so an undo gap or a legacy hash agrees with the client)
+- [x] A fingerprint held by the same user on a **different** account, or by another user, is not skipped. (`import.spec.ts`, second case.) (› does not skip a fingerprint held on another account or by another user; `heldCounts` in `server/src/routes/import.ts` filters on the session's `userId` and the rows' `accountId`s)
+- [x] An "import anyway" commit (occurrence keys `|2`, `|3`, …) is still inserted in full. (`import.spec.ts`, third case.) (› inserts an import-anyway commit in full, past the occurrences already held: `|2`, `|3` over a held `|1` → 2 added, 0 duplicates, 3 stored)
+- [x] The client applies the response's `addedTransactions` and `duplicateCount` and adds no rows the server skipped. (`import.service.spec.ts`, new case.) (`src/app/core/import/import.service.spec.ts` › rows the server skipped (TICKET-SRV-21) › reports what the server added and counted, not what it sent; `ImportBatchesStore.commitImport` adds only `result.addedTransactions`)
+- [x] `categoryManual` on existing transactions is untouched by a skipped row. (the first SRV-21 case hand-categorises a committed row, re-commits it with no category, and asserts it keeps `categoryId` + `categoryManual: true`; a skipped row is never written at all)
+- [x] `npm run test:server`, `npm --prefix server run lint`, `npm --prefix server run typecheck`, `ng lint`, `ng test` and `ng build --configuration development` pass. (2026-11-16: server 40 files / 526 tests, lint + typecheck clean; `ng lint` clean; `ng test` 351 files / 4011 tests; dev build OK)
+- [x] Verified via the fallow skill and coding-conventions skill. (`fallow dead-code --baseline` and `fallow health --complexity` both exit 0; the `shared/` move follows the `shared/rule-matching.ts` re-export precedent, `shared-module.spec.ts` passes with the new sibling import, and `project-map` lists the two new `shared/` modules)
 
 ## Notes
 

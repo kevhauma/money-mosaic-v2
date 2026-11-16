@@ -119,7 +119,10 @@ cannot change hands between the check and the write.
   create, the accepted rows, and `{ id, changes }` patches for rows that already existed) and answers
   `{ batch, addedTransactions, duplicateCount, backfilledTransactions }`. `importBatchId` is assigned
   here, so a row carrying one is a 400. The CSV never crosses the wire: parsing, mapping,
-  fingerprinting and the duplicate decision stay in the browser's Web Worker.
+  fingerprinting and the duplicate decision stay in the browser's Web Worker. The one check made
+  here too is a row the account already holds — another commit (a second tab) landed it since the
+  browser looked — which is skipped and counted into the batch's `rowsAdded`/`rowsDuplicate`
+  (TICKET-SRV-21).
 - `POST /api/import/:batchId/undo` → `{ unlinkedTransferIds, clearedTransferTransactionIds }`, and
   `GET /api/import/:batchId/undo-preview` → `{ rowCount, manuallyCategorisedCount,
   transferLinkedCount }`. Both read the batch's rows through the same query, so the cost the dialog

@@ -1,5 +1,6 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { Router, type Request } from 'express';
+import { computeFingerprint } from 'shared/fingerprint.js';
 
 import type { DbOrTx, DrizzleDb } from '../db.js';
 import { toEntity } from '../http/entity-response.js';
@@ -20,7 +21,7 @@ import {
 } from '../operations/reimbursement-column.js';
 import { removeTransactionsWithTransferCleanup } from '../operations/transfer-cleanup.js';
 import { importBatches } from '../schema/import-batches.js';
-import { transactions } from '../schema/transactions.js';
+import { transactions, type TransactionRow } from '../schema/transactions.js';
 import { deleteOwnedRow, insertOwnedRow, selectOwnedRow, updateOwnedRow } from './entity-router.js';
 
 /**
@@ -42,7 +43,7 @@ import { deleteOwnedRow, insertOwnedRow, selectOwnedRow, updateOwnedRow } from '
 
 /** The body `POST /commit` takes, before any of it meets a table. */
 type CommitBody = {
-  /** The `ImportBatch` to create. Its `rowsAdded`/`rowsDuplicate` are the client's own counts. */
+  /** The `ImportBatch` to create. Its `rowsAdded`/`rowsDuplicate` are corrected for skipped rows. */
   readonly batch: unknown;
   /** The accepted rows, without an `importBatchId` — this endpoint assigns it. */
   readonly transactions: readonly unknown[];
@@ -95,14 +96,67 @@ const batchTransactions = (
     .where(and(eq(transactions.userId, userId), eq(transactions.importBatchId, batchId)))
     .all();
 
+type FingerprintColumns = Pick<
+  TransactionRow,
+  'accountId' | 'bookingDate' | 'amount' | 'rawDescription' | 'counterpartyIban'
+>;
+
+/** The client's base fingerprint (`import.service.ts`), from the same columns by the same function. */
+const baseFingerprint = (row: FingerprintColumns): string =>
+  computeFingerprint({
+    accountId: row.accountId,
+    bookingDate: row.bookingDate,
+    amount: row.amount,
+    description: row.rawDescription,
+    counterpartyIban: row.counterpartyIban ?? undefined,
+  });
+
+/** The `n` of an occurrence key `<base>|<n>` (CR-1.2); `NaN` for a fingerprint that is not one. */
+const occurrenceOf = (fingerprint: string): number => Number(/\|(\d+)$/.exec(fingerprint)?.[1]);
+
+/**
+ * How many rows per base fingerprint these accounts already hold (TICKET-SRV-21), **recomputed from
+ * the stored columns** exactly as the client's duplicate check does (TICKET-IMP-24) rather than read
+ * off the stored `fingerprint`: a legacy row carries a raw-IBAN hash, and an undo leaves gaps in the
+ * occurrence numbers, so comparing stored strings would skip rows the client rightly sent as new.
+ */
+const heldCounts = (tx: DbOrTx, userId: number, accountIds: number[]): Map<string, number> =>
+  tx
+    .select({
+      accountId: transactions.accountId,
+      bookingDate: transactions.bookingDate,
+      amount: transactions.amount,
+      rawDescription: transactions.rawDescription,
+      counterpartyIban: transactions.counterpartyIban,
+    })
+    .from(transactions)
+    .where(and(eq(transactions.userId, userId), inArray(transactions.accountId, accountIds)))
+    .all()
+    .map(baseFingerprint)
+    .reduce(
+      (counts, base) => counts.set(base, (counts.get(base) ?? 0) + 1),
+      new Map<string, number>(),
+    );
+
+/**
+ * Whether the account already holds this row (TICKET-SRV-21). The client only ever sends occurrence
+ * `n` of a base when the account held fewer than `n` at its read — "import anyway" (TICKET-IMP-14)
+ * walks past every held one — so `n <= held` means another commit, say from a second tab, landed it
+ * in between. SQLite serialises writers, so the count read inside the transaction is current.
+ */
+const isHeld = (held: Map<string, number>, values: EntityValues): boolean => {
+  // `parseEntityBody` in create mode has already required and typed every one of these columns.
+  const row = values as FingerprintColumns & { fingerprint: string };
+  return occurrenceOf(row.fingerprint) <= (held.get(baseFingerprint(row)) ?? 0);
+};
+
 /** One accepted row, written with the new batch's id stamped on it. */
 const insertImported = (
   tx: DbOrTx,
-  row: unknown,
+  values: EntityValues,
   batchId: number,
   userId: number,
 ): Record<string, unknown> => {
-  const values = parseEntityBody(transactions, row, { mode: 'create', derived: COMMIT_DERIVED });
   const inserted = insertOwnedRow(tx, transactions, values, userId, (parsed: EntityValues) => ({
     ...deriveReimbursementTransferId(parsed),
     importBatchId: batchId,
@@ -147,10 +201,31 @@ export const createImportRouter = (db: DrizzleDb): Router => {
 
     const result = db.transaction((tx) => {
       const batchValues = parseEntityBody(importBatches, body.batch, { mode: 'create' });
-      const batchId = insertOwnedRow(tx, importBatches, batchValues, user.id)['id'] as number;
+      const rows = body.transactions.map((row, index) => ({
+        index,
+        values: inItem(index, () =>
+          parseEntityBody(transactions, row, { mode: 'create', derived: COMMIT_DERIVED }),
+        ),
+      }));
 
-      const addedTransactions = body.transactions.map((row, index) =>
-        inItem(index, () => insertImported(tx, row, batchId, user.id)),
+      // A row the account already holds is skipped and counted, so the stored batch, the response
+      // and the client store all say what was actually written (TICKET-SRV-21).
+      const accountIds = [...new Set(rows.map(({ values }) => values['accountId'] as number))];
+      const held = heldCounts(tx, user.id, accountIds);
+      const kept = rows.filter(({ values }) => !isHeld(held, values));
+      const batchId = insertOwnedRow(
+        tx,
+        importBatches,
+        {
+          ...batchValues,
+          rowsAdded: kept.length,
+          rowsDuplicate: (batchValues['rowsDuplicate'] as number) + rows.length - kept.length,
+        },
+        user.id,
+      )['id'] as number;
+
+      const addedTransactions = kept.map(({ index, values }) =>
+        inItem(index, () => insertImported(tx, values, batchId, user.id)),
       );
       const backfilledTransactions = body.backfill.map((update, index) =>
         inItem(index, () => applyBackfill(tx, update, user.id)),
@@ -165,8 +240,8 @@ export const createImportRouter = (db: DrizzleDb): Router => {
       return {
         batch: toEntity(batch),
         addedTransactions,
-        // The count the client sent, read back off the stored batch rather than echoed, so the
-        // number in the response is the number in the history.
+        // Read back off the stored batch rather than echoed, so the number in the response is the
+        // number in the history: the client's own count plus any rows skipped above.
         duplicateCount: batch['rowsDuplicate'] as number,
         backfilledTransactions,
       };

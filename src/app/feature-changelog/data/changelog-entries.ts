@@ -1400,4 +1400,12 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
       'Overlapping imports now recognise rows you already have, whether the IBAN was written with spaces or without',
     area: 'Import',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-SRV-21'],
+    title:
+      'Committing the same import twice, for example from two open tabs, now adds each transaction only once',
+    area: 'Import',
+  },
 ];

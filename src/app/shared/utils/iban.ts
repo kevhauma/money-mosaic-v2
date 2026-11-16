@@ -1,2 +1,2 @@
-export const normalizeIban = (value: string | null | undefined): string =>
-  (value ?? '').replace(/\s/g, '').toUpperCase();
+/** Lives in the repo-root `shared/` workspace, next to the fingerprint that hashes it (TICKET-SRV-21). */
+export * from 'shared/iban';
