@@ -20,6 +20,7 @@ import {
   DEFAULT_LOCALE,
   syncFormatSettings,
 } from '@/shared/utils';
+import { deferred } from '@/shared/utils/optimistic-write.testing';
 import { IncomeStore } from './income.store';
 import { provideFakeApi } from '@/core/data-access/fake-api.testing';
 
@@ -243,6 +244,60 @@ describe('IncomeStore: selectedIncomeCategoryIds (FR-INC-3, TICKET-INC-03)', () 
 
     expect(appSettingsRepository.setExcludedIncomeCategoryIds).toHaveBeenCalledExactlyOnceWith([2]);
     expect([...store.selectedIncomeCategoryIds()]).toEqual([1]);
+  });
+
+  it('two category toggles within one round trip both stick, in click order (TICKET-NG-22)', async () => {
+    const store = await setup([
+      category(1, 'Salary', 'income'),
+      category(2, 'Other Income', 'income'),
+      category(3, 'Side gig', 'income'),
+    ]);
+    const first = deferred();
+    appSettingsRepository.setExcludedIncomeCategoryIds.mockReturnValueOnce(first.promise);
+
+    const toggleA = store.toggleIncomeCategory(2);
+    const toggleB = store.toggleIncomeCategory(3);
+
+    expect([...store.selectedIncomeCategoryIds()]).toEqual([1]);
+    await vi.waitFor(() =>
+      expect(appSettingsRepository.setExcludedIncomeCategoryIds).toHaveBeenCalledExactlyOnceWith([
+        2,
+      ]),
+    );
+    first.resolve(1);
+    await Promise.all([toggleA, toggleB]);
+
+    expect(appSettingsRepository.setExcludedIncomeCategoryIds).toHaveBeenLastCalledWith([2, 3]);
+    expect([...store.selectedIncomeCategoryIds()]).toEqual([1]);
+  });
+
+  it('a rejected category toggle rolls the selection back to the last saved one (TICKET-NG-22)', async () => {
+    const store = await setup(
+      [category(1, 'Salary', 'income'), category(2, 'Other Income', 'income')],
+      { excludedIncomeCategoryIds: [2] },
+    );
+    appSettingsRepository.setExcludedIncomeCategoryIds.mockRejectedValueOnce(new Error('500'));
+
+    await expect(store.toggleIncomeCategory(1)).rejects.toThrow('500');
+
+    expect([...store.selectedIncomeCategoryIds()]).toEqual([1]);
+  });
+
+  it('two smoothing toggles within one round trip both stick (TICKET-NG-22)', async () => {
+    const store = await setup([
+      category(1, 'Salary', 'income'),
+      category(2, 'Holiday pay', 'income'),
+    ]);
+    const first = deferred();
+    appSettingsRepository.setSmoothedBonusCategoryIds.mockReturnValueOnce(first.promise);
+
+    const toggleA = store.toggleSmoothedBonusCategory(1);
+    const toggleB = store.toggleSmoothedBonusCategory(2);
+    first.resolve(1);
+    await Promise.all([toggleA, toggleB]);
+
+    expect(appSettingsRepository.setSmoothedBonusCategoryIds).toHaveBeenLastCalledWith([1, 2]);
+    expect([...store.smoothedBonusCategoryIds()]).toEqual([1, 2]);
   });
 
   it('toggleIncomeCategory reselects an excluded category', async () => {

@@ -68,10 +68,10 @@ describe('DashboardCustomizePanelComponent', () => {
 
   it('reset restores the default order and unhides every row', async () => {
     component['reset']();
-    await Promise.resolve();
 
+    // The hidden-rows write queues behind any toggle in flight (TICKET-NG-22), so it lands a tick later.
+    await vi.waitFor(() => expect(repository.setHiddenRowIds).toHaveBeenCalledExactlyOnceWith([]));
     expect(repository.setRowOrder).toHaveBeenCalledExactlyOnceWith(DEFAULT_ORDER);
-    expect(repository.setHiddenRowIds).toHaveBeenCalledExactlyOnceWith([]);
   });
 
   it('onDrop reorders rows by the dragged-to index and persists through the store', async () => {

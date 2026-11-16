@@ -11,6 +11,7 @@ import {
   formatDate,
   syncFormatSettings,
 } from '@/shared/utils';
+import { deferred } from '@/shared/utils/optimistic-write.testing';
 import { AppSettingsStore } from './app-settings.store';
 
 describe('AppSettingsStore', () => {
@@ -21,6 +22,7 @@ describe('AppSettingsStore', () => {
     setCurrencySymbolPosition: vi.fn(),
     setLocale: vi.fn(),
     setExcludedIncomeCategoryIds: vi.fn(),
+    setHeatmapExcludedCategoryIds: vi.fn(),
     setRecentRanges: vi.fn(),
   };
 
@@ -32,6 +34,7 @@ describe('AppSettingsStore', () => {
     repository.setCurrencySymbolPosition.mockResolvedValue(1);
     repository.setLocale.mockResolvedValue(1);
     repository.setExcludedIncomeCategoryIds.mockResolvedValue(1);
+    repository.setHeatmapExcludedCategoryIds.mockResolvedValue(1);
     repository.setRecentRanges.mockResolvedValue(1);
 
     TestBed.configureTestingModule({
@@ -160,6 +163,43 @@ describe('AppSettingsStore', () => {
 
     expect(repository.setExcludedIncomeCategoryIds).toHaveBeenCalledExactlyOnceWith([4, 7]);
     expect(store.excludedIncomeCategoryIds()).toEqual([4, 7]);
+  });
+
+  it('two heatmap exclusions within one round trip both stick, in click order (TICKET-NG-22)', async () => {
+    const store = TestBed.inject(AppSettingsStore);
+    await store.hydrate();
+    const first = deferred();
+    repository.setHeatmapExcludedCategoryIds.mockReturnValueOnce(first.promise);
+
+    // The heatmap's picker sends the whole list, built from what the store holds at the click.
+    const pickA = store.setHeatmapExcludedCategoryIds([
+      ...(store.heatmapExcludedCategoryIds() ?? []),
+      2,
+    ]);
+    const pickB = store.setHeatmapExcludedCategoryIds([
+      ...(store.heatmapExcludedCategoryIds() ?? []),
+      5,
+    ]);
+
+    await vi.waitFor(() =>
+      expect(repository.setHeatmapExcludedCategoryIds).toHaveBeenCalledExactlyOnceWith([2]),
+    );
+    first.resolve(1);
+    await Promise.all([pickA, pickB]);
+
+    expect(repository.setHeatmapExcludedCategoryIds).toHaveBeenLastCalledWith([2, 5]);
+    expect(store.heatmapExcludedCategoryIds()).toEqual([2, 5]);
+  });
+
+  it('a rejected heatmap exclusion rolls back to the last saved list (TICKET-NG-22)', async () => {
+    const store = TestBed.inject(AppSettingsStore);
+    await store.hydrate();
+    await store.setHeatmapExcludedCategoryIds([2]);
+    repository.setHeatmapExcludedCategoryIds.mockRejectedValueOnce(new Error('500'));
+
+    await expect(store.setHeatmapExcludedCategoryIds([2, 5])).rejects.toThrow('500');
+
+    expect(store.heatmapExcludedCategoryIds()).toEqual([2]);
   });
 
   it('excludedIncomeCategoryIds is undefined until the user excludes something (TICKET-INC-03)', () => {

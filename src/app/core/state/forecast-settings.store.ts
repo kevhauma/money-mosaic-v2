@@ -15,6 +15,7 @@ import {
 } from '@/core/data-access';
 import type { SavingBasis } from '@/core/stats';
 import { createHydration, registerStoreReset, withHydrationState } from '@/core/store-reset';
+import { optimisticWrite } from '@/shared/utils';
 
 /**
  * The forecast's own parameters (TICKET-FUT-02, FR-FUT-2), edited by TICKET-FUT-06.
@@ -87,12 +88,15 @@ export const ForecastSettingsStore = signalStore(
        * `undefined` rather than `[]` so "all accounts" has exactly one representation — unticking
        * the last account therefore reverts to all, instead of producing an empty forecast.
        */
-      setScopeAccountIds: async (scopeAccountIds: number[]): Promise<void> => {
-        await forecastSettingsRepository.setScopeAccountIds(scopeAccountIds);
-        patchState(store, {
-          scopeAccountIds: scopeAccountIds.length ? scopeAccountIds : undefined,
-        });
-      },
+      // Optimistic and serialised, so two quick checkbox ticks both stick (TICKET-NG-22).
+      setScopeAccountIds: optimisticWrite(
+        store.activeScopeAccountIds,
+        (scopeAccountIds) =>
+          patchState(store, {
+            scopeAccountIds: scopeAccountIds.length ? scopeAccountIds : undefined,
+          }),
+        forecastSettingsRepository.setScopeAccountIds,
+      ),
     };
   }),
   withHooks({

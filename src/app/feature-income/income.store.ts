@@ -240,6 +240,9 @@ export const IncomeStore = signalStore(
        * main income category (TICKET-INC-19) if it was one: the settings page only offers both for
        * categories that count toward income, so a lingering id would be a setting the user can no
        * longer see, let alone turn off.
+       *
+       * Every write starts before any is awaited: the list setters patch the store at once, so a
+       * quick second toggle builds on this one instead of on the list from before it (TICKET-NG-22).
        */
       toggleIncomeCategory: async (categoryId: number): Promise<void> => {
         const excluded = new Set(appSettingsStore.excludedIncomeCategoryIds() ?? []);
@@ -247,15 +250,17 @@ export const IncomeStore = signalStore(
         if (deselecting) excluded.add(categoryId);
         else excluded.delete(categoryId);
 
+        const writes: Promise<void>[] = [];
         if (deselecting && store.smoothedBonusCategoryIds().has(categoryId)) {
           const smoothed = new Set(store.smoothedBonusCategoryIds());
           smoothed.delete(categoryId);
-          await appSettingsStore.setSmoothedBonusCategoryIds([...smoothed]);
+          writes.push(appSettingsStore.setSmoothedBonusCategoryIds([...smoothed]));
         }
         if (deselecting && store.mainIncomeCategoryId() === categoryId) {
-          await appSettingsStore.setMainIncomeCategoryId(undefined);
+          writes.push(appSettingsStore.setMainIncomeCategoryId(undefined));
         }
-        await appSettingsStore.setExcludedIncomeCategoryIds([...excluded]);
+        writes.push(appSettingsStore.setExcludedIncomeCategoryIds([...excluded]));
+        await Promise.all(writes);
       },
 
       /** Flips one income category's annual-lump-sum smoothing (FR-INC-4), persisting the inclusion list. */

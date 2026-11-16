@@ -8,6 +8,7 @@ import {
 } from '@/core/data-access';
 import { moveDashboardRow, resolveDashboardRowOrder } from './dashboard-row-order';
 import { createHydration, registerStoreReset, withHydrationState } from '@/core/store-reset';
+import { optimisticWrite } from '@/shared/utils';
 
 /**
  * The user's Dashboard row order and hidden-row set (TICKET-STAT-14), persisted so it survives a
@@ -26,6 +27,11 @@ export const DashboardLayoutSettingsStore = signalStore(
      */
     const { hydrate, retry, reset } = createHydration(store, (patch) =>
       dashboardLayoutSettingsRepository.get().then((settings) => patch(settings)),
+    );
+    const setHiddenRowIds = optimisticWrite(
+      store.hiddenRowIds,
+      (hiddenRowIds) => patchState(store, { hiddenRowIds }),
+      dashboardLayoutSettingsRepository.setHiddenRowIds,
     );
 
     return {
@@ -46,19 +52,19 @@ export const DashboardLayoutSettingsStore = signalStore(
         patchState(store, { rowOrder });
       },
 
-      toggleRowHidden: async (id: DashboardRowId): Promise<void> => {
-        const hiddenRowIds = store.hiddenRowIds().includes(id)
-          ? store.hiddenRowIds().filter((rowId) => rowId !== id)
-          : [...store.hiddenRowIds(), id];
-        await dashboardLayoutSettingsRepository.setHiddenRowIds(hiddenRowIds);
-        patchState(store, { hiddenRowIds });
-      },
+      /** Builds on the store's list, which already holds any toggle still in flight (TICKET-NG-22). */
+      toggleRowHidden: (id: DashboardRowId): Promise<void> =>
+        setHiddenRowIds(
+          store.hiddenRowIds().includes(id)
+            ? store.hiddenRowIds().filter((rowId) => rowId !== id)
+            : [...store.hiddenRowIds(), id],
+        ),
 
       resetToDefault: async (): Promise<void> => {
         const rowOrder = resolveDashboardRowOrder(DEFAULT_DASHBOARD_LAYOUT_SETTINGS.rowOrder);
         await dashboardLayoutSettingsRepository.setRowOrder(rowOrder);
-        await dashboardLayoutSettingsRepository.setHiddenRowIds([]);
-        patchState(store, { rowOrder, hiddenRowIds: [] });
+        patchState(store, { rowOrder });
+        await setHiddenRowIds([]);
       },
     };
   }),

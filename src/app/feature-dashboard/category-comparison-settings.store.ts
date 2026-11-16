@@ -6,6 +6,7 @@ import {
   type CategoryComparisonSettings,
 } from '@/core/data-access';
 import { createHydration, registerStoreReset, withHydrationState } from '@/core/store-reset';
+import { optimisticWrite } from '@/shared/utils';
 
 /**
  * The user's optional category-exclusion list for the dashboard's category period comparison
@@ -32,10 +33,12 @@ export const CategoryComparisonSettingsStore = signalStore(
       hydrate,
       retry,
 
-      setExcludedCategoryIds: async (excludedCategoryIds: number[]): Promise<void> => {
-        await categoryComparisonSettingsRepository.setExcludedCategoryIds(excludedCategoryIds);
-        patchState(store, { excludedCategoryIds });
-      },
+      /** Optimistic and serialised, so two quick picker changes both stick (TICKET-NG-22). */
+      setExcludedCategoryIds: optimisticWrite(
+        store.excludedCategoryIds,
+        (excludedCategoryIds) => patchState(store, { excludedCategoryIds }),
+        categoryComparisonSettingsRepository.setExcludedCategoryIds,
+      ),
     };
   }),
   withHooks({

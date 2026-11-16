@@ -19,7 +19,7 @@ import {
   ThemeService,
   type AccentColorId,
 } from '@/core/theme';
-import { syncFormatSettings, type CurrencySymbolPosition } from '@/shared/utils';
+import { optimisticWrite, syncFormatSettings, type CurrencySymbolPosition } from '@/shared/utils';
 import { createHydration, registerStoreReset, withHydrationState } from '@/core/store-reset';
 
 export const AppSettingsStore = signalStore(
@@ -76,28 +76,31 @@ export const AppSettingsStore = signalStore(
         patchState(store, { locale });
       },
 
-      setExcludedIncomeCategoryIds: async (excludedIncomeCategoryIds: number[]): Promise<void> => {
-        await appSettingsRepository.setExcludedIncomeCategoryIds(excludedIncomeCategoryIds);
-        patchState(store, { excludedIncomeCategoryIds });
-      },
+      // The three list settings are toggled one id at a time, so they patch at once and save in
+      // click order — a quick second click must build on the first (TICKET-NG-22).
+      setExcludedIncomeCategoryIds: optimisticWrite(
+        () => store.excludedIncomeCategoryIds() ?? [],
+        (excludedIncomeCategoryIds) => patchState(store, { excludedIncomeCategoryIds }),
+        appSettingsRepository.setExcludedIncomeCategoryIds,
+      ),
 
       /** Categories the Dashboard's spending heatmap leaves out entirely (TICKET-STAT-32). */
-      setHeatmapExcludedCategoryIds: async (
-        heatmapExcludedCategoryIds: number[],
-      ): Promise<void> => {
-        await appSettingsRepository.setHeatmapExcludedCategoryIds(heatmapExcludedCategoryIds);
-        patchState(store, { heatmapExcludedCategoryIds });
-      },
+      setHeatmapExcludedCategoryIds: optimisticWrite(
+        () => store.heatmapExcludedCategoryIds() ?? [],
+        (heatmapExcludedCategoryIds) => patchState(store, { heatmapExcludedCategoryIds }),
+        appSettingsRepository.setHeatmapExcludedCategoryIds,
+      ),
 
       setCareerStartDate: async (careerStartDate: string | undefined): Promise<void> => {
         await appSettingsRepository.setCareerStartDate(careerStartDate);
         patchState(store, { careerStartDate });
       },
 
-      setSmoothedBonusCategoryIds: async (smoothedBonusCategoryIds: number[]): Promise<void> => {
-        await appSettingsRepository.setSmoothedBonusCategoryIds(smoothedBonusCategoryIds);
-        patchState(store, { smoothedBonusCategoryIds });
-      },
+      setSmoothedBonusCategoryIds: optimisticWrite(
+        () => store.smoothedBonusCategoryIds() ?? [],
+        (smoothedBonusCategoryIds) => patchState(store, { smoothedBonusCategoryIds }),
+        appSettingsRepository.setSmoothedBonusCategoryIds,
+      ),
 
       setGrossColor: async (grossColor: AccentColorId | undefined): Promise<void> => {
         await appSettingsRepository.setGrossColor(grossColor);

@@ -12,7 +12,7 @@ below `src/app` — which is enough to reach individual files in most feature/co
 subtrees.
 
 <!-- GENERATED:STATS:START -->
-- 495 leaf nodes, 1598 edges.
+- 497 leaf nodes, 1602 edges.
 <!-- GENERATED:STATS:END -->
 
 - `*.spec.ts` and `node_modules` are excluded.
@@ -952,23 +952,25 @@ JC["link-control-to-setting.ts"]
 JD["locale-presets.ts"]
 JE["money-color.ts"]
 JF["number-format.ts"]
-JG["pagination.ts"]
-JH["percentage.ts"]
-JI["quick-ranges.ts"]
-JJ["range-expression.ts"]
-JK["search-params.ts"]
-JL["selection-model.ts"]
-JM["signed-amount.pipe.ts"]
-JN["sortable.ts"]
-JO["structural-filters.ts"]
-JP["theme-hooks.ts"]
-JQ["unrendered-markup.testing.ts"]
-subgraph JR["validators"]
-JS["iban.validator.ts"]
-JT["percentage.validator.ts"]
+JG["optimistic-write.testing.ts"]
+JH["optimistic-write.ts"]
+JI["pagination.ts"]
+JJ["percentage.ts"]
+JK["quick-ranges.ts"]
+JL["range-expression.ts"]
+JM["search-params.ts"]
+JN["selection-model.ts"]
+JO["signed-amount.pipe.ts"]
+JP["sortable.ts"]
+JQ["structural-filters.ts"]
+JR["theme-hooks.ts"]
+JS["unrendered-markup.testing.ts"]
+subgraph JT["validators"]
+JU["iban.validator.ts"]
+JV["percentage.validator.ts"]
 end
-JU["with-archivable.ts"]
-JV["with-persisted-crud.ts"]
+JW["with-archivable.ts"]
+JX["with-persisted-crud.ts"]
 end
 end
 end
@@ -1216,6 +1218,7 @@ Z-->S
 3C-->15
 3C-->4A
 3C-->4X
+3C-->JB
 3D-->15
 3D-->4X
 3D-->JB
@@ -1498,8 +1501,8 @@ Z-->S
 63-->15
 63-->HX
 63-->JB
-63-->JS
-63-->JT
+63-->JU
+63-->JV
 65-->5X
 65-->15
 65-->3F
@@ -1667,6 +1670,7 @@ Z-->S
 81-->7V
 83-->15
 83-->4X
+83-->JB
 87-->3F
 87-->HX
 87-->JB
@@ -1753,6 +1757,7 @@ Z-->S
 8V-->8W
 8V-->15
 8V-->4X
+8V-->JB
 8W-->15
 8X-->8L
 8X-->GZ
@@ -2222,7 +2227,7 @@ EA-->1K
 EA-->3F
 EA-->HX
 EA-->JB
-EA-->JT
+EA-->JV
 EC-->15
 EC-->3F
 EC-->HX
@@ -2554,7 +2559,6 @@ JB-->JC
 JB-->JD
 JB-->JE
 JB-->JF
-JB-->JG
 JB-->JH
 JB-->JI
 JB-->JJ
@@ -2564,11 +2568,13 @@ JB-->JM
 JB-->JN
 JB-->JO
 JB-->JP
-JB-->JU
-JB-->JV
+JB-->JQ
+JB-->JR
+JB-->JW
+JB-->JX
 JF-->J7
-JI-->J0
-JI-->JJ
-JJ-->J0
-JM-->IX
+JK-->J0
+JK-->JL
+JL-->J0
+JO-->IX
 ```

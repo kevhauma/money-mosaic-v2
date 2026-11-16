@@ -1666,4 +1666,12 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
     title: 'Settings fields keep every character you type, even on a slow connection',
     area: 'Settings',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-NG-22'],
+    title:
+      'Ticking several checkboxes quickly saves every tick, and a failed save puts the box back',
+    area: 'Settings',
+  },
 ];

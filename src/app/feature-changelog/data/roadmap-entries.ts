@@ -94,11 +94,6 @@ export const ROADMAP_ENTRIES: readonly RoadmapEntry[] = [
     area: 'Accounts',
   },
   {
-    ticketId: 'TICKET-NG-22',
-    title: 'Ticking several checkboxes quickly saves every tick',
-    area: 'Settings',
-  },
-  {
     ticketId: 'TICKET-NG-15',
     title: 'Ordinary server errors stop being logged as app bugs',
     area: 'Interface',

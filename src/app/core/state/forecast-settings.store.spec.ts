@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { DEFAULT_FORECAST_SETTINGS, ForecastSettingsRepository } from '@/core/data-access';
+import { deferred } from '@/shared/utils/optimistic-write.testing';
 import { ForecastSettingsStore } from './forecast-settings.store';
 
 describe('ForecastSettingsStore', () => {
@@ -9,6 +10,7 @@ describe('ForecastSettingsStore', () => {
     setLookbackMonths: vi.fn().mockResolvedValue(1),
     setBasis: vi.fn().mockResolvedValue(1),
     setSafetyNetAmount: vi.fn().mockResolvedValue(1),
+    setScopeAccountIds: vi.fn().mockResolvedValue(1),
   };
 
   beforeEach(() => {
@@ -58,6 +60,37 @@ describe('ForecastSettingsStore', () => {
     expect(store.lookbackMonths()).toBe(3);
     expect(store.basis()).toBe('savings-transfers');
     expect(store.safetyNetAmount()).toBe(1000);
+  });
+
+  it('two scope ticks within one round trip both stick, in click order (TICKET-NG-22)', async () => {
+    const store = TestBed.inject(ForecastSettingsStore);
+    await store.hydrate();
+    const first = deferred();
+    forecastSettingsRepository.setScopeAccountIds.mockReturnValueOnce(first.promise);
+
+    // The scope checkbox sends the whole set, built from what the store holds at the click.
+    const tickA = store.setScopeAccountIds([...store.activeScopeAccountIds(), 3]);
+    const tickB = store.setScopeAccountIds([...store.activeScopeAccountIds(), 8]);
+
+    await vi.waitFor(() =>
+      expect(forecastSettingsRepository.setScopeAccountIds).toHaveBeenCalledExactlyOnceWith([3]),
+    );
+    first.resolve(1);
+    await Promise.all([tickA, tickB]);
+
+    expect(forecastSettingsRepository.setScopeAccountIds).toHaveBeenLastCalledWith([3, 8]);
+    expect(store.activeScopeAccountIds()).toEqual([3, 8]);
+  });
+
+  it('a rejected scope write rolls back to the last saved scope (TICKET-NG-22)', async () => {
+    const store = TestBed.inject(ForecastSettingsStore);
+    await store.hydrate();
+    await store.setScopeAccountIds([3]);
+    forecastSettingsRepository.setScopeAccountIds.mockRejectedValueOnce(new Error('500'));
+
+    await expect(store.setScopeAccountIds([3, 8])).rejects.toThrow('500');
+
+    expect(store.activeScopeAccountIds()).toEqual([3]);
   });
 
   it('hydrates once however many times hydrate() is called', async () => {
