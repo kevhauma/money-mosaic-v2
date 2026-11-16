@@ -1,5 +1,5 @@
 import type { Loan, Transaction } from '@/core/data-access';
-import { addCalendarMonths, parseIsoDate } from '@/shared/utils';
+import { addCalendarMonths, daysBetween, parseIsoDate } from '@/shared/utils';
 import { computeAmortizationSchedule, monthlyRateOf, type AmortizationEntry } from './amortization';
 
 /** A loan's real payoff position, reconciled against its actual linked-category payments (TICKET-LOAN-05). */
@@ -15,7 +15,6 @@ export type LoanProgress = {
 /** One point of `computeActualBalanceSeries` (TICKET-LOAN-07) — the balance right after a real payment. */
 export type ActualBalancePoint = { date: string; balance: number };
 
-const MS_PER_DAY = 1000 * 60 * 60 * 24;
 /** Average days per month — the same approximation `daysElapsed` is measured against. */
 const AVG_DAYS_PER_MONTH = 30.44;
 
@@ -47,9 +46,7 @@ function accrueLoanPayments(loan: Loan, payments: Transaction[]): AccrualStep[] 
   let previousDate = loan.startDate;
 
   for (const payment of sorted) {
-    const daysElapsed =
-      (parseIsoDate(payment.bookingDate).getTime() - parseIsoDate(previousDate).getTime()) /
-      MS_PER_DAY;
+    const daysElapsed = daysBetween(previousDate, payment.bookingDate);
     const interest = balance * monthlyRate * (daysElapsed / AVG_DAYS_PER_MONTH);
     // A payment smaller than the interest that accrued adds no principal reduction — the shortfall
     // is simply not modeled as negative amortization, per this ticket's algorithm.

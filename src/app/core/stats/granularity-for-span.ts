@@ -1,11 +1,4 @@
-import type { Granularity } from '@/shared/utils';
-
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
-
-const spanDays = (from: string, to: string): number =>
-  Math.round(
-    (new Date(`${to}T00:00:00Z`).getTime() - new Date(`${from}T00:00:00Z`).getTime()) / MS_PER_DAY,
-  );
+import { daysBetween, type Granularity } from '@/shared/utils';
 
 /**
  * Auto-picks a bucket granularity from a [from, to] span so full-history charts stay legible
@@ -17,7 +10,7 @@ const spanDays = (from: string, to: string): number =>
  *   longer                    -> year
  */
 export const pickGranularityForSpan = (from: string, to: string): Granularity => {
-  const days = spanDays(from, to);
+  const days = daysBetween(from, to);
 
   if (days <= 120) return 'day';
   if (days <= 550) return 'week';

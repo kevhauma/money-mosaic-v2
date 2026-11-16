@@ -1,6 +1,12 @@
 import type { Account, Category, Transaction } from '@/core/data-access';
 import { categoryHasEnded } from '@/core/categorisation';
-import { normalizeIban } from '@/shared/utils';
+import {
+  daysBetween,
+  formatIsoDate,
+  MS_PER_DAY,
+  normalizeIban,
+  parseIsoDate,
+} from '@/shared/utils';
 import { classifyForStats } from './classify-for-stats';
 
 export type RecurringCadence = 'weekly' | 'fortnightly' | 'monthly' | 'quarterly' | 'yearly';
@@ -209,15 +215,6 @@ const fitsBand = (gapDays: number, band: CadenceBand): boolean => {
   }
   return false;
 };
-
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
-
-const parseIsoDate = (isoDate: string): number => Date.parse(`${isoDate}T00:00:00Z`);
-
-const formatIsoDate = (epochMs: number): string => new Date(epochMs).toISOString().slice(0, 10);
-
-const daysBetween = (fromIso: string, toIso: string): number =>
-  Math.round((parseIsoDate(toIso) - parseIsoDate(fromIso)) / MS_PER_DAY);
 
 /** `median` for a **non-empty** input already in ascending order — the hot path inside `bandByAmount`. */
 const medianOfSorted = (sorted: readonly number[]): number =>
@@ -594,7 +591,9 @@ const toSeries = (band: readonly Candidate[]): RecurringPaymentSeries | null => 
     })),
     typicalAmount,
     lastDate,
-    nextExpectedDate: formatIsoDate(parseIsoDate(lastDate) + rhythm.medianGapDays * MS_PER_DAY),
+    nextExpectedDate: formatIsoDate(
+      new Date(parseIsoDate(lastDate).getTime() + rhythm.medianGapDays * MS_PER_DAY),
+    ),
     monthlyEquivalent: typicalAmount * rhythm.perMonth,
     intervalDays: rhythm.medianGapDays,
     // Filled by the passes below, once the series is whole and the clock is known.
@@ -675,7 +674,9 @@ export const mergeRecurringSeries = (
     cadence,
     intervalDays,
     lastDate,
-    nextExpectedDate: formatIsoDate(parseIsoDate(lastDate) + intervalDays * MS_PER_DAY),
+    nextExpectedDate: formatIsoDate(
+      new Date(parseIsoDate(lastDate).getTime() + intervalDays * MS_PER_DAY),
+    ),
     monthlyEquivalent: observedMonthlyEquivalent(occurrences, intervalDays),
     // The detector's own flags described the halves; recomputing them needs the clock, which this
     // function deliberately does not have. Timing flags are re-derived downstream from `lastDate`

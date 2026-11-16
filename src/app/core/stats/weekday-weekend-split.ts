@@ -1,6 +1,6 @@
 import type { Account, Category, Transaction } from '@/core/data-access';
 import { classifyForStats, type StatsMode } from './classify-for-stats';
-import { bucketKeysInRange } from '@/shared/utils';
+import { bucketKeysInRange, parseIsoDate } from '@/shared/utils';
 
 export type DayTypeSpend = {
   total: number;
@@ -18,7 +18,7 @@ const MIN_DAYS_FOR_SPLIT = 2;
 
 /** Sat/Sun on the UTC calendar date, same convention as the rest of `core/stats` (see `bucketKeyForDate`'s ISO-week math). */
 const isWeekendDate = (isoDate: string): boolean => {
-  const day = new Date(`${isoDate}T00:00:00Z`).getUTCDay();
+  const day = parseIsoDate(isoDate).getUTCDay();
   return day === 0 || day === 6;
 };
 

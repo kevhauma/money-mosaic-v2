@@ -4,6 +4,7 @@ import {
   bucketDateBoundaries,
   bucketKeyForDate,
   bucketKeysInRange,
+  daysBetween,
   formatAlignedRangeLabel,
   monthEndAfter,
   shiftRangeByDayCount,
@@ -44,6 +45,20 @@ describe('monthEndAfter (TICKET-SOLID-10)', () => {
   it('is the last day of the month that many months on', () => {
     expect(monthEndAfter('2026-08-09', 0)).toBe('2026-08-31');
     expect(monthEndAfter('2026-01-31', 1)).toBe('2026-02-28');
+  });
+});
+
+describe('daysBetween (TICKET-SOLID-11)', () => {
+  it('counts signed whole days', () => {
+    expect(daysBetween('2026-02-27', '2026-03-01')).toBe(2);
+    expect(daysBetween('2026-03-01', '2026-02-27')).toBe(-2);
+    expect(daysBetween('2026-07-03', '2026-07-03')).toBe(0);
+  });
+
+  it('stays whole across a DST change', () => {
+    // src/test-setup.ts pins TZ=Europe/Brussels; clocks go forward on 2026-03-29.
+    expect(daysBetween('2026-03-28', '2026-03-30')).toBe(2);
+    expect(daysBetween('2026-10-24', '2026-10-26')).toBe(2);
   });
 });
 

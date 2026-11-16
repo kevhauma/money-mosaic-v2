@@ -15,6 +15,13 @@ export const parseIsoDate = (isoDate: string): Date => new Date(`${isoDate}T00:0
 
 export const formatIsoDate = (date: Date): string => date.toISOString().slice(0, 10);
 
+/**
+ * Signed whole calendar days from `fromIso` to `toIso` (`YYYY-MM-DD`) — negative when `toIso` is
+ * earlier. Both ends parse at UTC midnight, so no DST change can make it fractional.
+ */
+export const daysBetween = (fromIso: string, toIso: string): number =>
+  Math.round((parseIsoDate(toIso).getTime() - parseIsoDate(fromIso).getTime()) / MS_PER_DAY);
+
 const pad = (value: number, length = 2): string => String(value).padStart(length, '0');
 
 /**
@@ -211,8 +218,7 @@ export const shiftRangeByDayCount = (
   to: string,
   count: number,
 ): { from: string; to: string } => {
-  const spanDays =
-    Math.round((parseIsoDate(to).getTime() - parseIsoDate(from).getTime()) / MS_PER_DAY) + 1;
+  const spanDays = daysBetween(from, to) + 1;
   const shiftMs = count * spanDays * MS_PER_DAY;
   return {
     from: formatIsoDate(new Date(parseIsoDate(from).getTime() - shiftMs)),

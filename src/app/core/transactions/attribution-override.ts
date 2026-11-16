@@ -1,11 +1,7 @@
 import type { Account, Transaction, Transfer } from '@/core/data-access';
+import { daysBetween } from '@/shared/utils';
 
 export type AttributionOverride = NonNullable<Transaction['attributionOverride']>;
-
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
-
-const daysBetween = (a: string, b: string): number =>
-  Math.abs(new Date(a).getTime() - new Date(b).getTime()) / MS_PER_DAY;
 
 /**
  * Validates a proposed `attributionOverride` before it's persisted (TICKET-TXN-03). Throws a
@@ -76,5 +72,5 @@ export const reimbursementCandidates = (
           ? toTransaction
           : undefined;
     if (!jointLeg) return false;
-    return daysBetween(jointLeg.bookingDate, transactionDate) <= windowDays;
+    return Math.abs(daysBetween(jointLeg.bookingDate, transactionDate)) <= windowDays;
   });

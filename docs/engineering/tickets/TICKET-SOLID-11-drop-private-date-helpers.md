@@ -31,13 +31,13 @@ As a developer changing how dates are parsed or counted, I want one set of date 
 
 ## Acceptance criteria
 
-- [ ] `grep -rn "MS_PER_DAY = \|T00:00:00Z" src/app --include=*.ts` outside specs matches only `date-buckets.ts`.
-- [ ] Exactly one `daysBetween` and one `shiftRangeByDayCount` definition remain.
-- [ ] `daysBetween('2026-02-27', '2026-03-01')` is 2; `('2026-03-01', '2026-02-27')` is −2; across the 2026-03-29 DST change it is still a whole number.
-- [ ] All existing specs of the touched modules pass unchanged — this is a pure refactor.
-- [ ] The guard fails on a scratch copy and passes on the tree.
-- [ ] `ng lint`, `ng test`, `ng build --configuration development` pass.
-- [ ] Verified via the fallow skill and coding-conventions skill.
+- [x] `grep -rn "MS_PER_DAY = \|T00:00:00Z" src/app --include=*.ts` outside specs matches only `date-buckets.ts`. (Ran 2026-11-16: only `shared/utils/date-buckets.ts` lines 6 and 14. `last-import-status.ts` diffs two `importedAt` *timestamps*, not dates, so it keeps its own floor-of-elapsed-days function — renamed `wholeDaysElapsed` — and imports `MS_PER_DAY`.)
+- [x] Exactly one `daysBetween` and one `shiftRangeByDayCount` definition remain. (Both in `shared/utils/date-buckets.ts`; the copies in `attribution-override.ts`, `transfer-matching.ts`, `recurring-payments.ts` and `period-window.ts` are gone. The two `Math.abs` copies' callers now wrap `Math.abs(daysBetween(…))`; `loan-progress.ts`, `granularity-for-span.ts` and `calendar-cycles.ts`'s inline day diffs use it too.)
+- [x] `daysBetween('2026-02-27', '2026-03-01')` is 2; `('2026-03-01', '2026-02-27')` is −2; across the 2026-03-29 DST change it is still a whole number. (`date-buckets.spec.ts` › `daysBetween (TICKET-SOLID-11)` — 2, −2, and `2026-03-28`→`2026-03-30` = 2 under the suite's pinned Europe/Brussels TZ, plus the October change.)
+- [x] All existing specs of the touched modules pass unchanged — this is a pure refactor. (No existing spec edited; only new cases added to `date-buckets.spec.ts`. Full `ng test`: 353 files / 4081 tests green.)
+- [x] The guard fails on a scratch copy and passes on the tree. (`shared/utils/date-helpers.guard.spec.ts`: passes on the tree; a scratch `src/app/core/scratch-guard-check.ts` with `export const MS_PER_DAY = 1;` failed it with `expected [ 'core\scratch-guard-check.ts' ] to deeply equal []`, then deleted. Its second case pins the matcher against in-memory scratch sources.)
+- [x] `ng lint`, `ng test`, `ng build --configuration development` pass. (2026-11-16: lint clean, 4081/4081 tests, development build OK.)
+- [x] Verified via the fallow skill and coding-conventions skill. (`fallow dead-code --baseline` and `fallow health --complexity` both exit 0; imports go through `@/shared/utils`, or `./date-buckets` inside `shared/utils`, per the barrel rule; project-map's `date-buckets.ts` entry updated.)
 
 ## Notes
 

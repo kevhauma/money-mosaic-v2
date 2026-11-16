@@ -1,3 +1,4 @@
+import { daysBetween, parseIsoDate } from './date-buckets';
 import { formatMonthShort, formatWeekdayShort } from './date-format';
 
 /**
@@ -91,12 +92,10 @@ export const cycleColumnLabels = (cycle: CycleKey): string[] => {
  * second chance to get the Sunday offset wrong.
  */
 export const mondayFirstWeekdayIndex = (isoDate: string): number =>
-  (new Date(`${isoDate}T00:00:00Z`).getUTCDay() + 6) % 7;
+  (parseIsoDate(isoDate).getUTCDay() + 6) % 7;
 
 /** Read off the ISO string rather than a `Date`: `YYYY-MM-DD` is fixed-width, and parsing it can only introduce a timezone to get wrong. */
 const monthIndex = (isoDate: string): number => Number(isoDate.slice(5, 7)) - 1;
-
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 /**
  * How long a range has to be before a cycle is worth asking about (TICKET-STAT-31), in days:
@@ -112,8 +111,7 @@ const MINIMUM_RANGE_DAYS: Record<CycleKey, number> = {
 };
 
 /** Inclusive day count of an ISO date range — `2026-07-06`..`2026-07-12` is 7, not 6. */
-const rangeDayCount = (from: string, to: string): number =>
-  Math.floor((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / MS_PER_DAY) + 1;
+const rangeDayCount = (from: string, to: string): number => daysBetween(from, to) + 1;
 
 /**
  * The cycles a range is long enough to fill, shortest first (TICKET-STAT-31) — a one-week range

@@ -20,7 +20,10 @@ import {
   formatAlignedRangeLabel,
   formatCurrency,
   formatDate,
+  formatIsoDate,
   mondayFirstWeekdayIndex,
+  MS_PER_DAY,
+  parseIsoDate,
   shiftRangeByCalendarUnit,
   todayIso,
 } from '@/shared/utils';
@@ -36,8 +39,6 @@ import type {
 
 /** Renamed with the route (was `explore-bills-calendar`) — the store is session-only, so nothing persisted carries the old key. */
 const CHART_KEY = 'recurring-bills-calendar';
-
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 /** What the screen-reader table says in place of an amount while privacy mode is on. */
 const HIDDEN_AMOUNT = 'hidden';
@@ -61,9 +62,7 @@ const VIEW_TABS: TabDefinition[] = [
 ];
 
 const shiftDays = (isoDate: string, days: number): string =>
-  new Date(new Date(`${isoDate}T00:00:00Z`).getTime() + days * MS_PER_DAY)
-    .toISOString()
-    .slice(0, 10);
+  formatIsoDate(new Date(parseIsoDate(isoDate).getTime() + days * MS_PER_DAY));
 
 /**
  * The `YYYY-MM` key `count` whole months **forward** of `monthKey`. `shiftRangeByCalendarUnit`

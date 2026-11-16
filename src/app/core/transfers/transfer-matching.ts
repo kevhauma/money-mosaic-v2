@@ -2,7 +2,7 @@ import type { Account, Category, RejectedTransferPair, Transaction } from '@/cor
 // Deep import (not the `@/core/accounts` barrel): kept from when that barrel's
 // account-deletion.service.ts imported `@/core/transfers`, which made the pair a cycle.
 import { resolveCoOwnerByIban } from '@/core/accounts/joint-owner-lookup';
-import { normalizeIban } from '@/shared/utils';
+import { daysBetween, normalizeIban } from '@/shared/utils';
 
 export type TransferCandidate = {
   from: Transaction;
@@ -16,11 +16,6 @@ export type TransferMatchResult = {
   /** Unique-but-unlinked (medium confidence disabled) or genuinely ambiguous candidates, surfaced for one-click confirmation (FR-TRF-3). */
   ambiguous: TransferCandidate[];
 };
-
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
-
-const daysBetween = (a: string, b: string): number =>
-  Math.abs(new Date(a).getTime() - new Date(b).getTime()) / MS_PER_DAY;
 
 /** Order-independent key of a pair, so A↔B and B↔A are the same pair. */
 const pairKey = (a: number, b: number): string => (a < b ? `${a}:${b}` : `${b}:${a}`);
@@ -38,7 +33,7 @@ const isCandidatePair = (
   a.accountId !== b.accountId &&
   a.amount !== 0 &&
   a.amount === -b.amount &&
-  daysBetween(a.bookingDate, b.bookingDate) <= windowDays;
+  Math.abs(daysBetween(a.bookingDate, b.bookingDate)) <= windowDays;
 
 /**
  * Buckets transactions by `Math.abs(amount)`. Because a candidate pair requires `a.amount === -b.amount`,
@@ -206,8 +201,8 @@ const linkClosestByDate = (
   candidates: Transaction[],
 ): void => {
   const closest = candidates.reduce((best, candidate) =>
-    daysBetween(transaction.bookingDate, candidate.bookingDate) <
-    daysBetween(transaction.bookingDate, best.bookingDate)
+    Math.abs(daysBetween(transaction.bookingDate, candidate.bookingDate)) <
+    Math.abs(daysBetween(transaction.bookingDate, best.bookingDate))
       ? candidate
       : best,
   );

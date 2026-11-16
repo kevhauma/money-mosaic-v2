@@ -224,11 +224,6 @@ export const ROADMAP_ENTRIES: readonly RoadmapEntry[] = [
     area: 'Interface',
   },
   {
-    ticketId: 'TICKET-SOLID-11',
-    title: 'Behind the scenes: one set of date helpers instead of many copies',
-    area: 'Interface',
-  },
-  {
     ticketId: 'TICKET-DAT-06',
     title: 'The "Where your data lives" card says your theme and preferences follow your account',
     area: 'Data management',

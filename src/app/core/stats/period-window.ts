@@ -1,4 +1,9 @@
-import { ALL_TIME_QUICK_RANGE_ID, quickRangeById, shiftRangeByCalendarUnit } from '@/shared/utils';
+import {
+  ALL_TIME_QUICK_RANGE_ID,
+  quickRangeById,
+  shiftRangeByCalendarUnit,
+  shiftRangeByDayCount,
+} from '@/shared/utils';
 
 export type ComparisonWindowRange = { preset: string; from: string; to: string };
 
@@ -6,23 +11,6 @@ export type ComparisonWindowPeriod = { from: string; to: string; isSelected: boo
 
 /** Width of the comparison window (selected period + this many more) — a named constant, not a hard-coded `5`/`4`, so a future ticket can make it configurable without touching the anchor-rule logic below. */
 export const DEFAULT_COMPARISON_PERIOD_COUNT = 5;
-
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
-const parseIsoDate = (isoDate: string): Date => new Date(`${isoDate}T00:00:00Z`);
-const formatIsoDate = (date: Date): string => date.toISOString().slice(0, 10);
-
-const shiftRangeByDayCount = (
-  from: string,
-  to: string,
-  periodLengthDays: number,
-  count: number,
-): { from: string; to: string } => {
-  const shiftMs = count * periodLengthDays * MS_PER_DAY;
-  return {
-    from: formatIsoDate(new Date(parseIsoDate(from).getTime() - shiftMs)),
-    to: formatIsoDate(new Date(parseIsoDate(to).getTime() - shiftMs)),
-  };
-};
 
 /**
  * Computes the ordered comparison window for TICKET-STAT-04: the selected range plus
@@ -46,18 +34,13 @@ export const computeComparisonWindow = (
   if (range.preset === ALL_TIME_QUICK_RANGE_ID) return null;
 
   const unit = quickRangeById(range.preset)?.calendarUnit;
-  const periodLengthDays =
-    Math.round(
-      (parseIsoDate(range.to).getTime() - parseIsoDate(range.from).getTime()) / MS_PER_DAY,
-    ) + 1;
-
   const shiftBack = (
     period: { from: string; to: string },
     count: number,
   ): { from: string; to: string } =>
     unit
       ? shiftRangeByCalendarUnit(period.from, period.to, unit, count)
-      : shiftRangeByDayCount(period.from, period.to, periodLengthDays, count);
+      : shiftRangeByDayCount(period.from, period.to, count);
 
   let candidate: { from: string; to: string } = { from: range.from, to: range.to };
   let stepsForward = 0;

@@ -1,7 +1,6 @@
 import { computed } from '@angular/core';
+import { parseIsoDate } from './date-buckets';
 import { locale } from './format-settings';
-
-const parseIsoDate = (isoDate: string): Date => new Date(`${isoDate}T00:00:00Z`);
 
 // `computed`, not a module-level constant — rebuilt (memoized here) whenever `locale` changes.
 const DATE_FORMATTER = computed(

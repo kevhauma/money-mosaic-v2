@@ -1,4 +1,4 @@
-import { formatDate } from '@/shared/utils';
+import { formatDate, MS_PER_DAY } from '@/shared/utils';
 
 /**
  * How old an account's newest import may get before the app says so (TICKET-ACC-13).
@@ -10,8 +10,6 @@ import { formatDate } from '@/shared/utils';
  * the normal rhythm; a longer one would let two whole statements go missing before saying anything.
  */
 export const STALE_AFTER_DAYS = 30;
-
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 export type LastImportFreshness = 'never' | 'current' | 'stale';
 
@@ -28,7 +26,7 @@ export type LastImportStatus = {
 };
 
 /** Whole days between two instants, floored — 23 hours ago is still "today", not "1 day ago". */
-const daysBetween = (fromIso: string, toIso: string): number =>
+const wholeDaysElapsed = (fromIso: string, toIso: string): number =>
   Math.floor((Date.parse(toIso) - Date.parse(fromIso)) / MS_PER_DAY);
 
 /**
@@ -49,7 +47,7 @@ export const lastImportStatus = (
   }
 
   const on = formatDate(lastImportedAt.slice(0, 10));
-  const days = daysBetween(lastImportedAt, now);
+  const days = wholeDaysElapsed(lastImportedAt, now);
   if (days <= STALE_AFTER_DAYS) {
     return { freshness: 'current', label: `Last import ${on}`, needsAttention: false };
   }
