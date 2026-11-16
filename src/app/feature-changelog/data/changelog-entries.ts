@@ -1408,4 +1408,12 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
       'Committing the same import twice, for example from two open tabs, now adds each transaction only once',
     area: 'Import',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-NG-14'],
+    title:
+      "Signing out and in as someone else never mixes in the previous person's data, even from a slow load or a model still training",
+    area: 'Interface',
+  },
 ];

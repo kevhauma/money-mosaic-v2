@@ -367,6 +367,50 @@ describe('CategoryModelStore', () => {
       expect(store.status()).toBe('error');
       expect(store.trainingProgress()).toBeNull();
     });
+
+    it("drops the result and never saves it when the user signed out while training ran — the PUT would carry the next user's cookie (TICKET-NG-14)", async () => {
+      categoriesRepository.getAll.mockResolvedValue([
+        category({ id: 1 }),
+        category({ id: 2, name: 'Rent' }),
+      ]);
+      transactionsRepository.getAll.mockResolvedValue(labeledTransactions());
+      await hydrateCollaborators();
+      const store = TestBed.inject(CategoryModelStore);
+      await store.hydrate();
+
+      categoryModelService.train.mockImplementation(
+        async (
+          _samples: unknown,
+          _config: unknown,
+          onProgress?: (progress: {
+            epoch: number;
+            totalEpochs: number;
+            loss: number;
+            accuracy: number | null;
+          }) => void,
+        ) => {
+          store.reset();
+          onProgress?.({ epoch: 1, totalEpochs: 120, loss: 0.9, accuracy: 0.4 });
+          return {
+            type: 'TRAIN_OK',
+            artifacts: {
+              modelTopology: new ArrayBuffer(0),
+              weightSpecs: new ArrayBuffer(0),
+              weightData: new ArrayBuffer(0),
+              categoryIdByIndex: [1, 2],
+            },
+            metrics: { accuracy: 0.92, trainedSampleCount: MIN_TRAINING_LABELS },
+          };
+        },
+      );
+
+      await store.train();
+
+      expect(categoryModelRepository.save).not.toHaveBeenCalled();
+      expect(store.status()).toBe('untrained');
+      expect(store.metrics()).toBeNull();
+      expect(store.trainingProgress()).toBeNull();
+    });
   });
 
   describe('training window (ML-17)', () => {

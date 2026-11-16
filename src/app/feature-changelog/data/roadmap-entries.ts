@@ -249,11 +249,6 @@ export const ROADMAP_ENTRIES: readonly RoadmapEntry[] = [
     area: 'Interface',
   },
   {
-    ticketId: 'TICKET-NG-14',
-    title: "Signing out and in as someone else never mixes in the previous person's data",
-    area: 'Interface',
-  },
-  {
     ticketId: 'TICKET-NG-15',
     title: 'Ordinary server errors stop being logged as app bugs',
     area: 'Interface',

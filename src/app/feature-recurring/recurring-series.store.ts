@@ -123,9 +123,9 @@ export const RecurringSeriesStore = signalStore(
      * TICKET-PERF-07); `retry` re-reads after a failed load and `reset` empties the store when the
      * signed-in user changes (TICKET-SRV-06, TICKET-AUTH-02).
      */
-    const { hydrate, retry, reset } = createHydration(store, () =>
+    const { hydrate, retry, reset } = createHydration(store, (patch) =>
       repository.getAll().then((overrides) => {
-        patchState(store, { overrides, hydrated: true });
+        patch({ overrides, hydrated: true });
       }),
     );
 

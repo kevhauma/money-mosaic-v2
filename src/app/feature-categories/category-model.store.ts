@@ -89,6 +89,7 @@ export const CategoryModelStore = signalStore(
         return;
       }
 
+      const notReset = untilReset();
       const predictions = await service.predict(
         candidates.map((transaction) => ({
           id: transaction.id!,
@@ -119,7 +120,7 @@ export const CategoryModelStore = signalStore(
         { minSupport: RULE_PROPOSAL_MIN_SUPPORT, minConfidence: RULE_PROPOSAL_MIN_CONFIDENCE },
       );
 
-      patchState(store, { suggestions, ruleProposals });
+      if (notReset()) patchState(store, { suggestions, ruleProposals });
     };
 
     /**
@@ -145,46 +146,52 @@ export const CategoryModelStore = signalStore(
      * and `reset` empties the store when the signed-in user changes (TICKET-SRV-06,
      * TICKET-AUTH-02).
      */
-    const { hydrate, retry, reset } = createHydration(store, async () => {
-      await Promise.all([
-        categoriesStore.hydrate(),
-        transactionsStore.hydrate(),
-        rulesStore.hydrate(),
-      ]);
-      const settings = await repository.getSettings();
-      patchState(store, { trainingWindowYears: settings.trainingWindowYears });
-      if (!stillUntrained()) return;
+    const { hydrate, retry, reset, untilReset } = createHydration(
+      store,
+      async (patch, isCurrent) => {
+        // `isCurrent` too, not just `patch`: a superseded load must not put the previous user's
+        // model into the worker either (TICKET-NG-14).
+        const proceed = (): boolean => isCurrent() && stillUntrained();
+        await Promise.all([
+          categoriesStore.hydrate(),
+          transactionsStore.hydrate(),
+          rulesStore.hydrate(),
+        ]);
+        const settings = await repository.getSettings();
+        patch({ trainingWindowYears: settings.trainingWindowYears });
+        if (!proceed()) return;
 
-      const artifact = await repository.get();
-      if (!stillUntrained()) return;
-      if (!artifact) {
-        patchState(store, { status: 'untrained' });
-        return;
-      }
+        const artifact = await repository.get();
+        if (!proceed()) return;
+        if (!artifact) {
+          patch({ status: 'untrained' });
+          return;
+        }
 
-      const status: CategoryModelStatus =
-        artifact.taxonomySignature === activeTaxonomySignature() ? 'ready' : 'stale';
+        const status: CategoryModelStatus =
+          artifact.taxonomySignature === activeTaxonomySignature() ? 'ready' : 'stale';
 
-      await service.init(
-        {
-          modelTopology: artifact.modelTopology,
-          weightSpecs: artifact.weightSpecs,
-          weightData: artifact.weightData,
+        await service.init(
+          {
+            modelTopology: artifact.modelTopology,
+            weightSpecs: artifact.weightSpecs,
+            weightData: artifact.weightData,
+            categoryIdByIndex: artifact.categoryIdByIndex,
+          },
+          artifact.featureConfig,
+        );
+        if (!proceed()) return;
+
+        patch({
+          status,
+          metrics: artifact.metrics,
+          lastTrainedAt: artifact.trainedAt,
           categoryIdByIndex: artifact.categoryIdByIndex,
-        },
-        artifact.featureConfig,
-      );
-      if (!stillUntrained()) return;
+        });
 
-      patchState(store, {
-        status,
-        metrics: artifact.metrics,
-        lastTrainedAt: artifact.trainedAt,
-        categoryIdByIndex: artifact.categoryIdByIndex,
-      });
-
-      if (status === 'ready') await refreshSuggestions();
-    });
+        if (status === 'ready') await refreshSuggestions();
+      },
+    );
 
     return {
       reset,
@@ -193,6 +200,7 @@ export const CategoryModelStore = signalStore(
 
       /** User-initiated only (ML-10's Train/Retrain control) — no automatic retrain-on-N-labels. */
       train: async (): Promise<void> => {
+        const notReset = untilReset();
         const activeCategoryIds = new Set(
           categoriesStore.activeCategories().map((category) => category.id!),
         );
@@ -224,9 +232,14 @@ export const CategoryModelStore = signalStore(
             samples,
             DEFAULT_FEATURE_CONFIG,
             ({ epoch, totalEpochs, loss, accuracy }) => {
-              patchState(store, { trainingProgress: { epoch, totalEpochs, loss, accuracy } });
+              if (notReset()) {
+                patchState(store, { trainingProgress: { epoch, totalEpochs, loss, accuracy } });
+              }
             },
           );
+          // Signed out while training ran: the model is the previous user's, and saving it now
+          // would file it under whoever signed in since, on their cookie (TICKET-NG-14).
+          if (!notReset()) return;
           const trainedAt = new Date().toISOString();
 
           const artifact: CategoryModelArtifact = {
@@ -242,6 +255,7 @@ export const CategoryModelStore = signalStore(
             schemaVersion: MODEL_SCHEMA_VERSION,
           };
           await repository.save(artifact);
+          if (!notReset()) return;
 
           patchState(store, {
             status: 'ready',
@@ -253,7 +267,7 @@ export const CategoryModelStore = signalStore(
 
           await refreshSuggestions();
         } catch {
-          patchState(store, { status: 'error', trainingProgress: null });
+          if (notReset()) patchState(store, { status: 'error', trainingProgress: null });
         }
       },
 

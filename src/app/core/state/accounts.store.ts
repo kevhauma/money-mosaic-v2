@@ -189,9 +189,9 @@ export const AccountsStore = signalStore(
      * `retry` is the same forced re-fetch offered to the user after a failure (TICKET-SRV-06), and
      * `reset` empties the store when the signed-in user changes (TICKET-AUTH-02).
      */
-    const { hydrate, retry, reset } = createHydration(store, () =>
+    const { hydrate, retry, reset } = createHydration(store, (patch) =>
       accountsRepository.getAll().then((accounts) => {
-        patchState(store, setAllEntities(accounts, accountConfig), { hydrated: true });
+        patch(setAllEntities(accounts, accountConfig), { hydrated: true });
       }),
     );
 

@@ -29,14 +29,14 @@ As a user signing in on a browser someone else just signed out of, I want none o
 
 ## Acceptance criteria
 
-- [ ] Load starts, `reset()` is called, then the load resolves with rows: the store stays empty and `loading` stays as reset left it.
-- [ ] Load A starts, `hydrate({ force: true })` starts load B; A resolves after B: the store holds B's data.
-- [ ] Load A fails after load B started: B's memoised promise is kept (no third load) and `error` stays `null`.
-- [ ] `train()` in flight, store reset, training finishes: `repository.save` is not called and the store stays reset.
-- [ ] Every `createHydration` caller is converted; `hydrating-stores.spec.ts` / `store-reset-registry.spec.ts` still pass.
-- [ ] `with-hydration.spec.ts` covers the first three cases; `category-model.store.spec.ts` the fourth.
-- [ ] `ng lint`, `ng test`, `ng build --configuration development` pass.
-- [ ] Verified via the fallow skill and coding-conventions skill.
+- [x] Load starts, `reset()` is called, then the load resolves with rows: the store stays empty and `loading` stays as reset left it. (`with-hydration.ts`: `generation` bumped by `reset`, every `patch` and the `loading` patch check `isCurrent()`; spec `with-hydration.spec.ts` › "a superseded load" › "applies nothing once the store was reset")
+- [x] Load A starts, `hydrate({ force: true })` starts load B; A resolves after B: the store holds B's data. (every load start bumps `generation`; spec "loses to a forced reload that started after it, even when it lands last")
+- [x] Load A fails after load B started: B's memoised promise is kept (no third load) and `error` stays `null`. (the failure handler returns before `hydration = null` when superseded; spec "fails without clearing the newer load's memo or its error" asserts `hydrate()` returns B's promise, `reads === 2`, `error` null)
+- [x] `train()` in flight, store reset, training finishes: `repository.save` is not called and the store stays reset. (`createHydration` exposes `untilReset()`; `CategoryModelStore.train` captures it and skips progress patches, `save`, the ready patch and the error patch once it goes false; `refreshSuggestions` drops its patch the same way; spec `category-model.store.spec.ts` › train › "drops the result and never saves it when the user signed out while training ran")
+- [x] Every `createHydration` caller is converted; `hydrating-stores.spec.ts` / `store-reset-registry.spec.ts` still pass. (chosen shape: `load(patch, isCurrent)` — `patch` is `patchState` bound to the store and a no-op once superseded; all 18 stores now call `patch(...)` instead of `patchState(store, ...)`, and `CategoryModelStore`'s load also checks `isCurrent()` before `service.init`; both structural specs pass in the full `ng test` run)
+- [x] `with-hydration.spec.ts` covers the first three cases; `category-model.store.spec.ts` the fourth. (see the spec names above)
+- [x] `ng lint`, `ng test`, `ng build --configuration development` pass. (2026-11-16: lint clean; 351 files / 4015 tests passed; dev build complete, only the pre-existing NG8113 warning in `income-settings-page`)
+- [x] Verified via the fallow skill and coding-conventions skill. (`fallow dead-code --baseline` and `fallow health --complexity` both exit 0; coding-conventions and project-map skills updated to describe `patch` and `untilReset`)
 
 ## Notes
 

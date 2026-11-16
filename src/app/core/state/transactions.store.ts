@@ -79,9 +79,9 @@ export const TransactionsStore = signalStore(
      * repository (TICKET-PERF-05). `retry` is the user-facing forced re-fetch after a failed load
      * (TICKET-SRV-06), `reset` the sign-out wipe (TICKET-AUTH-02).
      */
-    const { hydrate, retry, reset } = createHydration(store, () =>
+    const { hydrate, retry, reset } = createHydration(store, (patch) =>
       transactionsRepository.getAll().then((transactions) => {
-        patchState(store, setAllEntities(transactions, transactionConfig), { hydrated: true });
+        patch(setAllEntities(transactions, transactionConfig), { hydrated: true });
       }),
     );
 

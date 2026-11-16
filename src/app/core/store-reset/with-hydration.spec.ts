@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { getState, patchState, signalStore, withMethods, withState } from '@ngrx/signals';
+import { getState, signalStore, withMethods, withState } from '@ngrx/signals';
 import { SERVER_UNREACHABLE_MESSAGE, ServerUnreachableError } from '@/core/server-status';
 import { createHydration, hydrationErrorMessage, withHydrationState } from './with-hydration';
 
@@ -20,9 +20,9 @@ describe('createHydration', () => {
     withState({ rows: [] as number[] }),
     withHydrationState(),
     withMethods((store) => {
-      const { hydrate, retry, reset } = createHydration(store, async () => {
+      const { hydrate, retry, reset } = createHydration(store, async (patch) => {
         reads += 1;
-        patchState(store, { rows: await read() });
+        patch({ rows: await read() });
       });
       return { hydrate, retry, reset };
     }),
@@ -121,6 +121,68 @@ describe('createHydration', () => {
 
     expect(store().error()).toBeNull();
     expect(store().loading()).toBe(false);
+  });
+
+  /** A read the test settles by hand, so it can land after a reset or a newer read. */
+  const deferredRead = (): {
+    resolve: (rows: number[]) => void;
+    reject: (error: Error) => void;
+  } => {
+    let resolve!: (rows: number[]) => void;
+    let reject!: (error: Error) => void;
+    const pending = new Promise<number[]>((onResolve, onReject) => {
+      resolve = onResolve;
+      reject = onReject;
+    });
+    read = () => pending;
+    return { resolve, reject };
+  };
+
+  describe('a superseded load (TICKET-NG-14)', () => {
+    it('applies nothing once the store was reset: rows stay empty, loading as reset left it', async () => {
+      const previousUser = deferredRead();
+      const settled = store().hydrate();
+
+      store().reset();
+      previousUser.resolve([1, 2]);
+      await settled;
+
+      expect(store().rows()).toEqual([]);
+      expect(store().loading()).toBe(false);
+    });
+
+    it('loses to a forced reload that started after it, even when it lands last', async () => {
+      const first = deferredRead();
+      const firstSettled = store().hydrate();
+      const second = deferredRead();
+      const secondSettled = store().hydrate({ force: true });
+
+      second.resolve([2]);
+      await secondSettled;
+      first.resolve([1]);
+      await firstSettled;
+
+      expect(store().rows()).toEqual([2]);
+    });
+
+    it("fails without clearing the newer load's memo or its error", async () => {
+      const first = deferredRead();
+      const firstSettled = store().hydrate();
+      const second = deferredRead();
+      const secondSettled = store().hydrate({ force: true });
+
+      first.reject(new Error('stale'));
+      await firstSettled.catch(() => undefined);
+
+      expect(store().error()).toBeNull();
+      expect(store().loading()).toBe(true);
+      expect(store().hydrate()).toBe(secondSettled);
+      expect(reads).toBe(2);
+
+      second.resolve([2]);
+      await secondSettled;
+      expect(store().rows()).toEqual([2]);
+    });
   });
 });
 

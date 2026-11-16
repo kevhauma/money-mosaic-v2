@@ -60,9 +60,9 @@ export const MappingProfilesStore = signalStore(
      * `retry` re-reads after a failed load and `reset` empties the store when the signed-in user
      * changes (TICKET-SRV-06, TICKET-AUTH-02).
      */
-    const { hydrate, retry, reset } = createHydration(store, () =>
+    const { hydrate, retry, reset } = createHydration(store, (patch) =>
       mappingProfilesRepository.getAll().then((profiles) => {
-        patchState(store, setAllEntities(profiles, mappingProfileConfig));
+        patch(setAllEntities(profiles, mappingProfileConfig));
       }),
     );
 

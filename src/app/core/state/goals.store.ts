@@ -49,9 +49,9 @@ export const GoalsStore = signalStore(
      * TICKET-PERF-07); `retry` re-reads after a failed load and `reset` empties the store when the
      * signed-in user changes (TICKET-SRV-06, TICKET-AUTH-02).
      */
-    const { hydrate, retry, reset } = createHydration(store, () =>
+    const { hydrate, retry, reset } = createHydration(store, (patch) =>
       goalsRepository.getAll().then((goals) => {
-        patchState(store, setAllEntities(goals, goalConfig), { hydrated: true });
+        patch(setAllEntities(goals, goalConfig), { hydrated: true });
       }),
     );
 

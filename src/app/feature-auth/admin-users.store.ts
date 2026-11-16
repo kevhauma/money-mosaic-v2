@@ -83,9 +83,9 @@ export const AdminUsersStore = signalStore(
      */
     const { hydrate, retry, reset } = createHydration(
       store,
-      async () => {
+      async (patch) => {
         if (session.user()?.role !== 'admin') return;
-        patchState(store, { users: await api.list() });
+        patch({ users: await api.list() });
       },
       (error) => authErrorMessage(error, LOAD_FAILED),
     );

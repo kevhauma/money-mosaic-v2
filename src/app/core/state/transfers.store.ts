@@ -61,10 +61,10 @@ export const TransfersStore = signalStore(
      * transfers). `retry` re-reads after a failed load and `reset` empties the store when the
      * signed-in user changes (TICKET-SRV-06, TICKET-AUTH-02).
      */
-    const { hydrate, retry, reset } = createHydration(store, () =>
+    const { hydrate, retry, reset } = createHydration(store, (patch) =>
       Promise.all([transfersRepository.getAll(), transfersRepository.getRejectedPairs()]).then(
         ([transfers, rejectedPairs]) => {
-          patchState(store, setAllEntities(transfers, transferConfig), {
+          patch(setAllEntities(transfers, transferConfig), {
             hydrated: true,
             rejectedPairs,
           });

@@ -1,4 +1,10 @@
-import { patchState, signalStoreFeature, withState, type WritableStateSource } from '@ngrx/signals';
+import {
+  patchState,
+  signalStoreFeature,
+  withState,
+  type PartialStateUpdater,
+  type WritableStateSource,
+} from '@ngrx/signals';
 import { httpStatusOf, isTransportFailure, SERVER_UNREACHABLE_MESSAGE } from '@/core/server-status';
 import { createStoreReset, retryOnFailure } from './store-reset.service';
 
@@ -71,7 +77,22 @@ export type StoreHydration = {
   readonly retry: () => Promise<void>;
   /** Empties the store and forgets the memoised hydration (TICKET-AUTH-02). */
   readonly reset: () => void;
+  /**
+   * For a long-running store action (TICKET-NG-14): call it when the action starts, and the check
+   * it returns stays `true` until the store is next reset, i.e. until the signed-in user changes.
+   * An action whose check has gone `false` must neither patch the store nor write to the server: a
+   * write made then carries the *next* user's cookie.
+   */
+  readonly untilReset: () => () => boolean;
 };
+
+/**
+ * The only way a `load` may write to its store: `patchState` bound to the store, and a no-op once
+ * the load has been superseded (TICKET-NG-14).
+ */
+export type HydrationPatch<State extends object> = (
+  ...updaters: (Partial<NoInfer<State>> | PartialStateUpdater<NoInfer<State>>)[]
+) => void;
 
 /**
  * Builds a store's `hydrate`/`retry`/`reset` from the one thing that differs between stores: the
@@ -85,10 +106,17 @@ export type StoreHydration = {
  *
  * `load` does the store's own reading and patching and nothing else — no `try`/`catch`, no state
  * flags. Everything a failure needs is here, once.
+ *
+ * It patches through the `patch` it is handed, never `patchState` directly (TICKET-NG-14). A load
+ * is superseded the moment the store is reset or a forced `hydrate` starts a newer one, and from
+ * then on it must not touch the store: sign-out resets every store and the next user's
+ * `rehydrateAll` follows, so a slow read of the previous user's rows that landed afterwards would
+ * fill the new user's stores with them. `patch` drops those writes, and `isCurrent` is there for a
+ * load with side effects beyond the store (the category model's worker).
  */
 export const createHydration = <State extends HydrationState>(
   store: WritableStateSource<State>,
-  load: () => Promise<void>,
+  load: (patch: HydrationPatch<State>, isCurrent: () => boolean) => Promise<void>,
   /**
    * How to describe a failure, for the one store whose read does not go through `ApiClient`:
    * `AdminUsersStore` calls `AuthApiService`'s tier directly, so its rejections are raw
@@ -105,22 +133,36 @@ export const createHydration = <State extends HydrationState>(
   };
 
   let hydration: Promise<void> | null = null;
+  /** Bumped by every load that starts and by every reset; a load is current while it matches. */
+  let generation = 0;
+  /** Bumped by reset alone — what `untilReset` compares, so a retry does not cancel training. */
+  let resets = 0;
   const reset = createStoreReset(store, () => {
+    generation += 1;
+    resets += 1;
     hydration = null;
   });
 
   const hydrate = (options?: { force?: boolean }): Promise<void> => {
     if (!hydration || options?.force) {
+      const loadGeneration = (generation += 1);
+      const isCurrent = (): boolean => loadGeneration === generation;
+      const patch: HydrationPatch<State> = (...updaters) => {
+        if (isCurrent()) patchState(store, ...updaters);
+      };
       patchHydration({ loading: true, error: null });
       hydration = retryOnFailure(
-        load().then(() => {
-          patchHydration({ loading: false, error: null });
+        load(patch, isCurrent).then(() => {
+          if (isCurrent()) patchHydration({ loading: false, error: null });
         }),
         // Runs before the rejection is re-thrown, so by the time any awaiting caller sees the
         // failure the store already carries the message the UI will show.
         (error) => {
-          hydration = null;
           reportIfUnexpected(error);
+          // A superseded failure says nothing about the newer load — and clearing the memo would
+          // forget *that* load's promise and start a third.
+          if (!isCurrent()) return;
+          hydration = null;
           patchHydration({ loading: false, error: describeFailure(error) });
         },
       );
@@ -131,6 +173,10 @@ export const createHydration = <State extends HydrationState>(
   return {
     hydrate,
     reset,
+    untilReset: () => {
+      const resetsAtStart = resets;
+      return () => resetsAtStart === resets;
+    },
     /**
      * Swallows the rejection rather than re-throwing it: this is called from a click handler on an
      * error message, the outcome is already on the store's `error`, and a rejected promise nobody

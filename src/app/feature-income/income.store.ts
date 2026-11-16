@@ -300,9 +300,9 @@ export const IncomeStore = signalStore(
      * hydration that memoised a *rejected* promise as well as a resolved one, so a single failed
      * read left `/income` empty for the rest of the session.
      */
-    const { hydrate, retry, reset } = createHydration(store, () =>
+    const { hydrate, retry, reset } = createHydration(store, (patch) =>
       salaryMetadataRepository.getAll().then((salaryMetadata) => {
-        patchState(store, { salaryMetadata });
+        patch({ salaryMetadata });
       }),
     );
 

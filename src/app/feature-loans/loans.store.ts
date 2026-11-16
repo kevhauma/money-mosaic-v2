@@ -77,9 +77,9 @@ export const LoansStore = signalStore(
      * TICKET-PERF-07); `retry` re-reads after a failed load and `reset` empties the store when the
      * signed-in user changes (TICKET-SRV-06, TICKET-AUTH-02).
      */
-    const { hydrate, retry, reset } = createHydration(store, () =>
+    const { hydrate, retry, reset } = createHydration(store, (patch) =>
       loansRepository.getAll().then((loans) => {
-        patchState(store, setAllEntities(loans, loanConfig), { hydrated: true });
+        patch(setAllEntities(loans, loanConfig), { hydrated: true });
       }),
     );
 
