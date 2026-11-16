@@ -139,11 +139,6 @@ export const ROADMAP_ENTRIES: readonly RoadmapEntry[] = [
     area: 'Dashboard',
   },
   {
-    ticketId: 'TICKET-STAT-50',
-    title: 'The money-flow diagram draws each linked transfer once, without a fake income source',
-    area: 'Explore',
-  },
-  {
     ticketId: 'TICKET-STAT-52',
     title: "Screen readers read the trend chart's date range correctly",
     area: 'Accessibility',

@@ -29,15 +29,15 @@ The diagram recognises a transfer only by the counterparty IBAN and never reads 
 
 ## Acceptance criteria
 
-- [ ] One-sided link (checking −250 with the savings IBAN, savings +250 without, same `transferId`): one checking → savings link of 250, no "Uncategorised income" node, savings inflow 250.
-- [ ] Link with no IBAN on either leg: one checking → savings link of 250, no income or expense flows from either leg.
-- [ ] Link between two accounts on the same tier: counted in `sameTierTransferCount`, not drawn as income/expense.
-- [ ] An unlinked row whose IBAN names an own account still draws a transfer (current behaviour kept).
-- [ ] A leg whose sibling falls outside `[from, to]` is still classified by the sibling's account (the sibling is looked up in the full input, not the in-range subset).
-- [ ] `saving-velocity` specs pass unchanged after the helper move.
-- [ ] `ng lint`, `ng test`, `ng build --configuration development` pass.
-- [ ] Live browser check: on Explore, a linked checking → savings move with one IBAN shows one ribbon and no extra income into savings.
-- [ ] Verified via the fallow skill and coding-conventions skill.
+- [x] One-sided link (checking −250 with the savings IBAN, savings +250 without, same `transferId`): one checking → savings link of 250, no "Uncategorised income" node, savings inflow 250. ([money-flow-graph.spec.ts](../../../src/app/core/stats/money-flow-graph.spec.ts) › "confirmed transfer links (TICKET-STAT-50)" › "draws a one-sided link once…"; fails against the old IBAN-only `classifyMovement`)
+- [x] Link with no IBAN on either leg: one checking → savings link of 250, no income or expense flows from either leg. ([money-flow-graph.spec.ts](../../../src/app/core/stats/money-flow-graph.spec.ts) › "draws a link with no IBAN on either leg as one ribbon…")
+- [x] Link between two accounts on the same tier: counted in `sameTierTransferCount`, not drawn as income/expense. ([money-flow-graph.spec.ts](../../../src/app/core/stats/money-flow-graph.spec.ts) › "counts a link between two same-tier accounts…" — both legs count, 2, the same per-row counting an IBAN-on-both-legs pair already got)
+- [x] An unlinked row whose IBAN names an own account still draws a transfer (current behaviour kept). (`counterpartOf` falls back to the IBAN lookup; existing [money-flow-graph.spec.ts](../../../src/app/core/stats/money-flow-graph.spec.ts) cases "draws a checking → joint transfer as a ribbon…", "nets the ribbon down…" and "counts, rather than silently drops, a movement between two accounts on the same tier" still pass unchanged)
+- [x] A leg whose sibling falls outside `[from, to]` is still classified by the sibling's account (the sibling is looked up in the full input, not the in-range subset). (`accumulateFlows` builds `legsByTransfer` over the whole `transactions` array; [money-flow-graph.spec.ts](../../../src/app/core/stats/money-flow-graph.spec.ts) › "finds a sibling booked outside the range…" and "skips the deeper leg even when its sibling falls outside the range")
+- [x] `saving-velocity` specs pass unchanged after the helper move. (`legsByTransfer`/`counterpartOf`/`accountIdsByIban` moved to [transfer-counterpart.ts](../../../src/app/core/stats/transfer-counterpart.ts), imported by both `saving-velocity.ts` and `money-flow-graph.ts`; `saving-velocity.spec.ts` untouched and green)
+- [x] `ng lint`, `ng test`, `ng build --configuration development` pass. (2026-11-16: lint clean; 354 files / 4131 tests passed; dev build complete)
+- [ ] Live browser check: on Explore, a linked checking → savings move with one IBAN shows one ribbon and no extra income into savings. — not ticked: browser check waived by the user for the v3_code_review_2 batch; ran headless in ticket-worker
+- [x] Verified via the fallow skill and coding-conventions skill. (2026-11-16: `fallow dead-code --baseline` and `fallow health --complexity` both exit 0; pure `core/stats` helper module with no DI, sibling-relative import inside `core/stats`, no barrel change needed)
 
 ## Notes
 

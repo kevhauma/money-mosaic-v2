@@ -436,6 +436,58 @@ describe('computeMoneyFlowGraph: account tiers and transfers (TICKET-EXP-06)', (
   });
 });
 
+describe('computeMoneyFlowGraph: confirmed transfer links (TICKET-STAT-50)', () => {
+  const linkedPair = (
+    out: Partial<Transaction>,
+    into: Partial<Transaction>,
+    transferId = 50,
+  ): Transaction[] => [
+    transaction({ accountId: checking.id, amount: -250, transferId, ...out }),
+    transaction({ accountId: savings.id, amount: 250, transferId, ...into }),
+  ];
+
+  const hasIncomeOrExpense = (graph: MoneyFlowGraph): boolean =>
+    graph.nodes.some((node) => node.kind === 'income-source' || node.kind === 'category');
+
+  it('draws a one-sided link once, with no "Uncategorised income" into the leg without an IBAN', () => {
+    const graph = graphOf(linkedPair({ counterpartyIban: savings.iban }, {}));
+
+    expect(linkBetween(graph, 'account:1', 'account:2')?.value).toBe(250);
+    expect(graph.nodes.some((node) => node.name === UNCATEGORISED_INCOME_NAME)).toBe(false);
+    expect(into(graph, 'account:2')).toBe(250);
+  });
+
+  it('draws a link with no IBAN on either leg as one ribbon, not as an expense and an income', () => {
+    const graph = graphOf(linkedPair({}, {}));
+
+    expect(linkBetween(graph, 'account:1', 'account:2')?.value).toBe(250);
+    expect(hasIncomeOrExpense(graph)).toBe(false);
+  });
+
+  it('counts a link between two same-tier accounts instead of drawing it as income/expense', () => {
+    const graph = graphOf(linkedPair({}, { accountId: secondChecking.id }));
+
+    expect(graph.sameTierTransferCount).toBe(2);
+    expect(hasIncomeOrExpense(graph)).toBe(false);
+    expect(graph.links).toEqual([]);
+  });
+
+  it('finds a sibling booked outside the range, so the in-range leg is still a transfer', () => {
+    const graph = graphOf(linkedPair({}, { bookingDate: '2026-08-02' }));
+
+    expect(linkBetween(graph, 'account:1', 'account:2')?.value).toBe(250);
+    expect(hasIncomeOrExpense(graph)).toBe(false);
+  });
+
+  it('skips the deeper leg even when its sibling falls outside the range', () => {
+    const graph = graphOf(linkedPair({ bookingDate: '2026-06-28' }, {}));
+
+    // Only the savings leg is in range, and it is the deeper one — no ribbon, and no fake income.
+    expect(hasIncomeOrExpense(graph)).toBe(false);
+    expect(graph.links).toEqual([]);
+  });
+});
+
 describe('computeMoneyFlowGraph: category groups (TICKET-EXP-03)', () => {
   const groupedGraphOf = (transactions: Transaction[], groupCategories: boolean): MoneyFlowGraph =>
     computeMoneyFlowGraph(

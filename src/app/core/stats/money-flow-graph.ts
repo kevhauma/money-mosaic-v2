@@ -1,5 +1,5 @@
 import type { Account, Category, Transaction } from '@/core/data-access';
-import { normalizeIban } from '@/shared/utils';
+import { accountIdsByIban, counterpartOf, legsByTransfer } from './transfer-counterpart';
 
 export type FlowNodeKind =
   'income-source' | 'existing-balance' | 'account' | 'group' | 'category' | 'left-over';
@@ -123,16 +123,6 @@ type NodeRegistry = {
   synthetic: (id: typeof EXISTING_BALANCE_NODE_ID | typeof LEFT_OVER_NODE_ID) => string;
 };
 
-/** Every own account by normalized IBAN — how a movement finds the account on its other end. */
-const accountsByIban = (accountsById: ReadonlyMap<number, Account>): Map<string, Account> => {
-  const byIban = new Map<string, Account>();
-  for (const account of accountsById.values()) {
-    const iban = normalizeIban(account.iban);
-    if (iban) byIban.set(iban, account);
-  }
-  return byIban;
-};
-
 /**
  * One factory per node kind, each idempotent and each returning the node's id — so the accumulation
  * loop below reads as "link this to that" and never as bookkeeping.
@@ -238,16 +228,18 @@ const classifyMovement = (
   from: string,
   to: string,
   accountsById: ReadonlyMap<number, Account>,
-  ownAccounts: ReadonlyMap<string, Account>,
+  counterpartAccountId: (transaction: Transaction) => number | undefined,
 ): Movement => {
   if (transaction.bookingDate < from || transaction.bookingDate > to) return SKIP;
   if (transaction.nullified) return SKIP;
   if (transaction.amount === 0) return SKIP;
 
-  const counterparty = ownAccounts.get(normalizeIban(transaction.counterpartyIban));
-  if (counterparty?.id != null && counterparty.id !== transaction.accountId) {
+  // The linked sibling's account, else the IBAN's — so a link with one IBAN or none still draws
+  // one ribbon rather than a fake income/expense beside it (TICKET-STAT-50).
+  const counterpartyId = counterpartAccountId(transaction);
+  if (counterpartyId != null && counterpartyId !== transaction.accountId) {
     const ownLevel = accountFlowLevel(accountsById.get(transaction.accountId));
-    const otherLevel = accountFlowLevel(counterparty);
+    const otherLevel = accountFlowLevel(accountsById.get(counterpartyId));
 
     if (ownLevel === otherLevel) return { kind: 'same-tier' };
     // Only the *shallower* leg of a pair is drawn, so a linked transfer's two legs produce one
@@ -256,7 +248,7 @@ const classifyMovement = (
     if (ownLevel > otherLevel) return SKIP;
 
     // A negative amount is money leaving this account, which is a positive flow along the ribbon.
-    return { kind: 'transfer', toAccountId: counterparty.id, value: -transaction.amount };
+    return { kind: 'transfer', toAccountId: counterpartyId, value: -transaction.amount };
   }
 
   const categoryId = transaction.categoryId ?? null;
@@ -287,7 +279,12 @@ const accumulateFlows = (
   accountsById: ReadonlyMap<number, Account>,
 ): Accumulated => {
   const totals = new Map<string, FlowTotal>();
-  const ownAccounts = accountsByIban(accountsById);
+  // Built from the full input, not the in-range subset, so a leg whose sibling falls outside
+  // `[from, to]` is still recognised as a transfer.
+  const legs = legsByTransfer(transactions);
+  const byIban = accountIdsByIban(accountsById);
+  const counterpartAccountId = (transaction: Transaction) =>
+    counterpartOf(transaction, legs, byIban);
   let sameTierTransferCount = 0;
 
   const addFlow = (source: string, target: string, value: number): void => {
@@ -298,7 +295,7 @@ const accumulateFlows = (
   };
 
   for (const transaction of transactions) {
-    const movement = classifyMovement(transaction, from, to, accountsById, ownAccounts);
+    const movement = classifyMovement(transaction, from, to, accountsById, counterpartAccountId);
     const account = (): string => registry.account(transaction.accountId);
 
     if (movement.kind === 'same-tier') sameTierTransferCount++;

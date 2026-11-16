@@ -7,6 +7,7 @@ import {
   parseIsoDate,
 } from '@/shared/utils';
 import { computePeriodStats } from './period-stats';
+import { accountIdsByIban, counterpartOf, legsByTransfer } from './transfer-counterpart';
 
 /**
  * What "saving" means for a velocity measurement. Neither reading is wrong (FUT-01):
@@ -85,43 +86,6 @@ const resolveWindow = (
   const historyStart = historyStartMonth(transactions);
 
   return { start: historyStart > requestedStart ? historyStart : requestedStart, end };
-};
-
-/**
- * The accounts a leg's *counterpart* sits in, for every transaction that has one — the sibling leg
- * of a linked transfer, or the own account whose IBAN a one-sided savings movement names.
- */
-const accountIdsByIban = (accountsById: ReadonlyMap<number, Account>): Map<string, number> => {
-  const byIban = new Map<string, number>();
-  for (const account of accountsById.values()) {
-    const iban = normalizeIban(account.iban);
-    if (iban) byIban.set(iban, account.id!);
-  }
-  return byIban;
-};
-
-const legsByTransfer = (transactions: Transaction[]): Map<number, Transaction[]> => {
-  const legs = new Map<number, Transaction[]>();
-  for (const transaction of transactions) {
-    if (transaction.transferId == null) continue;
-    legs.set(transaction.transferId, [...(legs.get(transaction.transferId) ?? []), transaction]);
-  }
-  return legs;
-};
-
-/**
- * The account on the other side of one leg. The linked sibling wins over the IBAN: a leg can carry
- * both, and a confirmed transfer link is the stronger fact.
- */
-const counterpartOf = (
-  transaction: Transaction,
-  legs: Map<number, Transaction[]>,
-  accountIdByIban: Map<string, number>,
-): number | undefined => {
-  const sibling = (legs.get(transaction.transferId as number) ?? []).find(
-    (leg) => leg.id !== transaction.id,
-  );
-  return sibling?.accountId ?? accountIdByIban.get(normalizeIban(transaction.counterpartyIban));
 };
 
 const counterpartAccountOf = (

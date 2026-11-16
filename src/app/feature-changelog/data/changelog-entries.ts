@@ -1544,4 +1544,12 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
       'Year-over-year comparisons only appear once last year is fully covered by your data, so a partial year no longer shows as a big jump',
     area: 'Dashboard',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-STAT-50'],
+    title:
+      'The money-flow diagram draws a linked transfer between your accounts once, even when a leg has no IBAN, without a fake income source',
+    area: 'Explore',
+  },
 ];
