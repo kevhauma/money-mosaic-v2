@@ -27,9 +27,9 @@ Renaming yourself from Settings already updates the shell, because it patches th
 
 ## Acceptance criteria
 
-- [ ] Renaming your own row calls `SessionStore.refresh()` once after the save succeeds. (`admin-users-page.component.spec.ts` → new case "re-reads the session after renaming your own account".)
-- [ ] Renaming another user's row, or a rename the server refuses, doesn't call `refresh()`. (Same spec, second case.)
-- [ ] The existing "renames an account in place" and self-demotion cases still pass.
-- [ ] `ng lint`, `ng test` and `ng build --configuration development` pass.
-- [ ] Verified via the fallow skill and coding-conventions skill.
-- [ ] Verified live in the browser: as admin, rename yourself on `/admin/users` and see the header name change with no reload.
+- [x] Renaming your own row calls `SessionStore.refresh()` once after the save succeeds. (`admin-users-page.component.spec.ts` → new case "re-reads the session after renaming your own account".) (`saveRename` in `admin-users-page.component.ts` now awaits `session.refresh()` when `saved && row.isSelf`; the spec asserts `refresh` called once and `SessionStore.displayName()` becomes the new name.)
+- [x] Renaming another user's row, or a rename the server refuses, doesn't call `refresh()`. (Same spec, second case.) ("leaves the session alone after renaming someone else, or a refused rename of your own" — renames Ada, then has a self-rename rejected with 409, shows the server's wording, and asserts `refresh` never called.)
+- [x] The existing "renames an account in place" and self-demotion cases still pass. (Unchanged in the spec; all 14 cases in `admin-users-page.component.spec.ts` pass.)
+- [x] `ng lint`, `ng test` and `ng build --configuration development` pass. (2026-11-16: lint clean; 356 files / 4244 tests passed; development build complete.)
+- [x] Verified via the fallow skill and coding-conventions skill. (`fallow dead-code --baseline` and `fallow health --complexity` both exit 0; change mirrors `toggleRole`'s existing `saved && row.isSelf` refresh pattern, store access stays through `SessionStore`.)
+- [ ] Verified live in the browser: as admin, rename yourself on `/admin/users` and see the header name change with no reload. — not ticked: browser check waived by the user for the v3_code_review_2 batch; ran headless in ticket-worker (the spec asserts `SessionStore.displayName()`, which the header reads, updates).

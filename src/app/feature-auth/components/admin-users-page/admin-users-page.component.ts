@@ -129,7 +129,13 @@ export class AdminUsersPageComponent {
     }
 
     this.editingId.set(null);
-    await this.apply(this.store.saveChanges(row.id, { displayName }), `Renamed to ${displayName}.`);
+    const saved = await this.apply(
+      this.store.saveChanges(row.id, { displayName }),
+      `Renamed to ${displayName}.`,
+    );
+
+    // The shell's header reads the session's display name, held since sign-in (TICKET-AUTH-06).
+    if (saved && row.isSelf) await this.session.refresh();
   }
 
   protected async toggleRole(row: AdminUserRow): Promise<void> {

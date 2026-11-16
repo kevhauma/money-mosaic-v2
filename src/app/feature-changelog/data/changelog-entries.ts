@@ -1681,4 +1681,11 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
     title: 'Double-clicking Dismiss or Merge counts once, so one Restore brings the payment back',
     area: 'Recurring',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-AUTH-06'],
+    title: 'Renaming yourself on the user admin page updates the name in the header right away',
+    area: 'Accounts',
+  },
 ];

@@ -278,6 +278,41 @@ describe('AdminUsersPageComponent', () => {
     expect(rowText()[1]).toContain('Ada Lovelace');
   });
 
+  it('re-reads the session after renaming your own account', async () => {
+    api.update.mockResolvedValue({ ...ADMIN, displayName: 'Root' });
+    auth.me.mockResolvedValue({ ...ADMIN_SESSION, displayName: 'Root' });
+    const refresh = vi.spyOn(TestBed.inject(SessionStore), 'refresh');
+    await render();
+
+    await click(button('Rename', 0));
+    await type(inputs()[0]!, 'Root');
+    await submitForm(page().querySelector('tbody form')!);
+
+    expect(api.update).toHaveBeenCalledExactlyOnceWith(1, { displayName: 'Root' });
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(TestBed.inject(SessionStore).displayName()).toBe('Root');
+  });
+
+  it('leaves the session alone after renaming someone else, or a refused rename of your own', async () => {
+    api.update.mockResolvedValue({ ...ADA, displayName: 'Ada Lovelace' });
+    const refresh = vi.spyOn(TestBed.inject(SessionStore), 'refresh');
+    await render();
+
+    await click(button('Rename', 1));
+    await type(inputs()[0]!, 'Ada Lovelace');
+    await submitForm(page().querySelector('tbody form')!);
+    expect(api.update).toHaveBeenCalledOnce();
+
+    api.update.mockRejectedValue(httpError(409, 'That name is not allowed.'));
+    await click(button('Rename', 0));
+    await type(inputs()[0]!, 'Root');
+    await submitForm(page().querySelector('tbody form')!);
+
+    expect(api.update).toHaveBeenLastCalledWith(1, { displayName: 'Root' });
+    expect(page().textContent).toContain('That name is not allowed.');
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
   it('promotes and disables from the row buttons', async () => {
     api.update.mockResolvedValue({ ...ADA, role: 'admin' });
     await render();
