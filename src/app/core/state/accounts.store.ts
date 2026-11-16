@@ -242,9 +242,21 @@ export const AccountsStore = signalStore(
     archiveAccount: (id: number): Promise<void> => store.updateAccount(id, { archived: true }),
     unarchiveAccount: (id: number): Promise<void> => store.updateAccount(id, { archived: false }),
 
-    /** Moves an account earlier/later in display order by swapping its sortOrder with its neighbour (TICKET-ACC-04). */
+    /**
+     * Moves an account earlier/later in display order by swapping its sortOrder with its neighbour
+     * (TICKET-ACC-04). The neighbour is the nearest account in the same archived state, because the
+     * accounts page lists active and archived accounts as two separate runs (TICKET-ACC-09) — a swap
+     * across them would never show on screen (TICKET-NG-18).
+     */
     moveAccount: async (id: number, direction: 'up' | 'down'): Promise<void> => {
-      const updates = computeReorderUpdates(store.accounts(), id, direction);
+      const archived = store.accounts().find((account) => account.id === id)?.archived;
+      const updates = computeReorderUpdates(
+        store.accounts(),
+        id,
+        direction,
+        1,
+        (account) => account.archived === archived,
+      );
       await Promise.all(
         updates.map((update) => store.updateAccount(update.id, { sortOrder: update.sortOrder })),
       );

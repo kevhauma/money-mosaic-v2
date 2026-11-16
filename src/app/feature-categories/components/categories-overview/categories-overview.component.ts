@@ -101,23 +101,21 @@ export class CategoriesOverviewComponent {
   /**
    * Every row's render state, joined once (TICKET-CAT-10) — the `@for` reads plain fields instead
    * of running six method calls per row per change-detection pass. `first`/`last` are measured
-   * against the **full** ordered list, not the visible one, so the reorder arrows still refer to
-   * the order actually being edited when the archived rows are hidden.
+   * against the **visible** list, matching `moveCategory`, which swaps with the nearest visible row
+   * — so an arrow is disabled exactly when the row is first/last on screen (TICKET-NG-18).
    */
   protected readonly categoryRows = computed<CategoryRowVm[]>(() => {
-    const ordered = this.categoriesStore.categories();
-    const firstId = ordered[0]?.id;
-    const lastId = ordered[ordered.length - 1]?.id;
+    const visible = this.visibleCategories();
     const countById = this.categoriesStore.transactionCountById();
     const today = todayIso();
 
-    return this.visibleCategories().map((category) => ({
+    return visible.map((category, index) => ({
       category,
       iconName: categoryIconName(category.icon),
       kindBadgeColor: KIND_BADGE_COLORS[category.kind],
       transactionCount: category.id != null ? (countById.get(category.id) ?? 0) : 0,
-      isFirst: category.id === firstId,
-      isLast: category.id === lastId,
+      isFirst: index === 0,
+      isLast: index === visible.length - 1,
       endedLabel: categoryHasEnded(category, today)
         ? `Ended ${formatDate(category.activeUntil as string)}`
         : '',
@@ -162,7 +160,7 @@ export class CategoriesOverviewComponent {
     if (category.id == null) {
       return;
     }
-    void this.categoriesStore.moveCategory(category.id, direction);
+    void this.categoriesStore.moveCategory(category.id, direction, this.showArchived());
   }
 
   protected toggleArchive(category: Category): void {

@@ -180,6 +180,56 @@ describe('computeReorderUpdates renumbers tied or colliding orders (TICKET-NG-17
   });
 });
 
+describe('computeReorderUpdates within the visible rows (TICKET-NG-18)', () => {
+  type Item = { id: number; name: string; sortOrder?: number; archived?: boolean };
+  const active = (item: Item): boolean => !item.archived;
+
+  const move = (ordered: Item[], id: number, direction: 'up' | 'down'): Item[] => {
+    const writes = new Map(
+      computeReorderUpdates(ordered, id, direction, 1, active).map((u) => [u.id, u.sortOrder]),
+    );
+    return ordered
+      .map((item) => ({ ...item, sortOrder: writes.get(item.id) ?? item.sortOrder }))
+      .sort(compareBySortOrder);
+  };
+  const names = (items: Item[]): string[] => items.map((item) => item.name);
+
+  it('swaps with the nearest visible neighbour; the hidden row keeps its slot between them', () => {
+    const ordered = [
+      { id: 1, name: 'Food', sortOrder: 0 },
+      { id: 2, name: 'Old', sortOrder: 1, archived: true },
+      { id: 3, name: 'Fuel', sortOrder: 2 },
+    ];
+
+    expect(names(move(ordered, 3, 'up'))).toEqual(['Fuel', 'Old', 'Food']);
+    expect(names(move(ordered, 1, 'down'))).toEqual(['Fuel', 'Old', 'Food']);
+  });
+
+  it('returns no updates when only hidden rows lie in the direction of the move', () => {
+    const ordered = [
+      { id: 1, name: 'Old', sortOrder: 0, archived: true },
+      { id: 2, name: 'Food', sortOrder: 1 },
+      { id: 3, name: 'Older', sortOrder: 2, archived: true },
+    ];
+
+    expect(computeReorderUpdates(ordered, 2, 'up', 1, active)).toEqual([]);
+    expect(computeReorderUpdates(ordered, 2, 'down', 1, active)).toEqual([]);
+  });
+
+  it('renumbers hidden rows too when it renumbers, so none ends up tied with a visible one', () => {
+    const ordered = [
+      { id: 1, name: 'Food', sortOrder: 4 },
+      { id: 2, name: 'Old', sortOrder: 4, archived: true },
+      { id: 3, name: 'Fuel', sortOrder: 9 },
+    ];
+
+    const moved = move(ordered, 3, 'up');
+
+    expect(names(moved)).toEqual(['Fuel', 'Old', 'Food']);
+    expect(moved.map((item) => item.sortOrder)).toEqual([0, 1, 2]);
+  });
+});
+
 describe('nextSortOrder', () => {
   it('is one past the highest sortOrder, or 0 for an empty or unordered list', () => {
     expect(nextSortOrder([{ sortOrder: 0 }, { sortOrder: 1 }])).toBe(2);

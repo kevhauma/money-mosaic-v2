@@ -62,7 +62,7 @@ The list is in recommended build order: restore and import paths that lose or re
 - [x] [TICKET-IMP-25](../../import/tickets/TICKET-IMP-25-batch-mode-parse-error.md) — Batch import shows a later file's parse error (CR6-21, part) — after IMP-20
 - [x] [TICKET-IMP-26](../../import/tickets/TICKET-IMP-26-back-after-partial-batch-no-recommit.md) — Back after a partial batch never commits a file again (CR6-21, part) — independent
 - [x] [TICKET-NG-17](../../engineering/tickets/TICKET-NG-17-reorder-ties-renumbered.md) — Reorder renumbers tied or missing sort orders, and new accounts/categories get one (CR6-20, part) — independent
-- [ ] [TICKET-NG-18](../../engineering/tickets/TICKET-NG-18-reorder-within-visible-list.md) — Reorder swaps within the visible list, not with hidden archived rows (CR6-20, part) — independent
+- [x] [TICKET-NG-18](../../engineering/tickets/TICKET-NG-18-reorder-within-visible-list.md) — Reorder swaps within the visible list, not with hidden archived rows (CR6-20, part) — independent
 - [ ] [TICKET-NG-20](../../engineering/tickets/TICKET-NG-20-atomic-reorder.md) — Moving an account or category saves both positions atomically (CR6-20, part) — independent
 - [ ] [TICKET-NG-12](../../engineering/tickets/TICKET-NG-12-settings-inputs-keep-typing.md) — Settings text fields never drop typed characters (CR6-27, part) — independent
 - [ ] [TICKET-NG-22](../../engineering/tickets/TICKET-NG-22-list-toggles-keep-clicks.md) — Settings list toggles never lose a click (CR6-27 part, CR6-A2) — independent

@@ -1643,4 +1643,12 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
       'The up and down arrows on accounts, categories and rules always move the item, even after deleting or adding one',
     area: 'Accounts',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-NG-18'],
+    title:
+      'With archived items hidden, the up and down arrows swap an account or category with the one you can see next to it',
+    area: 'Categories',
+  },
 ];

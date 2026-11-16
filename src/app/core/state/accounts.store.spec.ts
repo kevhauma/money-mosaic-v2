@@ -260,6 +260,35 @@ describe('AccountsStore: manual account ordering (TICKET-ACC-04)', () => {
     expect(accountsStore.accounts().map((a) => a.name)).toEqual(['A', 'B', 'New']);
   });
 
+  it('swaps an active account with the nearest active one, past an archived account (TICKET-NG-18)', async () => {
+    accountsRepository.getAll.mockResolvedValue([
+      account({ id: 1, name: 'A', sortOrder: 0 }),
+      account({ id: 2, name: 'Old', sortOrder: 1, archived: true }),
+      account({ id: 3, name: 'C', sortOrder: 2 }),
+    ]);
+    const accountsStore = TestBed.inject(AccountsStore);
+    await accountsStore.hydrate();
+
+    await accountsStore.moveAccount(3, 'up');
+
+    expect(accountsStore.accounts().map((a) => a.name)).toEqual(['C', 'Old', 'A']);
+    expect(accountsStore.activeAccounts().map((a) => a.name)).toEqual(['C', 'A']);
+  });
+
+  it('moves an archived account only among the archived ones (TICKET-NG-18)', async () => {
+    accountsRepository.getAll.mockResolvedValue([
+      account({ id: 1, name: 'Old', sortOrder: 0, archived: true }),
+      account({ id: 2, name: 'A', sortOrder: 1 }),
+      account({ id: 3, name: 'Older', sortOrder: 2, archived: true }),
+    ]);
+    const accountsStore = TestBed.inject(AccountsStore);
+    await accountsStore.hydrate();
+
+    await accountsStore.moveAccount(1, 'down');
+
+    expect(accountsStore.accounts().map((a) => a.name)).toEqual(['Older', 'A', 'Old']);
+  });
+
   it('does nothing when moving the first account up', async () => {
     accountsRepository.getAll.mockResolvedValue([
       account({ id: 1, sortOrder: 0 }),

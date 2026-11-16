@@ -59,11 +59,6 @@ export const ROADMAP_ENTRIES: readonly RoadmapEntry[] = [
     area: 'Categories',
   },
   {
-    ticketId: 'TICKET-NG-18',
-    title: 'Reorder arrows move the item past the one you can see, not a hidden archived one',
-    area: 'Categories',
-  },
-  {
     ticketId: 'TICKET-ML-19',
     title: 'Rule suggestions only appear when the model agrees about a merchant',
     area: 'Auto-categorisation',

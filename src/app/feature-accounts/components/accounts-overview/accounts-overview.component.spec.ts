@@ -367,6 +367,53 @@ describe('AccountsOverviewComponent', () => {
       ]);
     });
 
+    it('skips a hidden archived account: a visual "up" swaps with the card above it (TICKET-NG-18)', async () => {
+      await setup();
+      const store = TestBed.inject(AccountsStore);
+      await addAccount('Checking');
+      await addAccount('Old', true);
+      await addAccount('Savings');
+      fixture.detectChanges();
+      const component = fixture.componentInstance as unknown as {
+        moveAccount: (account: { id?: number }, direction: 'up' | 'down') => void;
+      };
+      const arrows = (): [string, boolean, boolean][] =>
+        readCards().map((card) => [card.account.name, card.isFirst, card.isLast]);
+
+      expect(arrows()).toEqual([
+        ['Savings', true, false],
+        ['Checking', false, true],
+      ]);
+
+      const checking = readCards()[1].account;
+      component.moveAccount(checking, 'up');
+      await vi.waitFor(() =>
+        expect(readCards().map((card) => card.account.name)).toEqual(['Checking', 'Savings']),
+      );
+      // Old keeps its slot between them in the stored order.
+      expect(store.accounts().map((a) => a.name)).toEqual(['Savings', 'Old', 'Checking']);
+    });
+
+    it('with archived shown, each run’s ends disable their arrows — moves never cross the runs (TICKET-NG-18)', async () => {
+      await setup();
+      await addAccount('Checking');
+      await addAccount('Old', true);
+      await addAccount('Savings');
+      await addAccount('Older', true);
+      const component = fixture.componentInstance as unknown as {
+        showArchived: { set: (value: boolean) => void };
+      };
+      component.showArchived.set(true);
+      fixture.detectChanges();
+
+      expect(readCards().map((card) => [card.account.name, card.isFirst, card.isLast])).toEqual([
+        ['Savings', true, false],
+        ['Checking', false, true],
+        ['Older', true, false],
+        ['Old', false, true],
+      ]);
+    });
+
     it('a card’s "up" arrow raises its band as well as its card', async () => {
       await setup();
       const store = TestBed.inject(AccountsStore);

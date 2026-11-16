@@ -117,9 +117,23 @@ export const CategoriesStore = signalStore(
     archiveCategory: (id: number): Promise<void> => store.updateCategory(id, { archived: true }),
     unarchiveCategory: (id: number): Promise<void> => store.updateCategory(id, { archived: false }),
 
-    /** Moves a category earlier/later in display order by swapping its sortOrder with its neighbour (TICKET-CAT-03). */
-    moveCategory: async (id: number, direction: 'up' | 'down'): Promise<void> => {
-      const updates = computeReorderUpdates(store.categories(), id, direction);
+    /**
+     * Moves a category earlier/later in display order by swapping its sortOrder with its neighbour
+     * (TICKET-CAT-03). With `includeArchived` off — the page hiding archived rows — the neighbour is
+     * the nearest *active* category, so the click always visibly moves the row (TICKET-NG-18).
+     */
+    moveCategory: async (
+      id: number,
+      direction: 'up' | 'down',
+      includeArchived = true,
+    ): Promise<void> => {
+      const updates = computeReorderUpdates(
+        store.categories(),
+        id,
+        direction,
+        1,
+        (category) => includeArchived || !category.archived,
+      );
       await Promise.all(
         updates.map((update) => store.updateCategory(update.id, { sortOrder: update.sortOrder })),
       );

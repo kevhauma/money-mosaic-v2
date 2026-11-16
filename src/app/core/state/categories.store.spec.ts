@@ -156,6 +156,39 @@ describe('CategoriesStore: manual category ordering (TICKET-CAT-03)', () => {
     expect(categoriesStore.categories().map((c) => c.name)).toEqual(['A', 'B', 'New']);
   });
 
+  describe('with an archived category between two active ones (TICKET-NG-18)', () => {
+    const hydrateFoodOldFuel = async () => {
+      categoriesRepository.getAll.mockResolvedValue([
+        category({ id: 1, name: 'Food', sortOrder: 0 }),
+        category({ id: 2, name: 'Old', sortOrder: 1, archived: true }),
+        category({ id: 3, name: 'Fuel', sortOrder: 2 }),
+      ]);
+      const categoriesStore = TestBed.inject(CategoriesStore);
+      await categoriesStore.hydrate();
+      return categoriesStore;
+    };
+
+    it('archived hidden: up on Fuel swaps it with Food, and Old keeps its place between them', async () => {
+      const categoriesStore = await hydrateFoodOldFuel();
+
+      await categoriesStore.moveCategory(3, 'up', false);
+
+      expect(categoriesRepository.update).toHaveBeenCalledTimes(2);
+      expect(categoriesRepository.update).toHaveBeenCalledWith(3, { sortOrder: 0 });
+      expect(categoriesRepository.update).toHaveBeenCalledWith(1, { sortOrder: 2 });
+      expect(categoriesStore.categories().map((c) => c.name)).toEqual(['Fuel', 'Old', 'Food']);
+      expect(categoriesStore.activeCategories().map((c) => c.name)).toEqual(['Fuel', 'Food']);
+    });
+
+    it('archived shown: up on Fuel swaps it with Old, as before', async () => {
+      const categoriesStore = await hydrateFoodOldFuel();
+
+      await categoriesStore.moveCategory(3, 'up', true);
+
+      expect(categoriesStore.categories().map((c) => c.name)).toEqual(['Food', 'Fuel', 'Old']);
+    });
+  });
+
   it('does nothing when moving the last category down', async () => {
     categoriesRepository.getAll.mockResolvedValue([
       category({ id: 1, sortOrder: 0 }),

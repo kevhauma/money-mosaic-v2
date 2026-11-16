@@ -212,4 +212,84 @@ describe('CategoriesOverviewComponent', () => {
       expect(endedBadges(host)).toEqual(['Ended 30/06/2023']);
     });
   });
+
+  describe('reorder arrows follow the visible list (TICKET-NG-18)', () => {
+    const category = (id: number, name: string, archived = false): Category => ({
+      id,
+      name,
+      kind: 'expense',
+      color: '#7F77DD',
+      icon: 'tag',
+      archived,
+      isSystem: false,
+      sortOrder: id,
+    });
+
+    type Row = { category: Category; isFirst: boolean; isLast: boolean };
+    const rows = (): Row[] => fixture.componentInstance['categoryRows']();
+    const names = (): string[] => rows().map((row) => row.category.name);
+    const arrows = (): [string, boolean, boolean][] =>
+      rows().map((row) => [row.category.name, row.isFirst, row.isLast]);
+    const renderedNames = (): string[] =>
+      [...fixture.nativeElement.querySelectorAll('tbody tr')].map(
+        (tr: HTMLElement) => tr.textContent ?? '',
+      );
+
+    beforeEach(async () => {
+      await setup([
+        {
+          provide: CategoriesRepository,
+          useValue: {
+            getAll: vi
+              .fn()
+              .mockResolvedValue([
+                category(1, 'Food'),
+                category(2, 'Old', true),
+                category(3, 'Fuel'),
+              ]),
+            update: vi.fn().mockResolvedValue(1),
+          },
+        },
+      ]);
+      await TestBed.inject(CategoriesStore).hydrate();
+      fixture.detectChanges();
+    });
+
+    it('archived hidden: up on Fuel shows Fuel, Food — and Old keeps its place between them', async () => {
+      expect(arrows()).toEqual([
+        ['Food', true, false],
+        ['Fuel', false, true],
+      ]);
+
+      fixture.componentInstance['moveCategory'](rows()[1].category, 'up');
+      await vi.waitFor(() => expect(names()).toEqual(['Fuel', 'Food']));
+      fixture.detectChanges();
+
+      expect(renderedNames()[0]).toContain('Fuel');
+      expect(renderedNames()[1]).toContain('Food');
+      expect(arrows()).toEqual([
+        ['Fuel', true, false],
+        ['Food', false, true],
+      ]);
+      expect(
+        TestBed.inject(CategoriesStore)
+          .categories()
+          .map((c) => c.name),
+      ).toEqual(['Fuel', 'Old', 'Food']);
+    });
+
+    it('archived shown: up on Fuel swaps it with Old, and the arrows measure the full list', async () => {
+      fixture.componentInstance['showArchived'].set(true);
+      fixture.detectChanges();
+      expect(arrows()).toEqual([
+        ['Food', true, false],
+        ['Old', false, false],
+        ['Fuel', false, true],
+      ]);
+
+      fixture.componentInstance['moveCategory'](rows()[2].category, 'up');
+
+      await vi.waitFor(() => expect(names()).toEqual(['Food', 'Fuel', 'Old']));
+    });
+  });
 });

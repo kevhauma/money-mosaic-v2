@@ -34,16 +34,25 @@ export function nextSortOrder(items: readonly Sortable[]): number {
  * number to both rows, so the whole list is renumbered `0, step, 2·step, …` in displayed order
  * with the move applied instead (TICKET-NG-17). Returns `[]` at either boundary or for an unknown
  * id; only rows whose value actually changes are returned.
+ *
+ * `isVisible` scopes the move to the rows the user can see (TICKET-NG-18): the item swaps places
+ * with its nearest *visible* neighbour, and every hidden row keeps its slot. `ordered` stays the
+ * full list, so a renumber gives hidden rows fresh values too and nothing ends up tied.
  */
 export function computeReorderUpdates<T extends Sortable>(
   ordered: readonly T[],
   id: number,
   direction: 'up' | 'down',
   step = 1,
+  isVisible: (item: T) => boolean = () => true,
 ): { id: number; sortOrder: number }[] {
   const index = ordered.findIndex((item) => item.id === id);
-  const neighbourIndex = direction === 'up' ? index - 1 : index + 1;
-  if (index === -1 || neighbourIndex < 0 || neighbourIndex >= ordered.length) return [];
+  const visibleIndexes = ordered.flatMap((item, i) => (isVisible(item) ? [i] : []));
+  const neighbourIndex =
+    direction === 'up'
+      ? visibleIndexes.filter((i) => i < index).pop()
+      : visibleIndexes.find((i) => i > index);
+  if (index === -1 || neighbourIndex === undefined) return [];
 
   const resolvedOrder = ordered.map((item, i) => item.sortOrder ?? i);
   const strictlyAscending = resolvedOrder.every(

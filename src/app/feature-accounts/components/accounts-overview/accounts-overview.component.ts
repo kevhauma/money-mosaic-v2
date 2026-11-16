@@ -95,9 +95,11 @@ export class AccountsOverviewComponent {
       shareDisplay:
         account.type === 'joint' && account.id != null ? (jointStakeById.get(account.id) ?? 0) : 0,
       // Against the *rendered* position (TICKET-ACC-09), so the disabled arrow is always the one at
-      // the visual end of the list — the store order is no longer what the user is looking at.
-      isFirst: index === 0,
-      isLast: index === accounts.length - 1,
+      // the visual end of the list — the store order is no longer what the user is looking at. Active
+      // and archived cards are separate runs that `moveAccount` never swaps across (TICKET-NG-18), so
+      // each run's ends count as ends too.
+      isFirst: index === 0 || accounts[index - 1].archived !== account.archived,
+      isLast: index === accounts.length - 1 || accounts[index + 1].archived !== account.archived,
       iconName: accountIconName(account.icon),
       ibanTail: account.iban ? account.iban.slice(-4) : null,
       lastImport: importsLoaded
