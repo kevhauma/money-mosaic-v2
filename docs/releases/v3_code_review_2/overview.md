@@ -66,7 +66,7 @@ The list is in recommended build order: restore and import paths that lose or re
 - [x] [TICKET-NG-20](../../engineering/tickets/TICKET-NG-20-atomic-reorder.md) — Moving an account or category saves both positions atomically (CR6-20, part) — independent
 - [x] [TICKET-NG-12](../../engineering/tickets/TICKET-NG-12-settings-inputs-keep-typing.md) — Settings text fields never drop typed characters (CR6-27, part) — independent
 - [x] [TICKET-NG-22](../../engineering/tickets/TICKET-NG-22-list-toggles-keep-clicks.md) — Settings list toggles never lose a click (CR6-27 part, CR6-A2) — independent
-- [ ] [TICKET-REC-15](../../recurring/tickets/TICKET-REC-15-dismiss-merge-in-flight-guard.md) — Double-clicking Dismiss or Merge records one override (CR6-23) — independent
+- [x] [TICKET-REC-15](../../recurring/tickets/TICKET-REC-15-dismiss-merge-in-flight-guard.md) — Double-clicking Dismiss or Merge records one override (CR6-23) — independent
 - [ ] [TICKET-AUTH-06](../../auth/tickets/TICKET-AUTH-06-admin-self-rename-refreshes-shell.md) — Renaming yourself on the admin page updates the shell (CR5-25) — independent
 - [ ] [TICKET-MCP-06](../../mcp/tickets/TICKET-MCP-06-copy-token-clipboard-fallback.md) — "Copy token" works over plain HTTP on a LAN (CR6-28) — independent
 

@@ -1674,4 +1674,11 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
       'Ticking several checkboxes quickly saves every tick, and a failed save puts the box back',
     area: 'Settings',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-REC-15'],
+    title: 'Double-clicking Dismiss or Merge counts once, so one Restore brings the payment back',
+    area: 'Recurring',
+  },
 ];

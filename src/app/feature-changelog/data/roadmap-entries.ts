@@ -69,11 +69,6 @@ export const ROADMAP_ENTRIES: readonly RoadmapEntry[] = [
     area: 'Recurring',
   },
   {
-    ticketId: 'TICKET-REC-15',
-    title: 'Double-clicking Dismiss or Merge counts once',
-    area: 'Recurring',
-  },
-  {
     ticketId: 'TICKET-LOAN-18',
     title: 'The Loans page stops saying loan tracking is "on its way"',
     area: 'Loans',

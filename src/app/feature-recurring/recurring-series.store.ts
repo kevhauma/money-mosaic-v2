@@ -23,6 +23,10 @@ type OverridesState = {
 
 const INITIAL: OverridesState = { overrides: [], hydrated: false };
 
+/** Two overrides with the same key make the same correction (TICKET-REC-15). */
+const overrideKey = ({ kind, anchorTransactionId, mergedIntoTransactionId }: RecurringOverride) =>
+  `${kind}|${anchorTransactionId}|${mergedIntoTransactionId ?? ''}`;
+
 /**
  * The recurring series every section of the Recurring track reads (FR-REC-1) — detection over the
  * **whole** transaction history, derived once and shared, rather than recomputed by each panel that
@@ -128,9 +132,22 @@ export const RecurringSeriesStore = signalStore(
       }),
     );
 
+    /** Overrides whose `add` hasn't answered yet, so a double click can't store a twin (TICKET-REC-15). */
+    const saving = new Set<string>();
+
+    /** Skips an override already stored or still saving — a twin would survive one Restore. */
     const record = async (override: RecurringOverride): Promise<void> => {
-      const id = await repository.add(override);
-      patchState(store, { overrides: [...store.overrides(), { ...override, id }] });
+      const key = overrideKey(override);
+      if (saving.has(key) || store.overrides().some((existing) => overrideKey(existing) === key)) {
+        return;
+      }
+      saving.add(key);
+      try {
+        const id = await repository.add(override);
+        patchState(store, { overrides: [...store.overrides(), { ...override, id }] });
+      } finally {
+        saving.delete(key);
+      }
     };
 
     return {
