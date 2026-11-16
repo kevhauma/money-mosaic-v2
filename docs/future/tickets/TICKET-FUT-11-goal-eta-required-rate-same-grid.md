@@ -31,15 +31,17 @@ The ETA counts month 1 as the end of **next** month. The required-saving rate al
 
 ## Acceptance criteria
 
-- [ ] In the example, required-rate mode reports 2 months available, €150/month required and a gap of €50 (not on track), matching the ETA's 2026-11-30.
-- [ ] A goal wanted by 2026-11-30 in the same example is on track in both modes: 3 months, €100/month, gap €0, ETA 2026-11-30.
-- [ ] Goal wanted by 2027-03-15, asked on 2026-08-09: `monthsAvailable` is 6.
-- [ ] A goal wanted by the end of the current month (2026-08-31) is `due-now` in required-rate mode.
-- [ ] A property-style spec asserts, over a grid of shortfalls, rates and dates, that `onTrack` from the ETA equals `gapPerMonth <= 0` from the required rate.
-- [ ] No private month-end helper remains in `goal-affordability.ts` or `required-saving-rate.ts`.
-- [ ] Unit tests in `required-saving-rate.spec.ts` and `goal-affordability.spec.ts` cover the cases above. Existing cases whose month counts move are updated, with the reason in the commit.
-- [ ] `ng lint`, `ng test` and `ng build --configuration development` pass. Verified via the fallow skill and coding-conventions skill.
-- [ ] Browser check: on `/future`, a goal the "When can I afford it" view shows as late is also shown short in "What do I need to save".
+> Implementation note (2026-11-16): a target date before next month's end is now `due-now`, not just one in the current month. So the required-rate row label in `feature-future/goal-row-vm.ts` changed from "Wanted this month — …" to "No whole month left to save — you're €X short right now". The old label would be wrong for a date like 15 September asked on 9 August.
+
+- [x] In the example, required-rate mode reports 2 months available, €150/month required and a gap of €50 (not on track), matching the ETA's 2026-11-30. (`required-saving-rate.spec.ts` › "one month grid with the ETA" › "a goal wanted by 31 October is short in both modes"; fix: `monthsAvailableUntil` in `required-saving-rate.ts` now counts from offset 1)
+- [x] A goal wanted by 2026-11-30 in the same example is on track in both modes: 3 months, €100/month, gap €0, ETA 2026-11-30. (`required-saving-rate.spec.ts` › "a goal wanted by 30 November is on track in both modes"; `goal-affordability.spec.ts` › "300 at 100/month from 9 August 2026, wanted by %s")
+- [x] Goal wanted by 2027-03-15, asked on 2026-08-09: `monthsAvailable` is 6. (`required-saving-rate.spec.ts` › "months available" › "has six months to 15 March 2027 when asked on 9 August 2026", and the formula case now asserts `monthsAvailable: 6`)
+- [x] A goal wanted by the end of the current month (2026-08-31) is `due-now` in required-rate mode. (`required-saving-rate.spec.ts` › "nothing divides by zero" › "answers a date the current month's end with due-now…"; a 2026-09-15 case was added too, since a date before next month's end is now also due-now)
+- [x] A property-style spec asserts, over a grid of shortfalls, rates and dates, that `onTrack` from the ETA equals `gapPerMonth <= 0` from the required rate. (`required-saving-rate.spec.ts` › "agrees on on-track over a grid of shortfalls, rates and dates": 5 todays × 5 dates × 6 amounts × 4 rates; a `due-now` result counts as not on track, since it has no gap)
+- [x] No private month-end helper remains in `goal-affordability.ts` or `required-saving-rate.ts`. (TICKET-SOLID-10 already did this: both import `monthEndAfter` from `@/shared/utils` (`date-buckets.ts`), and `grep` finds no local month-end function in either file)
+- [x] Unit tests in `required-saving-rate.spec.ts` and `goal-affordability.spec.ts` cover the cases above. Existing cases whose month counts move are updated, with the reason in the commit. (The cases above live in both specs. Updated in `required-saving-rate.spec.ts`: the target amounts in the formula, gap, safety-net, maximum, binding-goal, excluded-goal and zero-rate cases moved to 6-month figures (1400→1200, 2100→1800, 700→600); the month counts in "from next month's" (3→2) and "across a year boundary" (3→2) moved. Reason for the commit message: the required rate no longer counts the current month's end. The ETA specs did not move)
+- [x] `ng lint`, `ng test` and `ng build --configuration development` pass. Verified via the fallow skill and coding-conventions skill. (2026-11-16: lint clean, 353 files / 4109 tests pass, dev build complete; `fallow dead-code --baseline` and `fallow health --complexity` both exit 0)
+- [ ] Browser check: on `/future`, a goal the "When can I afford it" view shows as late is also shown short in "What do I need to save". — not ticked: the user waived the browser check for the v3_code_review_2 batch; ran headless in ticket-worker
 
 ## Notes
 

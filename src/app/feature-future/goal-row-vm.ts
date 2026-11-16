@@ -127,7 +127,8 @@ const requiredLabelFor = (entry: GoalRequiredSaving, goal: SavingsGoal): string 
   const fixed = FIXED_REQUIRED_LABEL[entry.reason];
   if (fixed) return fixed;
   if (entry.reason === 'due-now') {
-    return `Wanted this month — you're ${formatCurrency(entry.shortfallNow ?? 0)} short right now`;
+    // Not "this month": a date before next month's end is due-now too (TICKET-FUT-11).
+    return `No whole month left to save — you're ${formatCurrency(entry.shortfallNow ?? 0)} short right now`;
   }
   // "≈" and not an exact-looking figure: `formatCurrency` rounds to cents, and a rate rounded down
   // would under-fund the goal by that rounding error every month.

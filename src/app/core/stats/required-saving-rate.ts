@@ -4,7 +4,7 @@ import { monthEndAfter } from '@/shared/utils';
 export type RequiredSavingReason =
   | 'already-affordable' // spendable balance already covers it (and everything above it)
   | 'required' // a positive monthly amount reaches it by `targetDate`
-  | 'due-now' // `targetDate` is this month or past — no whole months left to save
+  | 'due-now' // `targetDate` falls before next month's end — no whole months left to save
   | 'no-target-date'; // the goal has no wanted-by date; there is nothing to solve for
 
 export type GoalRequiredSaving = {
@@ -12,7 +12,7 @@ export type GoalRequiredSaving = {
   /** Identical to FUT-05's: the running sum of targets 1..n in the user's order. */
   cumulativeTarget: number;
   reason: RequiredSavingReason;
-  /** Whole month-ends between today and `targetDate`; null when there is no date. */
+  /** Month-ends from next month's up to `targetDate` (the ETA's grid); null when there is no date. */
   monthsAvailable: number | null;
   /** €/month needed to cover `cumulativeTarget` by `targetDate`; null unless 'required'. */
   requiredPerMonth: number | null;
@@ -34,19 +34,17 @@ export type RequiredSavingPlan = {
 const MAX_MONTHS = 1200;
 
 /**
- * Whole month-ends strictly after `today` and on or before `targetDate` — the months there is
- * actually still time to save in.
+ * Month-ends from next month's through the last one on or before `targetDate` — the months there
+ * is actually still time to save in. Month 1 is the end of **next** month, the grid the ETA and
+ * the net-worth chart both use (TICKET-FUT-11), so the two modes can never disagree.
  *
- * A goal wanted by 15 March 2027, asked on 9 August 2026, has seven: the March month-end falls
- * after the date and does not count, because the money has to be there *by* the 15th.
+ * A goal wanted by 15 March 2027, asked on 9 August 2026, has six (September to February): the
+ * March month-end falls after the date and does not count, because the money has to be there
+ * *by* the 15th.
  */
 const monthsAvailableUntil = (today: string, targetDate: string): number => {
   let count = 0;
-  for (let offset = 0; offset <= MAX_MONTHS; offset++) {
-    const end = monthEndAfter(today, offset);
-    if (end > targetDate) break;
-    if (end > today) count++;
-  }
+  while (count < MAX_MONTHS && monthEndAfter(today, count + 1) <= targetDate) count++;
   return count;
 };
 
@@ -120,7 +118,9 @@ const tightestOf = (resolved: GoalRequiredSaving[]): GoalRequiredSaving | null =
  *
  * **The same plan, not a second one.** `cumulativeTarget` is the running sum in the user's funding
  * order, exactly as `computeGoalAffordability` computes it, over the same spendable balance
- * (net worth − safety net) and the same month-end grid — so reordering moves the required rates
+ * (net worth − safety net) and the same month-end grid (month 1 is the end of next month, as for
+ * the ETA and the chart — TICKET-FUT-11), so `gapPerMonth <= 0` exactly when the ETA is on track,
+ * and reordering moves the required rates
  * exactly as it moves the ETAs, and the two modes can never disagree about what the order costs.
  *
  * **The plan rate is the maximum, never the sum.** Under sequential funding, one rate that clears

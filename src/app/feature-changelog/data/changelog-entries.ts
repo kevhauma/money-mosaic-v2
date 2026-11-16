@@ -1512,4 +1512,12 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
       'Stepping back and forth through fiscal years keeps your fiscal start month, and the category comparison marks the right year',
     area: 'Date ranges',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-FUT-11'],
+    title:
+      'The two Future views now agree on whether a goal is on track: "What do I need to save" counts saving months from next month, the same way as the expected date',
+    area: 'Goals & forecast',
+  },
 ];

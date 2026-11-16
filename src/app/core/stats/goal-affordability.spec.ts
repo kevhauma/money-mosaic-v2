@@ -249,6 +249,19 @@ describe('computeGoalAffordability: on track against a wanted-by date', () => {
     expect(undated.onTrack).toBeNull();
     expect(unreachable.onTrack).toBeNull();
   });
+
+  // TICKET-FUT-11: month 1 is next month's end, the grid required-saving-rate now shares.
+  it.each([
+    ['2026-10-31', false],
+    ['2026-11-30', true],
+  ])('300 at 100/month from 9 August 2026, wanted by %s: on track %s', (targetDate, onTrack) => {
+    const [result] = computeGoalAffordability([goal({ targetAmount: 300, targetDate })], {
+      ...options,
+      today: '2026-08-09',
+    });
+
+    expect(result).toMatchObject({ affordableOn: '2026-11-30', monthsAway: 3, onTrack });
+  });
 });
 
 describe('computeGoalAffordability: degenerate input', () => {

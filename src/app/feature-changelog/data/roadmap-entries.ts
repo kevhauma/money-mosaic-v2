@@ -134,11 +134,6 @@ export const ROADMAP_ENTRIES: readonly RoadmapEntry[] = [
     area: 'Goals & forecast',
   },
   {
-    ticketId: 'TICKET-FUT-11',
-    title: 'Both forecast views agree on whether a goal is on track',
-    area: 'Goals & forecast',
-  },
-  {
     ticketId: 'TICKET-STAT-48',
     title: 'Year-over-year comparisons only appear once last year is fully covered by your data',
     area: 'Dashboard',

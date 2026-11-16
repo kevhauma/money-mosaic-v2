@@ -20,27 +20,27 @@ const options = {
 
 describe('computeRequiredSavingRate: the formula', () => {
   it('divides what is missing by the months there are left to save in', () => {
-    // Seven month-ends after 9 August 2026 up to 15 March 2027 (August's own end counts, March's
-    // falls after the date). 1400 / 7 = 200.
+    // Six month-ends from next month's (30 September 2026) up to 15 March 2027 (March's falls
+    // after the date). 1200 / 6 = 200.
     const plan = computeRequiredSavingRate(
-      [goal({ targetAmount: 1400, targetDate: '2027-03-15' })],
+      [goal({ targetAmount: 1200, targetDate: '2027-03-15' })],
       options,
     );
 
     expect(plan.goals[0]).toMatchObject({
       reason: 'required',
-      monthsAvailable: 7,
+      monthsAvailable: 6,
       requiredPerMonth: 200,
     });
   });
 
   it('reports the gap against the measured rate, in both directions', () => {
     const short = computeRequiredSavingRate(
-      [goal({ targetAmount: 2100, targetDate: '2027-03-15' })],
+      [goal({ targetAmount: 1800, targetDate: '2027-03-15' })],
       options,
     );
     const ahead = computeRequiredSavingRate(
-      [goal({ targetAmount: 700, targetDate: '2027-03-15' })],
+      [goal({ targetAmount: 600, targetDate: '2027-03-15' })],
       options,
     );
 
@@ -52,12 +52,12 @@ describe('computeRequiredSavingRate: the formula', () => {
 
   it('counts the spendable balance, so the safety net raises every required rate', () => {
     const withoutNet = computeRequiredSavingRate(
-      [goal({ targetAmount: 2100, targetDate: '2027-03-15' })],
-      { ...options, startingBalance: 700 },
+      [goal({ targetAmount: 1800, targetDate: '2027-03-15' })],
+      { ...options, startingBalance: 600 },
     );
     const withNet = computeRequiredSavingRate(
-      [goal({ targetAmount: 2100, targetDate: '2027-03-15' })],
-      { ...options, startingBalance: 700, safetyNetAmount: 700 },
+      [goal({ targetAmount: 1800, targetDate: '2027-03-15' })],
+      { ...options, startingBalance: 600, safetyNetAmount: 600 },
     );
 
     expect(withoutNet.goals[0].requiredPerMonth).toBe(200);
@@ -132,12 +132,64 @@ describe('computeRequiredSavingRate: the same plan as the other mode', () => {
   });
 });
 
+describe('computeRequiredSavingRate: one month grid with the ETA (TICKET-FUT-11)', () => {
+  // Shortfall 300, saving 100/month, asked on 9 August 2026: the ETA is 30 November 2026.
+  const example = { today: '2026-08-09', startingBalance: 0, safetyNetAmount: 0, perMonth: 100 };
+  const bothModes = (targetDate: string, targetAmount = 300, opts = example) => {
+    const goals = [goal({ targetAmount, targetDate })];
+    return {
+      required: computeRequiredSavingRate(goals, opts).goals[0],
+      eta: computeGoalAffordability(goals, opts)[0],
+    };
+  };
+
+  it('a goal wanted by 31 October is short in both modes', () => {
+    const { required, eta } = bothModes('2026-10-31');
+
+    expect(required).toMatchObject({ monthsAvailable: 2, requiredPerMonth: 150, gapPerMonth: 50 });
+    expect(eta).toMatchObject({ affordableOn: '2026-11-30', onTrack: false });
+  });
+
+  it('a goal wanted by 30 November is on track in both modes', () => {
+    const { required, eta } = bothModes('2026-11-30');
+
+    expect(required).toMatchObject({ monthsAvailable: 3, requiredPerMonth: 100, gapPerMonth: 0 });
+    expect(eta).toMatchObject({ affordableOn: '2026-11-30', onTrack: true });
+  });
+
+  it('agrees on on-track over a grid of shortfalls, rates and dates', () => {
+    const todays = ['2026-01-31', '2026-02-28', '2026-08-01', '2026-08-09', '2026-12-31'];
+    const targets = ['2026-02-15', '2026-03-31', '2026-09-30', '2026-11-30', '2027-03-15'];
+
+    for (const today of todays) {
+      for (const targetDate of targets) {
+        for (const targetAmount of [50, 100, 300, 301, 1000, 1250]) {
+          for (const perMonth of [25, 100, 150, 400]) {
+            const { required, eta } = bothModes(targetDate, targetAmount, {
+              ...example,
+              today,
+              perMonth,
+            });
+            // due-now (no month left) has no gap: a positive shortfall is then simply late.
+            const requiredOnTrack =
+              required.reason === 'required' && (required.gapPerMonth as number) <= 0;
+
+            expect(eta.onTrack, `${today} → ${targetDate}, ${targetAmount} at ${perMonth}`).toBe(
+              requiredOnTrack,
+            );
+          }
+        }
+      }
+    }
+  });
+});
+
 describe('computeRequiredSavingRate: the plan rate is a maximum', () => {
   it('takes the largest required rate, not the sum', () => {
     const plan = computeRequiredSavingRate(
       [
-        goal({ id: 1, targetAmount: 700, targetDate: '2027-03-15' }), // 100/month
-        goal({ id: 2, targetAmount: 700, targetDate: '2027-10-15' }), // cumulative 1400 over 14
+        goal({ id: 1, targetAmount: 600, targetDate: '2027-03-15' }), // 100/month
+        goal({ id: 2, targetAmount: 700, targetDate: '2027-10-15' }), // cumulative 1300 over 13
       ],
       options,
     );
@@ -151,9 +203,9 @@ describe('computeRequiredSavingRate: the plan rate is a maximum', () => {
   it('names the goal that sets the pace, even when it is not the last one', () => {
     const plan = computeRequiredSavingRate(
       [
-        // Tight: 2100 in 7 months = 300/month.
-        goal({ id: 1, targetAmount: 2100, targetDate: '2027-03-15' }),
-        // Loose: cumulative 2200 across 28 months ≈ 79/month.
+        // Tight: 1800 in 6 months = 300/month.
+        goal({ id: 1, targetAmount: 1800, targetDate: '2027-03-15' }),
+        // Loose: cumulative 1900 across 27 months ≈ 70/month.
         goal({ id: 2, targetAmount: 100, targetDate: '2028-12-15' }),
       ],
       options,
@@ -166,7 +218,7 @@ describe('computeRequiredSavingRate: the plan rate is a maximum', () => {
   it('excludes the undated, the already-affordable and the due-now from the maximum', () => {
     const plan = computeRequiredSavingRate(
       [
-        goal({ id: 1, targetAmount: 700, targetDate: '2027-03-15' }),
+        goal({ id: 1, targetAmount: 600, targetDate: '2027-03-15' }),
         goal({ id: 2, targetAmount: 100 }),
         goal({ id: 3, targetAmount: 100, targetDate: '2026-08-20' }),
       ],
@@ -191,14 +243,24 @@ describe('computeRequiredSavingRate: the plan rate is a maximum', () => {
 });
 
 describe('computeRequiredSavingRate: months available', () => {
-  it('counts month-ends after today up to and including the target date', () => {
+  it("counts month-ends from next month's up to and including the target date", () => {
     const plan = computeRequiredSavingRate(
       [goal({ targetAmount: 1000, targetDate: '2026-10-31' })],
       options,
     );
 
-    // 31 August, 30 September, 31 October.
-    expect(plan.goals[0].monthsAvailable).toBe(3);
+    // 30 September, 31 October — August's own end is not a saving month (TICKET-FUT-11).
+    expect(plan.goals[0].monthsAvailable).toBe(2);
+  });
+
+  it('has six months to 15 March 2027 when asked on 9 August 2026', () => {
+    const plan = computeRequiredSavingRate(
+      [goal({ targetAmount: 1000, targetDate: '2027-03-15' })],
+      options,
+    );
+
+    // September to February; March's end falls after the 15th.
+    expect(plan.goals[0].monthsAvailable).toBe(6);
   });
 
   it('does not count the current month-end when today is that month-end', () => {
@@ -226,14 +288,16 @@ describe('computeRequiredSavingRate: months available', () => {
       { ...options, today: '2026-11-10' },
     );
 
-    // 30 November, 31 December, 31 January.
-    expect(plan.goals[0].monthsAvailable).toBe(3);
+    // 31 December, 31 January — November's own end is the current month's.
+    expect(plan.goals[0].monthsAvailable).toBe(2);
   });
 });
 
 describe('computeRequiredSavingRate: nothing divides by zero', () => {
   it.each([
     ['this month', '2026-08-20'],
+    ["the current month's end", '2026-08-31'],
+    ["before next month's end", '2026-09-15'],
     ['already past', '2025-01-01'],
   ])('answers a date %s with due-now and the amount still missing', (_case, targetDate) => {
     const plan = computeRequiredSavingRate([goal({ targetAmount: 1200, targetDate })], options);
@@ -261,7 +325,7 @@ describe('computeRequiredSavingRate: nothing divides by zero', () => {
     'still answers with a measured rate of %s — the gap becomes the whole requirement',
     (perMonth) => {
       const plan = computeRequiredSavingRate(
-        [goal({ targetAmount: 1400, targetDate: '2027-03-15' })],
+        [goal({ targetAmount: 1200, targetDate: '2027-03-15' })],
         { ...options, perMonth },
       );
 
