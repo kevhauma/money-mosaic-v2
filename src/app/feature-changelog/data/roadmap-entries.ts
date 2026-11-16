@@ -144,11 +144,6 @@ export const ROADMAP_ENTRIES: readonly RoadmapEntry[] = [
     area: 'Loans',
   },
   {
-    ticketId: 'TICKET-LOAN-19',
-    title: 'The Loans pages wait for your data instead of showing "no loans"',
-    area: 'Loans',
-  },
-  {
     ticketId: 'TICKET-SOLID-10',
     title: 'Monthly dates step the same way everywhere, ending on the last day of short months',
     area: 'Loans',

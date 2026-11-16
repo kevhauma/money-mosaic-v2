@@ -8,6 +8,8 @@ import {
   type Loan,
   type Transaction,
 } from '@/core/data-access';
+import { ServerUnreachableError } from '@/core/server-status';
+import { TransactionsStore } from '@/core/state';
 import { LoansStore } from '../../loans.store';
 import { LoansOverviewComponent } from './loans-overview.component';
 
@@ -19,13 +21,8 @@ const loansRepository = {
 };
 const transactionsRepository = { getAll: vi.fn().mockResolvedValue([]) };
 
-const createFixture = async (
-  initialLoans: Loan[] = [],
-  transactions: Transaction[] = [],
-): Promise<ComponentFixture<LoansOverviewComponent>> => {
-  vi.clearAllMocks();
-  loansRepository.getAll.mockResolvedValue(initialLoans);
-  transactionsRepository.getAll.mockResolvedValue(transactions);
+/** Mounts `/loans` without waiting for either store — the repositories answer however they're set up. */
+const mount = async (): Promise<ComponentFixture<LoansOverviewComponent>> => {
   await TestBed.configureTestingModule({
     imports: [LoansOverviewComponent],
     providers: [
@@ -37,10 +34,28 @@ const createFixture = async (
   }).compileComponents();
 
   const fixture = TestBed.createComponent(LoansOverviewComponent);
-  await TestBed.inject(LoansStore).hydrate();
   fixture.detectChanges();
   return fixture;
 };
+
+const createFixture = async (
+  initialLoans: Loan[] = [],
+  transactions: Transaction[] = [],
+): Promise<ComponentFixture<LoansOverviewComponent>> => {
+  vi.clearAllMocks();
+  loansRepository.getAll.mockResolvedValue(initialLoans);
+  transactionsRepository.getAll.mockResolvedValue(transactions);
+  const fixture = await mount();
+  await Promise.all([
+    TestBed.inject(LoansStore).hydrate(),
+    TestBed.inject(TransactionsStore).hydrate(),
+  ]);
+  fixture.detectChanges();
+  return fixture;
+};
+
+const tryAgainButton = (host: HTMLElement): HTMLButtonElement | undefined =>
+  [...host.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Try again');
 
 const loan = (overrides: Partial<Loan> = {}): Loan => ({
   id: 1,
@@ -159,5 +174,73 @@ describe('LoansOverviewComponent: overview cards (TICKET-LOAN-06)', () => {
 
     expect(paidCard?.percentPaidOff).toBeGreaterThan(0);
     expect(untouchedCard?.percentPaidOff).toBe(0);
+  });
+});
+
+describe('LoansOverviewComponent waits for its stores (TICKET-LOAN-19)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    loansRepository.getAll.mockResolvedValue([loan()]);
+    transactionsRepository.getAll.mockResolvedValue([]);
+  });
+
+  it('shows a skeleton, not the empty state, while loans are loading', async () => {
+    loansRepository.getAll.mockReturnValue(new Promise<Loan[]>(() => undefined));
+    const fixture = await mount();
+    const host = fixture.nativeElement as HTMLElement;
+
+    expect(host.querySelector('mm-hydration-boundary > mm-loading-skeleton')).not.toBeNull();
+    expect(host.querySelector('mm-empty-state')).toBeNull();
+    // The header's action stays usable while the page loads.
+    expect(host.textContent).toContain('Add loan');
+  });
+
+  it('shows no card (so no "0% paid off" or schedule badge) while transactions are loading', async () => {
+    transactionsRepository.getAll.mockReturnValue(new Promise<Transaction[]>(() => undefined));
+    const fixture = await mount();
+    await TestBed.inject(LoansStore).hydrate();
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+
+    expect(host.querySelector('app-loan-card')).toBeNull();
+    expect(host.querySelector('mm-hydration-boundary > mm-loading-skeleton')).not.toBeNull();
+  });
+
+  it('reports a failed transactions read with Try again, which re-reads only that store', async () => {
+    transactionsRepository.getAll.mockRejectedValue(new ServerUnreachableError());
+    const fixture = await mount();
+    const transactionsStore = TestBed.inject(TransactionsStore);
+    await transactionsStore.hydrate().catch(() => undefined);
+    await TestBed.inject(LoansStore).hydrate();
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+
+    expect(host.textContent).toContain('Cannot reach the server');
+    expect(host.querySelector('mm-empty-state')).toBeNull();
+    expect(host.querySelector('app-loan-card')).toBeNull();
+
+    transactionsRepository.getAll.mockResolvedValue([]);
+    tryAgainButton(host)!.click();
+    await transactionsStore.hydrate();
+    fixture.detectChanges();
+
+    expect(transactionsRepository.getAll).toHaveBeenCalledTimes(2);
+    expect(loansRepository.getAll).toHaveBeenCalledTimes(1);
+    expect(host.querySelectorAll('app-loan-card').length).toBe(1);
+  });
+
+  it('reports a failed loans read with Try again instead of the empty state', async () => {
+    loansRepository.getAll.mockRejectedValue(new ServerUnreachableError());
+    const fixture = await mount();
+    await TestBed.inject(LoansStore)
+      .hydrate()
+      .catch(() => undefined);
+    await TestBed.inject(TransactionsStore).hydrate();
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+
+    expect(host.textContent).toContain('Cannot reach the server');
+    expect(host.querySelector('mm-empty-state')).toBeNull();
+    expect(tryAgainButton(host)).toBeDefined();
   });
 });

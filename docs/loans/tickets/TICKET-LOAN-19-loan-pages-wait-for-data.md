@@ -28,14 +28,14 @@ As someone opening my loans, I want the page to show it's loading, or that loadi
 
 ## Acceptance criteria
 
-- [ ] While `LoansStore` is loading, `/loans` shows a skeleton, not the empty state.
-- [ ] If `LoansStore` or `TransactionsStore` fails to load, `/loans` shows the error and a Retry button. Retry re-reads only the store that failed (`hydrationOf` behaviour).
-- [ ] While transactions are loading, no card shows "0% paid off" or a schedule badge.
-- [ ] Reloading `/loans/5` for an existing loan never shows "Loan not found". With a failed load it shows the error and Retry, not "Loan not found".
-- [ ] `/loans/999` (no such loan, both stores loaded) still shows "Loan not found".
-- [ ] Component specs cover loading, error and loaded states for both pages.
-- [ ] `ng lint`, `ng test` and `ng build --configuration development` pass. Verified via the fallow skill and coding-conventions skill.
-- [ ] Browser check: reloading `/loans` and `/loans/:id` shows a skeleton, then the real figures, and never the empty or "not found" state first. With the API stopped, both pages show the error with Retry.
+- [x] While `LoansStore` is loading, `/loans` shows a skeleton, not the empty state. (`loans-overview.component.html` wraps the cards/empty state in `mm-hydration-boundary` fed by `hydrationOf(loansStore, TransactionsStore)`; spec "shows a skeleton, not the empty state, while loans are loading" in `loans-overview.component.spec.ts`, which also asserts "Add loan" stays in the header.)
+- [x] If `LoansStore` or `TransactionsStore` fails to load, `/loans` shows the error and a Retry button. Retry re-reads only the store that failed (`hydrationOf` behaviour). (The boundary's "Try again" button; specs "reports a failed transactions read with Try again, which re-reads only that store" — transactions read twice, loans once, card appears after — and "reports a failed loans read with Try again instead of the empty state".)
+- [x] While transactions are loading, no card shows "0% paid off" or a schedule badge. (No `app-loan-card` renders until both stores load; spec "shows no card (so no "0% paid off" or schedule badge) while transactions are loading". Detail page: "shows a skeleton, not the schedule badge, while transactions are loading" in `loan-detail.component.spec.ts`.)
+- [x] Reloading `/loans/5` for an existing loan never shows "Loan not found". With a failed load it shows the error and Retry, not "Loan not found". (`loan-detail.component.html` wraps the whole page in `mm-hydration-boundary`, `hydration = hydrationOf(loansStore, transactionsStore)` in `loan-detail.component.ts`; hydration sets `loading` synchronously on first injection, so the first render is the skeleton. Specs "shows a skeleton, not "Loan not found", while loans are loading" and "reports a failed read with Try again instead of "Loan not found", and Try again re-reads only that store".)
+- [x] `/loans/999` (no such loan, both stores loaded) still shows "Loan not found". (Specs "still says "Loan not found" once both stores have loaded and none has this id" and the existing LOAN-06 "shows a "not found" state when the id matches no loan".)
+- [x] Component specs cover loading, error and loaded states for both pages. (New `waits for its stores (TICKET-LOAN-19)` describe blocks in `loans-overview.component.spec.ts` (4 cases) and `loan-detail.component.spec.ts` (4 cases); each spec's `createFixture` now awaits both stores, so every pre-existing case covers the loaded state.)
+- [x] `ng lint`, `ng test` and `ng build --configuration development` pass. Verified via the fallow skill and coding-conventions skill. (2026-11-16: lint clean, 351 files / 4028 tests pass, dev build clean; `fallow dead-code --baseline` and `fallow health --complexity` both exit 0; follows the `hydrationOf` + `mm-hydration-boundary` pattern of `accounts-detail` / `income-overview`.)
+- [ ] Browser check: reloading `/loans` and `/loans/:id` shows a skeleton, then the real figures, and never the empty or "not found" state first. With the API stopped, both pages show the error with Retry. — not ticked: browser check waived by the user for the v3_code_review_2 batch; ran headless in ticket-worker.
 
 ## Notes
 

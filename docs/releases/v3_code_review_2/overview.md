@@ -24,7 +24,7 @@ The list is in recommended build order: restore and import paths that lose or re
 
 - [x] [TICKET-NG-14](../../engineering/tickets/TICKET-NG-14-hydration-generation-guard.md) — Store hydration ignores loads a reset or newer load superseded (CR5-7) — independent
 - [x] [TICKET-NG-11](../../engineering/tickets/TICKET-NG-11-dashboard-waits-for-settings.md) — The dashboard waits for its settings stores, so no write starts from unloaded defaults (CR6-14 part, CR6-A2) — independent
-- [ ] [TICKET-LOAN-19](../../loans/tickets/TICKET-LOAN-19-loan-pages-wait-for-data.md) — The loans pages wait for their data (CR6-14, part) — independent
+- [x] [TICKET-LOAN-19](../../loans/tickets/TICKET-LOAN-19-loan-pages-wait-for-data.md) — The loans pages wait for their data (CR6-14, part) — independent
 - [ ] [TICKET-FUT-12](../../future/tickets/TICKET-FUT-12-future-page-waits-for-data.md) — The future page waits for its data (CR6-14, part) — independent
 - [ ] [TICKET-TRF-08](../../transfers/tickets/TICKET-TRF-08-transfer-settings-form-after-hydration.md) — The transfer settings form shows the saved settings (CR6-10) — independent
 - [ ] [TICKET-NG-13](../../engineering/tickets/TICKET-NG-13-failed-saves-surfaced.md) — Failed saves are shown; dialogs close only on success (CR6-19) — independent

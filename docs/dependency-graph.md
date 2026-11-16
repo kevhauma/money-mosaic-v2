@@ -12,7 +12,7 @@ below `src/app` — which is enough to reach individual files in most feature/co
 subtrees.
 
 <!-- GENERATED:STATS:START -->
-- 489 leaf nodes, 1564 edges.
+- 489 leaf nodes, 1567 edges.
 <!-- GENERATED:STATS:END -->
 
 - `*.spec.ts` and `node_modules` are excluded.
@@ -2183,6 +2183,7 @@ E1-->E7
 E1-->25
 E1-->3A
 E1-->HQ
+E1-->J4
 E3-->ED
 E3-->15
 E3-->3A
@@ -2203,7 +2204,9 @@ E9-->EG
 E9-->DX
 E9-->E3
 E9-->15
+E9-->3A
 E9-->HQ
+E9-->J4
 EA-->DR
 EA-->EB
 EA-->EC

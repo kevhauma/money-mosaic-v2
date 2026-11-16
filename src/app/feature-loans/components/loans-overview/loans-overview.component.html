@@ -5,20 +5,29 @@
   </mm-button>
 </mm-page-header>
 
-@if (loanCards().length === 0) {
-  <mm-empty-state
-    title="Loan tracking is on its way"
-    message="Payoff progress, amortization schedules, and balance charts for every loan you track will appear here. Add your first loan to get started."
-  >
-    <ng-icon icon name="tablerReceipt2" size="40" aria-hidden="true" />
-  </mm-empty-state>
-} @else {
-  <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-    @for (card of loanCards(); track card.loan.id) {
-      <app-loan-card [vm]="card" />
-    }
-  </div>
-}
+<!-- "No loans" and "0% paid off" are claims about what the server holds, so they wait until both
+     stores have answered (TICKET-LOAN-19): loading and a failed read get the boundary. -->
+<mm-hydration-boundary
+  [loading]="hydration.loading()"
+  [error]="hydration.error()"
+  [rows]="4"
+  (retry)="hydration.retry()"
+>
+  @if (loanCards().length === 0) {
+    <mm-empty-state
+      title="Loan tracking is on its way"
+      message="Payoff progress, amortization schedules, and balance charts for every loan you track will appear here. Add your first loan to get started."
+    >
+      <ng-icon icon name="tablerReceipt2" size="40" aria-hidden="true" />
+    </mm-empty-state>
+  } @else {
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+      @for (card of loanCards(); track card.loan.id) {
+        <app-loan-card [vm]="card" />
+      }
+    </div>
+  }
+</mm-hydration-boundary>
 
 <app-loan-form
   [(open)]="formOpen"

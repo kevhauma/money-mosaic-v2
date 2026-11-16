@@ -2,7 +2,14 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { tablerPlus, tablerReceipt2 } from '@ng-icons/tabler-icons';
 import type { Loan } from '@/core/data-access';
-import { ButtonComponent, EmptyStateComponent, PageHeaderComponent } from '@/shared/ui';
+import { TransactionsStore } from '@/core/state';
+import {
+  ButtonComponent,
+  EmptyStateComponent,
+  HydrationBoundaryComponent,
+  PageHeaderComponent,
+} from '@/shared/ui';
+import { hydrationOf } from '@/shared/utils';
 import { loanCardVmFor, type LoanCardVm } from '../../loan-card-vm';
 import { LoanCardComponent } from '../loan-card/loan-card.component';
 import { LoanFormComponent, type LoanFormValue } from '../loan-form/loan-form.component';
@@ -17,6 +24,7 @@ import { LoansStore } from '../../loans.store';
   imports: [
     ButtonComponent,
     EmptyStateComponent,
+    HydrationBoundaryComponent,
     LoanCardComponent,
     LoanFormComponent,
     NgIcon,
@@ -30,6 +38,12 @@ export class LoansOverviewComponent {
   // Also unused otherwise beyond `activeLoans`/`progressById`/`addLoan` below — injecting it is
   // what kicks off hydration on first visit (`withHooks({ onInit })`, TICKET-PERF-07).
   protected readonly loansStore = inject(LoansStore);
+
+  /**
+   * The cards' payoff figures come from `progressById` over transactions, so an unread
+   * `TransactionsStore` would read "0% paid off" (TICKET-LOAN-19) — both gate the page.
+   */
+  protected readonly hydration = hydrationOf(this.loansStore, inject(TransactionsStore));
 
   /**
    * One row per active loan, joining each loan with its `progressById()` entry — a loan whose

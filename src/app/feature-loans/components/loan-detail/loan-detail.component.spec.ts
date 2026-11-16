@@ -9,7 +9,9 @@ import {
   type Loan,
   type Transaction,
 } from '@/core/data-access';
+import { ServerUnreachableError } from '@/core/server-status';
 import { TransactionsStore } from '@/core/state';
+import { LoansStore } from '../../loans.store';
 import { LoanAmortizationTableComponent } from '../loan-amortization-table/loan-amortization-table.component';
 import { LoanBalanceChartComponent } from '../loan-balance-chart/loan-balance-chart.component';
 import { LoanCompositionChartComponent } from '../loan-composition-chart/loan-composition-chart.component';
@@ -84,14 +86,8 @@ const loansRepository = {
 const transactionsRepository = { getAll: vi.fn().mockResolvedValue([]) };
 const categoriesRepository = { getAll: vi.fn().mockResolvedValue([]) };
 
-const createFixture = async (
-  loans: Loan[],
-  id: string,
-  transactions: Transaction[] = [],
-): Promise<ComponentFixture<LoanDetailComponent>> => {
-  vi.clearAllMocks();
-  loansRepository.getAll.mockResolvedValue(loans);
-  transactionsRepository.getAll.mockResolvedValue(transactions);
+/** Mounts `/loans/:id` without waiting for either store — the repositories answer however they're set up. */
+const mount = async (id: string): Promise<ComponentFixture<LoanDetailComponent>> => {
   await TestBed.configureTestingModule({
     imports: [LoanDetailComponent],
     providers: [
@@ -116,7 +112,23 @@ const createFixture = async (
 
   const fixture = TestBed.createComponent(LoanDetailComponent);
   fixture.componentRef.setInput('id', id);
-  await fixture.whenStable();
+  fixture.detectChanges();
+  return fixture;
+};
+
+const createFixture = async (
+  loans: Loan[],
+  id: string,
+  transactions: Transaction[] = [],
+): Promise<ComponentFixture<LoanDetailComponent>> => {
+  vi.clearAllMocks();
+  loansRepository.getAll.mockResolvedValue(loans);
+  transactionsRepository.getAll.mockResolvedValue(transactions);
+  const fixture = await mount(id);
+  await Promise.all([
+    TestBed.inject(LoansStore).hydrate(),
+    TestBed.inject(TransactionsStore).hydrate(),
+  ]);
   fixture.detectChanges();
   return fixture;
 };
@@ -369,5 +381,63 @@ describe('LoanDetailComponent tabs (TICKET-LOAN-13)', () => {
     expect(host.querySelector('app-loan-what-if')).toBeNull();
     expect(host.querySelector('app-loan-balance-chart')).not.toBeNull();
     expect(host.querySelector('app-loan-payments-list')).not.toBeNull();
+  });
+});
+
+describe('LoanDetailComponent waits for its stores (TICKET-LOAN-19)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    loansRepository.getAll.mockResolvedValue([loan({ id: 5, name: 'Home mortgage' })]);
+    transactionsRepository.getAll.mockResolvedValue([]);
+  });
+
+  it('shows a skeleton, not "Loan not found", while loans are loading', async () => {
+    loansRepository.getAll.mockReturnValue(new Promise<Loan[]>(() => undefined));
+    const fixture = await mount('5');
+    const host = fixture.nativeElement as HTMLElement;
+
+    expect(host.querySelector('mm-hydration-boundary > mm-loading-skeleton')).not.toBeNull();
+    expect(host.textContent).not.toContain('Loan not found');
+  });
+
+  it('shows a skeleton, not the schedule badge, while transactions are loading', async () => {
+    transactionsRepository.getAll.mockReturnValue(new Promise<Transaction[]>(() => undefined));
+    const fixture = await mount('5');
+    await TestBed.inject(LoansStore).hydrate();
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+
+    expect(host.querySelector('mm-hydration-boundary > mm-loading-skeleton')).not.toBeNull();
+    expect(host.querySelector('mm-badge')).toBeNull();
+  });
+
+  it('reports a failed read with Try again instead of "Loan not found", and Try again re-reads only that store', async () => {
+    loansRepository.getAll.mockRejectedValue(new ServerUnreachableError());
+    const fixture = await mount('5');
+    const store = TestBed.inject(LoansStore);
+    await store.hydrate().catch(() => undefined);
+    await TestBed.inject(TransactionsStore).hydrate();
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+
+    expect(host.textContent).toContain('Cannot reach the server');
+    expect(host.textContent).not.toContain('Loan not found');
+
+    loansRepository.getAll.mockResolvedValue([loan({ id: 5, name: 'Home mortgage' })]);
+    [...host.querySelectorAll('button')]
+      .find((button) => button.textContent?.trim() === 'Try again')!
+      .click();
+    await store.hydrate();
+    fixture.detectChanges();
+
+    expect(loansRepository.getAll).toHaveBeenCalledTimes(2);
+    expect(transactionsRepository.getAll).toHaveBeenCalledTimes(1);
+    expect(host.querySelector('mm-page-header')?.textContent).toContain('Home mortgage');
+  });
+
+  it('still says "Loan not found" once both stores have loaded and none has this id', async () => {
+    const fixture = await createFixture([loan({ id: 5 })], '999');
+
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Loan not found');
   });
 });

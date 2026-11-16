@@ -1424,4 +1424,12 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
       'If your dashboard settings fail to load, the dashboard says so instead of letting a change overwrite your saved layout',
     area: 'Dashboard',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-LOAN-19'],
+    title:
+      'The Loans pages show they are loading, or that loading failed, instead of "no loans", "Loan not found" or "0% paid off"',
+    area: 'Loans',
+  },
 ];

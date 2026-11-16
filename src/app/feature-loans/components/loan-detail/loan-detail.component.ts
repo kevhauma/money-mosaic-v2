@@ -8,6 +8,7 @@ import {
   ConfirmDialogComponent,
   EmptyStateComponent,
   FlexComponent,
+  HydrationBoundaryComponent,
   PageHeaderComponent,
   TabsComponent,
   TypographyComponent,
@@ -15,6 +16,7 @@ import {
 } from '@/shared/ui';
 import { TransactionsStore } from '@/core/state';
 import { computeAmortizationSchedule, computeScheduleComparison } from '@/core/loans';
+import { hydrationOf } from '@/shared/utils';
 import { LoanAmortizationTableComponent } from '../loan-amortization-table/loan-amortization-table.component';
 import { LoanBalanceChartComponent } from '../loan-balance-chart/loan-balance-chart.component';
 import { LoanFormComponent, type LoanFormValue } from '../loan-form/loan-form.component';
@@ -52,6 +54,7 @@ const DETAIL_TABS: TabDefinition[] = [
     ConfirmDialogComponent,
     EmptyStateComponent,
     FlexComponent,
+    HydrationBoundaryComponent,
     LoanAmortizationTableComponent,
     LoanBalanceChartComponent,
     LoanFormComponent,
@@ -72,6 +75,9 @@ export class LoanDetailComponent {
   private readonly router = inject(Router);
   protected readonly loansStore = inject(LoansStore);
   private readonly transactionsStore = inject(TransactionsStore);
+
+  /** "Loan not found" and every figure below wait for both stores (TICKET-LOAN-19). */
+  protected readonly hydration = hydrationOf(this.loansStore, this.transactionsStore);
 
   protected readonly loan = computed(
     () => this.loansStore.loans().find((loan) => String(loan.id) === this.id()) ?? null,
