@@ -1368,4 +1368,12 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
       'The import screen now shows an error and keeps working when reading a file or checking for duplicates fails',
     area: 'Import',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-IMP-21'],
+    title:
+      'An import that saved your rows is never reported as failed: if categorising or linking fails, you see a warning instead',
+    area: 'Import',
+  },
 ];

@@ -39,7 +39,7 @@ const commitInput: CommitImportInput = {
   validRows: [],
 };
 
-describe('ImportBatchesStore: commitImport pre-categorises rows before they land in TransactionsStore (TICKET-TEST-01)', () => {
+describe('ImportBatchesStore: commitImport lands the rows, then categorises and links them (TICKET-TEST-01, TICKET-IMP-21)', () => {
   const importBatchesRepository = { getAll: vi.fn().mockResolvedValue([]) };
   const importService = { commitImport: vi.fn(), undoImport: vi.fn() };
   const rulesEngineService = { runAndPersist: vi.fn().mockResolvedValue([]) };
@@ -59,6 +59,9 @@ describe('ImportBatchesStore: commitImport pre-categorises rows before they land
 
   beforeEach(() => {
     vi.clearAllMocks();
+    // clearAllMocks keeps implementations, so a rejection set by one case would leak into the next.
+    rulesEngineService.runAndPersist.mockResolvedValue([]);
+    coOwnerContributionService.runAndPersist.mockResolvedValue([]);
     TestBed.configureTestingModule({
       providers: [
         { provide: ImportBatchesRepository, useValue: importBatchesRepository },
@@ -71,42 +74,48 @@ describe('ImportBatchesStore: commitImport pre-categorises rows before they land
     });
   });
 
-  it('merges the matching rule’s categoryId into the added row before addMany, then runs auto-link after', async () => {
-    const batch = importBatch();
-    const added = [transaction({ id: 10 }), transaction({ id: 11 })];
+  /** The commit resolves with `added` under `batch`; nothing was backfilled. */
+  const committed = (added: Transaction[], batch = importBatch()) =>
     importService.commitImport.mockResolvedValue({
       batch,
       addedTransactions: added,
       duplicateCount: 0,
       backfilledTransactions: [],
     });
+
+  it('adds the batch and the uncategorised rows the moment the commit lands, before any follow-up runs (TICKET-IMP-21)', async () => {
+    const added = [transaction({ id: 10 }), transaction({ id: 11 })];
+    committed(added);
     // Rule matches only transaction 10.
     rulesEngineService.runAndPersist.mockResolvedValue([{ id: 10, categoryId: 7 }]);
 
     const store = TestBed.inject(ImportBatchesStore);
     const result = await store.commitImport(commitInput);
 
+    expect(store.batches()).toEqual([importBatch()]);
+    expect(transactionsStore.addMany).toHaveBeenCalledWith(added);
+    const addOrder = transactionsStore.addMany.mock.invocationCallOrder[0];
+    expect(addOrder).toBeLessThan(rulesEngineService.runAndPersist.mock.invocationCallOrder[0]);
+    expect(addOrder).toBeLessThan(
+      coOwnerContributionService.runAndPersist.mock.invocationCallOrder[0],
+    );
+    expect(addOrder).toBeLessThan(transfersStore.runAutoLink.mock.invocationCallOrder[0]);
+
     expect(rulesEngineService.runAndPersist).toHaveBeenCalledWith(added);
-    expect(transactionsStore.addMany).toHaveBeenCalledWith([
-      { ...added[0], categoryId: 7 },
-      added[1],
+    // The rule's category is patched in before auto-link re-scans.
+    expect(transactionsStore.patchMany).toHaveBeenCalledWith([
+      { id: 10, changes: { categoryId: 7 } },
     ]);
-    expect(transfersStore.runAutoLink).toHaveBeenCalled();
-    expect(transactionsStore.addMany.mock.invocationCallOrder[0]).toBeLessThan(
+    expect(transactionsStore.patchMany.mock.invocationCallOrder[0]).toBeLessThan(
       transfersStore.runAutoLink.mock.invocationCallOrder[0],
     );
     expect(result.addedTransactions).toEqual([{ ...added[0], categoryId: 7 }, added[1]]);
+    expect(result.failedFollowUps).toEqual([]);
   });
 
   it('runs the co-owner contribution registry after rules and lets it override a conflicting rule (TICKET-CAT-02)', async () => {
-    const batch = importBatch();
     const added = [transaction({ id: 10 })];
-    importService.commitImport.mockResolvedValue({
-      batch,
-      addedTransactions: added,
-      duplicateCount: 0,
-      backfilledTransactions: [],
-    });
+    committed(added);
     // A user rule matches and tags it Groceries...
     rulesEngineService.runAndPersist.mockResolvedValue([{ id: 10, categoryId: 7 }]);
     // ...but the co-owner IBAN registry recognises it as a partner contribution and wins.
@@ -118,8 +127,78 @@ describe('ImportBatchesStore: commitImport pre-categorises rows before they land
     expect(coOwnerContributionService.runAndPersist).toHaveBeenCalledWith([
       { ...added[0], categoryId: 7 },
     ]);
-    expect(transactionsStore.addMany).toHaveBeenCalledWith([{ ...added[0], categoryId: 99 }]);
+    expect(transactionsStore.patchMany).toHaveBeenCalledWith([
+      { id: 10, changes: { categoryId: 99 } },
+    ]);
     expect(result.addedTransactions).toEqual([{ ...added[0], categoryId: 99 }]);
+  });
+
+  it('keeps the rows, uncategorised, and reports the step when the rules fail; tagging and auto-link still run (TICKET-IMP-21)', async () => {
+    const added = [transaction({ id: 10 })];
+    committed(added);
+    rulesEngineService.runAndPersist.mockRejectedValue(new Error('rules 500'));
+
+    const store = TestBed.inject(ImportBatchesStore);
+    const result = await store.commitImport(commitInput);
+
+    expect(store.batches()).toHaveLength(1);
+    expect(transactionsStore.addMany).toHaveBeenCalledWith(added);
+    expect(transactionsStore.patchMany).not.toHaveBeenCalled();
+    expect(coOwnerContributionService.runAndPersist).toHaveBeenCalledWith(added);
+    expect(transfersStore.runAutoLink).toHaveBeenCalled();
+    expect(result.addedTransactions).toEqual(added);
+    expect(result.failedFollowUps).toEqual(['rules']);
+  });
+
+  it('keeps the rule categories when co-owner tagging fails (TICKET-IMP-21)', async () => {
+    const added = [transaction({ id: 10 })];
+    committed(added);
+    rulesEngineService.runAndPersist.mockResolvedValue([{ id: 10, categoryId: 7 }]);
+    coOwnerContributionService.runAndPersist.mockRejectedValue(new Error('tagging 500'));
+
+    const store = TestBed.inject(ImportBatchesStore);
+    const result = await store.commitImport(commitInput);
+
+    expect(transactionsStore.patchMany).toHaveBeenCalledWith([
+      { id: 10, changes: { categoryId: 7 } },
+    ]);
+    expect(transfersStore.runAutoLink).toHaveBeenCalled();
+    expect(result.addedTransactions).toEqual([{ ...added[0], categoryId: 7 }]);
+    expect(result.failedFollowUps).toEqual(['co-owner tagging']);
+  });
+
+  it('keeps the rows categorised and reports the step when auto-link fails (TICKET-IMP-21)', async () => {
+    const added = [transaction({ id: 10 })];
+    committed(added);
+    rulesEngineService.runAndPersist.mockResolvedValue([{ id: 10, categoryId: 7 }]);
+    transfersStore.runAutoLink.mockRejectedValueOnce(new Error('link 500'));
+
+    const store = TestBed.inject(ImportBatchesStore);
+    const result = await store.commitImport(commitInput);
+
+    expect(store.batches()).toHaveLength(1);
+    expect(result.addedTransactions).toEqual([{ ...added[0], categoryId: 7 }]);
+    expect(result.failedFollowUps).toEqual(['auto-link']);
+  });
+
+  it('rejects, and adds nothing, when the commit itself fails (TICKET-IMP-21)', async () => {
+    importService.commitImport.mockRejectedValue(new Error('Not found'));
+
+    const store = TestBed.inject(ImportBatchesStore);
+    await expect(store.commitImport(commitInput)).rejects.toThrow('Not found');
+
+    expect(store.batches()).toEqual([]);
+    expect(transactionsStore.addMany).not.toHaveBeenCalled();
+    expect(rulesEngineService.runAndPersist).not.toHaveBeenCalled();
+  });
+
+  it('rejects before committing when the pre-commit hydration fails (TICKET-IMP-21)', async () => {
+    transactionsStore.hydrate.mockRejectedValueOnce(new Error('offline'));
+
+    const store = TestBed.inject(ImportBatchesStore);
+    await expect(store.commitImport(commitInput)).rejects.toThrow('offline');
+
+    expect(importService.commitImport).not.toHaveBeenCalled();
   });
 
   it('patches rawLine/rawRow backfilled onto legacy duplicates into TransactionsStore (TICKET-TXN-06)', async () => {

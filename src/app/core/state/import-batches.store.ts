@@ -43,6 +43,9 @@ const applyCategoryUpdates = (
   );
 };
 
+/** A step `commitImport` runs after the server has saved the rows (TICKET-IMP-21). */
+export type ImportFollowUp = 'rules' | 'co-owner tagging' | 'auto-link';
+
 const importBatchConfig = entityConfig({
   entity: type<ImportBatch>(),
   selectId: (batch) => batch.id!,
@@ -118,46 +121,72 @@ export const ImportBatchesStore = signalStore(
       ): Promise<ImportDuplicatePreview> => importService.previewImport(accountId, validRows),
 
       /**
-       * Runs the rules engine, then the co-owner contribution registry (TICKET-CAT-02), over freshly
-       * imported rows before they land in the store, so they show up already categorised (FR-CAT-3).
-       * The registry-driven "Partner contribution" tag runs last and wins over a conflicting user
-       * Rule for the same joint-account inflow — the co-owner IBAN registry is the more specific,
-       * curated signal. Awaits `TransactionsStore`/`TransfersStore`'s own hydration first
-       * (idempotent) so the mirroring below (and the `runAutoLink` it triggers) never races the
-       * bootstrap-kicked-off (non-blocking) hydration of either store (TICKET-PERF-05).
+       * Commits the import, then runs the rules engine, the co-owner contribution registry
+       * (TICKET-CAT-02) and auto-link over it (FR-CAT-3, FR-TRF-2). The registry-driven "Partner
+       * contribution" tag runs after rules and wins over a conflicting user Rule for the same
+       * joint-account inflow — the co-owner IBAN registry is the more specific, curated signal.
+       * Awaits `TransactionsStore`/`TransfersStore`'s own hydration first (idempotent) so the
+       * mirroring below (and `runAutoLink`) never races the bootstrap-kicked-off (non-blocking)
+       * hydration of either store (TICKET-PERF-05).
+       *
+       * The server commit is the point of no return (TICKET-IMP-21): its batch and rows go into the
+       * stores straight away, and a follow-up that rejects is recorded in `failedFollowUps` instead
+       * of rejecting this call — the rows are saved, so reporting the import as failed would be a lie
+       * and a retry would re-import nothing but duplicates. A failed step patches nothing; the steps
+       * after it still run.
        */
-      commitImport: async (input: CommitImportInput): Promise<CommitImportResult> => {
+      commitImport: async (
+        input: CommitImportInput,
+      ): Promise<CommitImportResult & { failedFollowUps: ImportFollowUp[] }> => {
         await Promise.all([transactionsStore.hydrate(), transfersStore.hydrate()]);
         const result = await importService.commitImport(input);
 
-        const ruleUpdates = await rulesEngineService.runAndPersist(result.addedTransactions);
-        const ruleCategorisedTransactions = applyCategoryUpdates(
-          result.addedTransactions,
-          ruleUpdates,
-        );
-
-        const contributionUpdates = await coOwnerContributionService.runAndPersist(
-          ruleCategorisedTransactions,
-        );
-        const categorisedTransactions = applyCategoryUpdates(
-          ruleCategorisedTransactions,
-          contributionUpdates,
-        );
-
         patchState(store, addEntity(result.batch, importBatchConfig));
-        transactionsStore.addMany(categorisedTransactions);
-
+        transactionsStore.addMany(result.addedTransactions);
         // Reflects rawLine/rawRow backfilled onto legacy duplicates so the already-loaded list
         // updates without a reload (TICKET-TXN-06).
         if (result.backfilledTransactions.length > 0) {
           transactionsStore.patchMany(result.backfilledTransactions);
         }
 
+        const failedFollowUps: ImportFollowUp[] = [];
+        const attempt = async <T>(step: ImportFollowUp, run: () => Promise<T>, fallback: T) => {
+          try {
+            return await run();
+          } catch {
+            failedFollowUps.push(step);
+            return fallback;
+          }
+        };
+
+        const ruleUpdates = await attempt(
+          'rules',
+          () => rulesEngineService.runAndPersist(result.addedTransactions),
+          [],
+        );
+        const ruleCategorised = applyCategoryUpdates(result.addedTransactions, ruleUpdates);
+        const contributionUpdates = await attempt(
+          'co-owner tagging',
+          () => coOwnerContributionService.runAndPersist(ruleCategorised),
+          [],
+        );
+        const categorised = applyCategoryUpdates(ruleCategorised, contributionUpdates);
+
+        // Later entries win in the map, so the contribution tag overrides a conflicting rule.
+        const categoryIdById = new Map(
+          [...ruleUpdates, ...contributionUpdates].map(({ id, categoryId }) => [id, categoryId]),
+        );
+        if (categoryIdById.size > 0) {
+          transactionsStore.patchMany(
+            [...categoryIdById].map(([id, categoryId]) => ({ id, changes: { categoryId } })),
+          );
+        }
+
         // Re-scans the entire dataset, not just this batch, so a later import can retroactively
         // pair with an earlier one-sided movement (FR-TRF-2).
-        await transfersStore.runAutoLink();
+        await attempt('auto-link', () => transfersStore.runAutoLink(), 0);
 
-        return { ...result, addedTransactions: categorisedTransactions };
+        return { ...result, addedTransactions: categorised, failedFollowUps };
       },
 
       /** What undoing this batch would cost (TICKET-IMP-13) — read-only, same door as `undoImport`. */

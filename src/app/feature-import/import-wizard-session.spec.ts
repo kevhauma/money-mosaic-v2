@@ -61,6 +61,7 @@ beforeEach(() => {
         batch: { id: input.accountId, accountId: input.accountId },
         addedTransactions: [],
         duplicateCount: 0,
+        failedFollowUps: [],
       }) as unknown as CommitImportResult,
   );
 
@@ -122,6 +123,7 @@ describe('ImportWizardSession: startNewImport() clears all session state (TICKET
     session.applyToRemaining.set(true);
     session.commitError.set('boom');
     session.mappingNotSaved.set('boom');
+    session.followUpWarnings.set(['boom']);
 
     session.startNewImport();
 
@@ -136,6 +138,7 @@ describe('ImportWizardSession: startNewImport() clears all session state (TICKET
     expect(session.applyToRemaining()).toBe(false);
     expect(session.commitError()).toBeNull();
     expect(session.mappingNotSaved()).toBeNull();
+    expect(session.followUpWarnings()).toEqual([]);
   });
 });
 
@@ -299,6 +302,81 @@ describe('ImportWizardSession: remembering the mapping never blocks the import (
     expect(session.commitError()).toBe("Couldn't import a.csv: Not found.");
     expect(session.step()).toBe(2);
     expect(session.committing()).toBe(false);
+  });
+});
+
+/**
+ * TICKET-IMP-21 — once the server has saved the rows, a failed follow-up (rules, co-owner tagging,
+ * auto-link) is a warning on a successful import, never `commitError`. The store's own half — rows
+ * in the store, which step failed — is in `import-batches.store.spec.ts`.
+ */
+describe('ImportWizardSession: a committed import is never reported as failed (TICKET-IMP-21)', () => {
+  const committedWith = (failedFollowUps: string[], rowCount = 2) =>
+    commitImport.mockImplementation(async (input: { accountId: number }) => ({
+      batch: { id: input.accountId, accountId: input.accountId },
+      addedTransactions: Array.from({ length: rowCount }, (_, id) => ({ id })),
+      duplicateCount: 0,
+      failedFollowUps,
+    }));
+
+  it('advances to What changed and warns, naming the step, when the rules failed', async () => {
+    committedWith(['rules']);
+    enterStep2WithFile(11);
+    session.mapResult.set(VALID_RESULT);
+    await settleParse();
+
+    await session.goNext();
+
+    expect(session.commitError()).toBeNull();
+    expect(session.step()).toBe(3);
+    expect(session.commitResults()).toHaveLength(1);
+    expect(session.followUpWarnings()).toEqual([
+      "Imported 2 rows from a.csv, but the rules couldn't run (use Re-run rules on the Rules page).",
+    ]);
+  });
+
+  it('names every step that failed in one warning', async () => {
+    committedWith(['co-owner tagging', 'auto-link'], 1);
+    enterStep2WithFile(11);
+    session.mapResult.set(VALID_RESULT);
+    await settleParse();
+
+    await session.goNext();
+
+    expect(session.followUpWarnings()).toEqual([
+      "Imported 1 row from a.csv, but partner contributions couldn't be tagged (set their category on the Transactions page), and transfers couldn't be linked (use Re-run auto-linking on the Transactions page).",
+    ]);
+  });
+
+  it('warns nothing when every follow-up ran', async () => {
+    enterStep2WithFile(11);
+    session.mapResult.set(VALID_RESULT);
+    await settleParse();
+
+    await session.goNext();
+
+    expect(session.followUpWarnings()).toEqual([]);
+  });
+
+  it('batch auto-advance carries on to the next file after a follow-up failed', async () => {
+    committedWith(['rules']);
+    session.queue.set([queueRow(11), queueRow(12)]);
+    session.currentFileIndex.set(0);
+    session.step.set(2);
+    session.batchMapping.set(MAPPING_PROFILE);
+    session.mapResult.set(VALID_RESULT);
+
+    await settleParse();
+    TestBed.tick(); // runs the auto-commit effect for file 1
+    await wait(0);
+    await settleParse();
+    TestBed.tick(); // and again for file 2, which the first commit advanced to
+    await wait(0);
+
+    expect(commitImport).toHaveBeenCalledTimes(2);
+    expect(session.step()).toBe(3);
+    expect(session.commitError()).toBeNull();
+    expect(session.followUpWarnings()).toHaveLength(2);
   });
 });
 

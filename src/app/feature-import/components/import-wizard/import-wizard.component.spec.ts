@@ -95,6 +95,7 @@ describe('ImportWizardComponent: combined map + preview step', () => {
           batch: { id: input.accountId },
           addedTransactions: [],
           duplicateCount: 0,
+          failedFollowUps: [],
         }) as unknown as CommitImportResult,
     );
 
@@ -523,6 +524,7 @@ describe('ImportWizardComponent: pending account draft resolution (TICKET-IMP-08
           batch: { id: input.accountId, accountId: input.accountId },
           addedTransactions: [],
           duplicateCount: 0,
+          failedFollowUps: [],
         }) as unknown as CommitImportResult,
     );
     addAccount = vi.fn().mockResolvedValue({ id: 99, name: 'New account' });

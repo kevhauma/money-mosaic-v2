@@ -10,7 +10,7 @@ import {
   map as rxMap,
   type Observable,
 } from 'rxjs';
-import { AccountsStore, ImportBatchesStore } from '@/core/state';
+import { AccountsStore, ImportBatchesStore, type ImportFollowUp } from '@/core/state';
 import {
   CsvImportService,
   type CommitImportResult,
@@ -71,6 +71,25 @@ const today = (): string => new Date().toISOString().slice(0, 10);
 const reasonOf = (error: unknown): string =>
   error instanceof Error ? error.message : 'something went wrong';
 
+/** What a failed post-commit step left undone, and how to finish it by hand (TICKET-IMP-21). */
+const FOLLOW_UP_FAILURE: Record<ImportFollowUp, string> = {
+  rules: "the rules couldn't run (use Re-run rules on the Rules page)",
+  'co-owner tagging':
+    "partner contributions couldn't be tagged (set their category on the Transactions page)",
+  'auto-link': "transfers couldn't be linked (use Re-run auto-linking on the Transactions page)",
+};
+
+const followUpWarning = (
+  fileName: string,
+  rowCount: number,
+  failed: readonly ImportFollowUp[],
+): string | null =>
+  failed.length === 0
+    ? null
+    : `Imported ${rowCount} row${rowCount === 1 ? '' : 's'} from ${fileName}, but ${failed
+        .map((step) => FOLLOW_UP_FAILURE[step])
+        .join(', and ')}.`;
+
 /**
  * A new account's opening balance seeds from the chronologically-first parsed row that carries a
  * running-balance value (TICKET-IMP-08) — `undefined` for any row means that file's mapping didn't
@@ -119,6 +138,9 @@ export class ImportWizardSession {
   readonly commitError = signal<string | null>(null);
   /** Set when remembering a file's mapping fails; the import went ahead without it (TICKET-IMP-19). */
   readonly mappingNotSaved = signal<string | null>(null);
+  /** One per file whose rows were saved but whose rules, tagging or auto-link failed — the import
+   * still succeeded and the wizard moved on (TICKET-IMP-21). */
+  readonly followUpWarnings = signal<string[]>([]);
 
   // Batch mapping (TICKET-IMP-02): once a mapping is applied to "the rest of the batch",
   // `batchMapping` holds the shared column mapping and every later file's `mapResult` is derived
@@ -467,7 +489,7 @@ export class ImportWizardSession {
           ? await this.rememberMapping(profile, file.name)
           : undefined;
 
-      let result: CommitImportResult;
+      let result: CommitImportResult & { failedFollowUps: ImportFollowUp[] };
       try {
         result = await this.importBatchesStore.commitImport({
           accountId,
@@ -485,6 +507,12 @@ export class ImportWizardSession {
       }
 
       this.commitResults.update((results) => [...results, result]);
+      const warning = followUpWarning(
+        file.name,
+        result.addedTransactions.length,
+        result.failedFollowUps,
+      );
+      if (warning) this.followUpWarnings.update((warnings) => [...warnings, warning]);
 
       if (this.applyToRemaining()) {
         // Column mapping only — strip the account/bank-detection metadata (`defaultAccountId`,
@@ -564,5 +592,6 @@ export class ImportWizardSession {
     this.duplicateHandling.set('skip');
     this.commitError.set(null);
     this.mappingNotSaved.set(null);
+    this.followUpWarnings.set([]);
   }
 }

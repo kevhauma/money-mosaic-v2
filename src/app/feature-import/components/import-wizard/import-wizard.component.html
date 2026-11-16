@@ -28,6 +28,9 @@
   @if (session.mappingNotSaved(); as message) {
     <mm-alert status="warning" class="mb-4 text-sm">{{ message }}</mm-alert>
   }
+  @for (message of session.followUpWarnings(); track $index) {
+    <mm-alert status="warning" class="mb-4 text-sm">{{ message }}</mm-alert>
+  }
 
   <mm-paper elevation="flat">
     @if (session.step() < 3) {
