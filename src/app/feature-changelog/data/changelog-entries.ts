@@ -1322,4 +1322,11 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
       'Restoring an old backup on a shared server no longer fails over leftover transfer links',
     area: 'Data management',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-SRV-16'],
+    title: 'Shared expenses keep pointing at your joint account after restoring a backup',
+    area: 'Data management',
+  },
 ];

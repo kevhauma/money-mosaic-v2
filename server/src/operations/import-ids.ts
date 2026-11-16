@@ -130,10 +130,8 @@ const EMBEDDED = new Map<SQLiteTable, readonly Rewrite[]>([
           ? {
               attributionOverride: {
                 ...attributionOverride,
-                reimbursementTransferId: remap(
-                  transfers,
-                  attributionOverride['reimbursementTransferId'],
-                ),
+                ...one('reimbursementTransferId', transfers)(attributionOverride, remap),
+                ...one('jointAccountId', accounts)(attributionOverride, remap),
               },
             }
           : {},

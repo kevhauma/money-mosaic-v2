@@ -52,14 +52,19 @@ describe('remapReferences', () => {
         accountId: 2,
         categoryId: 1,
         transferId: 3,
-        attributionOverride: { reimbursementTransferId: 3 },
+        attributionOverride: { mode: 'shared', reimbursementTransferId: 3, jointAccountId: 2 },
       }),
     ).toEqual({
       accountId: 102,
       categoryId: 101,
       transferId: 103,
-      attributionOverride: { reimbursementTransferId: 103 },
+      attributionOverride: { mode: 'shared', reimbursementTransferId: 103, jointAccountId: 102 },
     });
+    // A joint account the plan does not renumber keeps its id; an absent key stays absent
+    // (`toStrictEqual`, since `toEqual` would let an `undefined`-valued key through).
+    expect(
+      remap(transactions, { attributionOverride: { mode: 'shared', jointAccountId: 9 } }),
+    ).toStrictEqual({ attributionOverride: { mode: 'shared', jointAccountId: 9 } });
   });
 
   it('adds no key the row did not carry', () => {

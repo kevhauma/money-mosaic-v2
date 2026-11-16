@@ -26,10 +26,10 @@ When a restore renumbers a joint account, transactions marked "shared" keep the 
 
 ## Acceptance criteria
 
-- [ ] `remapReferences` rewrites `attributionOverride.jointAccountId` when the plan renumbers that account, and leaves it alone when it doesn't. (`import-ids.spec.ts`, extending "rewrites foreign keys and the transfer id inside attributionOverride".)
-- [ ] A cross-account restore of a transaction with a shared-mode override ends with `jointAccountId` naming the importer's renumbered copy of the joint account. (`data.spec.ts`, new case.)
-- [ ] `npm run test:server`, `npm --prefix server run lint` and `npm --prefix server run typecheck` pass.
-- [ ] Verified via the fallow skill and coding-conventions skill.
+- [x] `remapReferences` rewrites `attributionOverride.jointAccountId` when the plan renumbers that account, and leaves it alone when it doesn't. (`import-ids.spec.ts`, extending "rewrites foreign keys and the transfer id inside attributionOverride".) (`server/src/operations/import-ids.ts`: the `transactions` entry of `EMBEDDED` now rewrites both override keys through `one(...)`, so an absent key stays absent; the spec case asserts 2 → 102, an unplanned 9 stays 9, and `toStrictEqual` proves no `reimbursementTransferId` key is added. Fails without the fix.)
+- [x] A cross-account restore of a transaction with a shared-mode override ends with `jointAccountId` naming the importer's renumbered copy of the joint account. (`data.spec.ts`, new case.) (`server/src/routes/data.spec.ts` "points a shared-mode override at the importer's renumbered joint account (TICKET-SRV-16)": bob's backup imported into alice's account; her copies name her renumbered account, bob's still name his. Fails without the fix.)
+- [x] `npm run test:server`, `npm --prefix server run lint` and `npm --prefix server run typecheck` pass. (2026-11-16: 40 files / 505 tests pass; lint and typecheck clean. `ng lint`, `ng test` (3980), and `ng build --configuration development` also pass.)
+- [x] Verified via the fallow skill and coding-conventions skill. (2026-11-16: `fallow dead-code --baseline` and `fallow health --complexity` both exit 0; the fix reuses the existing `one` rewrite helper, adds no new export, and the specs follow the neighbouring cases.)
 
 ## Notes
 

@@ -318,6 +318,42 @@ describe('POST /api/data/import', () => {
     ]);
   });
 
+  it("points a shared-mode override at the importer's renumbered joint account (TICKET-SRV-16)", async () => {
+    const { app, alice, bob } = await startTwoUserApp();
+    const { accountId } = bob.fixtures;
+    app.db
+      .update(transactions)
+      .set({ attributionOverride: { mode: 'shared', jointAccountId: accountId } })
+      .where(eq(transactions.userId, bob.session.id))
+      .run();
+    const theirBackup = (await exportAs(app, bob.session)).body;
+
+    expect((await importAs(app, alice.session, { mode: 'merge', data: theirBackup })).status).toBe(
+      204,
+    );
+
+    const account = (await apiJson<Row[]>(app, '/api/accounts', { as: alice.session })).body.find(
+      (row) => row.id !== alice.fixtures.accountId,
+    )!;
+    const copied = (
+      await apiJson<Row[]>(app, '/api/transactions', { as: alice.session })
+    ).body.filter((row) => row['accountId'] === account.id);
+    expect(account.id).not.toBe(accountId);
+    expect(copied.map((row) => row['attributionOverride'])).toEqual([
+      { mode: 'shared', jointAccountId: account.id },
+      { mode: 'shared', jointAccountId: account.id },
+    ]);
+    // bob's own overrides still name his account.
+    expect(
+      (await apiJson<Row[]>(app, '/api/transactions', { as: bob.session })).body.map(
+        (row) => row['attributionOverride'],
+      ),
+    ).toEqual([
+      { mode: 'shared', jointAccountId: accountId },
+      { mode: 'shared', jointAccountId: accountId },
+    ]);
+  });
+
   it('rejects a document whose rows reference rows it does not contain', async () => {
     const { app, alice } = await startTwoUserApp();
     const backup = (await exportAs(app, alice.session)).body;

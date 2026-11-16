@@ -6,8 +6,8 @@ The list is in recommended build order: restore and import paths that lose or re
 
 ## Data loss and refused restores
 
-- [ ] [TICKET-SRV-15](../../server/tickets/TICKET-SRV-15-restore-prunes-orphan-transfers-by-ownership.md) — Restore prunes an orphan transfer when its legs aren't the importer's (CR6-1) — independent
-- [ ] [TICKET-SRV-16](../../server/tickets/TICKET-SRV-16-restore-remaps-joint-account-override.md) — Restore renumbers `attributionOverride.jointAccountId` (CR6-4) — independent
+- [x] [TICKET-SRV-15](../../server/tickets/TICKET-SRV-15-restore-prunes-orphan-transfers-by-ownership.md) — Restore prunes an orphan transfer when its legs aren't the importer's (CR6-1) — independent
+- [x] [TICKET-SRV-16](../../server/tickets/TICKET-SRV-16-restore-remaps-joint-account-override.md) — Restore renumbers `attributionOverride.jointAccountId` (CR6-4) — independent
 - [ ] [TICKET-SRV-22](../../server/tickets/TICKET-SRV-22-restore-remap-covers-every-id-field.md) — A spec fails when an id-bearing field has no restore remap (CR6-A5) — after SRV-16
 - [ ] [TICKET-SRV-17](../../server/tickets/TICKET-SRV-17-restore-prunes-dangling-hard-references.md) — Restore prunes recurring overrides whose anchor transaction is gone (CR6-5, part) — after SRV-15 (same prune path)
 - [ ] [TICKET-SRV-23](../../server/tickets/TICKET-SRV-23-restore-handles-orphan-loans.md) — Restore handles a loan whose category is gone (CR6-5, part) — after SRV-15
