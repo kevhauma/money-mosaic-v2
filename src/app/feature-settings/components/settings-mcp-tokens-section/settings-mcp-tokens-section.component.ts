@@ -1,3 +1,4 @@
+import { Clipboard } from '@angular/cdk/clipboard';
 import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -44,6 +45,7 @@ import { formatDate } from '@/shared/utils';
 })
 export class SettingsMcpTokensSectionComponent implements OnInit {
   private readonly api = inject(AuthApiService);
+  private readonly clipboard = inject(Clipboard);
   private readonly origin = inject(DOCUMENT).location.origin;
 
   private readonly tokens = signal<readonly ApiToken[] | null>(null);
@@ -66,7 +68,8 @@ export class SettingsMcpTokensSectionComponent implements OnInit {
 
   /** The token just created — the one moment its plain value exists in the browser. */
   protected readonly issued = signal<IssuedApiToken | null>(null);
-  protected readonly copied = signal(false);
+  /** Last copy's outcome. The CDK copies via a hidden textarea, so plain HTTP works (TICKET-MCP-06). */
+  protected readonly copyResult = signal<'copied' | 'failed' | null>(null);
   protected readonly connectCommand = computed(() => {
     const issued = this.issued();
     return issued === null
@@ -97,7 +100,7 @@ export class SettingsMcpTokensSectionComponent implements OnInit {
     }
     this.pending.set(true);
     this.createError.set(null);
-    this.copied.set(false);
+    this.copyResult.set(null);
     try {
       const issued = await this.api.createToken(this.form.getRawValue().name);
       this.issued.set(issued);
@@ -110,9 +113,8 @@ export class SettingsMcpTokensSectionComponent implements OnInit {
     }
   }
 
-  protected async copy(text: string): Promise<void> {
-    await navigator.clipboard.writeText(text);
-    this.copied.set(true);
+  protected copy(text: string): void {
+    this.copyResult.set(this.clipboard.copy(text) ? 'copied' : 'failed');
   }
 
   protected askRevoke(token: ApiToken): void {

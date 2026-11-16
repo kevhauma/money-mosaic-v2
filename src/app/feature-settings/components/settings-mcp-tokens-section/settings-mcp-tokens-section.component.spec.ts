@@ -1,3 +1,4 @@
+import { Clipboard } from '@angular/cdk/clipboard';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { AuthApiService, type ApiToken } from '@/core/auth';
@@ -10,6 +11,7 @@ describe('SettingsMcpTokensSectionComponent: own MCP tokens', () => {
   withCleanFormatSettings();
 
   const api = { listTokens: vi.fn(), createToken: vi.fn(), revokeToken: vi.fn() };
+  const clipboard = { copy: vi.fn() };
   let fixture: ComponentFixture<SettingsMcpTokensSectionComponent>;
 
   const page = (): HTMLElement => fixture.nativeElement as HTMLElement;
@@ -31,7 +33,10 @@ describe('SettingsMcpTokensSectionComponent: own MCP tokens', () => {
     api.listTokens.mockResolvedValue([LAPTOP]);
     await TestBed.configureTestingModule({
       imports: [SettingsMcpTokensSectionComponent],
-      providers: [{ provide: AuthApiService, useValue: api }],
+      providers: [
+        { provide: AuthApiService, useValue: api },
+        { provide: Clipboard, useValue: clipboard },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(SettingsMcpTokensSectionComponent);
@@ -63,6 +68,51 @@ describe('SettingsMcpTokensSectionComponent: own MCP tokens', () => {
     expect(page().textContent).toContain('mm_secret');
     expect(page().textContent).toContain('/mcp --header "Authorization: Bearer mm_secret"');
     expect(rowNames()).toEqual(['Laptop', 'Desktop']);
+  });
+
+  const createDesktopToken = async (): Promise<void> => {
+    api.createToken.mockResolvedValue({
+      id: 2,
+      name: 'Desktop',
+      createdAt: '2026-11-15T10:00:00.000Z',
+      token: 'mm_secret',
+    });
+    const input = page().querySelector<HTMLInputElement>('input[type="text"]')!;
+    input.value = 'Desktop';
+    input.dispatchEvent(new Event('input'));
+    page().querySelector('form')!.dispatchEvent(new Event('submit'));
+    await settle();
+  };
+
+  it('copies the token and the command through the CDK clipboard', async () => {
+    clipboard.copy.mockReturnValue(true);
+    await createDesktopToken();
+    expect(page().textContent).not.toContain('Copied.');
+
+    buttonNamed('Copy token').click();
+    await settle();
+    expect(clipboard.copy).toHaveBeenLastCalledWith('mm_secret');
+    expect(page().textContent).toContain('Copied.');
+
+    buttonNamed('Copy command').click();
+    await settle();
+    expect(clipboard.copy).toHaveBeenLastCalledWith(
+      expect.stringContaining('/mcp --header "Authorization: Bearer mm_secret"'),
+    );
+    expect(page().textContent).toContain('Copied.');
+    expect(page().textContent).not.toContain("Couldn't copy");
+  });
+
+  it('says so when the copy fails', async () => {
+    clipboard.copy.mockReturnValue(false);
+    await createDesktopToken();
+
+    buttonNamed('Copy token').click();
+    await settle();
+
+    expect(page().textContent).toContain("Couldn't copy — select the text and copy it by hand.");
+    expect(page().textContent).not.toContain('Copied.');
+    expect(page().textContent).toContain('mm_secret');
   });
 
   it('does not create a token without a name', async () => {

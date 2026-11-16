@@ -26,12 +26,12 @@ The token is shown only once, and the copy buttons use the browser's async Clipb
 
 ## Acceptance criteria
 
-- [ ] "Copy token" and "Copy command" copy their text through `Clipboard.copy` and show "Copied." when it returns `true`. (`settings-mcp-tokens-section.component.spec.ts` → "copies the token and the command through the CDK clipboard".)
-- [ ] When `Clipboard.copy` returns `false`, the fallback message shows and "Copied." doesn't. (Same spec → "says so when the copy fails".)
-- [ ] No component calls `navigator.clipboard` directly any more. (`grep -rn "navigator.clipboard" src/app` is empty.)
-- [ ] `ng lint`, `ng test` and `ng build --configuration development` pass, and the bundle budget is unchanged.
-- [ ] Verified via the fallow skill and coding-conventions skill.
-- [ ] Verified live in the browser **over the LAN IP, not `localhost`** (`localhost` counts as secure, so it hides the bug): create a token, press both buttons, paste both.
+- [x] "Copy token" and "Copy command" copy their text through `Clipboard.copy` and show "Copied." when it returns `true`. (`settings-mcp-tokens-section.component.spec.ts` → "copies the token and the command through the CDK clipboard".) (`copy()` in `settings-mcp-tokens-section.component.ts` now calls the injected CDK `Clipboard.copy` and sets `copyResult`; the named spec passes, asserting the token, then the connect command, reach `Clipboard.copy` and "Copied." shows.)
+- [x] When `Clipboard.copy` returns `false`, the fallback message shows and "Copied." doesn't. (Same spec → "says so when the copy fails".) (Template shows "Couldn't copy — select the text and copy it by hand." when `copyResult()` is `'failed'`; the spec also asserts the token stays on screen.)
+- [x] No component calls `navigator.clipboard` directly any more. (`grep -rn "navigator.clipboard" src/app` is empty.) (Ran 2026-11-16: no matches.)
+- [x] `ng lint`, `ng test` and `ng build --configuration development` pass, and the bundle budget is unchanged. (2026-11-16: lint clean; 356 files / 4246 tests pass; dev build succeeds; `angular.json` untouched.)
+- [x] Verified via the fallow skill and coding-conventions skill. (Both fallow gates exit 0: `dead-code --baseline` and `health --complexity`; the change keeps `inject()` fields, signals and OnPush per the conventions.)
+- [ ] Verified live in the browser **over the LAN IP, not `localhost`** (`localhost` counts as secure, so it hides the bug): create a token, press both buttons, paste both. — not ticked: browser check waived by the user for the v3_code_review_2 batch; ran headless in ticket-worker.
 
 ## Notes
 

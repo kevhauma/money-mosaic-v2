@@ -46,8 +46,10 @@
         <span>
           If the agent runs on another machine, replace the host with this server's network address.
         </span>
-        @if (copied()) {
+        @if (copyResult() === 'copied') {
           <span>Copied.</span>
+        } @else if (copyResult() === 'failed') {
+          <span>Couldn't copy — select the text and copy it by hand.</span>
         }
       </div>
     </mm-alert>

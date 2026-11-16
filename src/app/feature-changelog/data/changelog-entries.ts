@@ -1688,4 +1688,11 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
     title: 'Renaming yourself on the user admin page updates the name in the header right away',
     area: 'Accounts',
   },
+  {
+    date: '2026-11-16',
+    release: 'unreleased',
+    ticketIds: ['TICKET-MCP-06'],
+    title: 'Copy token and Copy command work when you open the app by its home-network address',
+    area: 'MCP',
+  },
 ];

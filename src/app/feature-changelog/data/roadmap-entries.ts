@@ -104,11 +104,6 @@ export const ROADMAP_ENTRIES: readonly RoadmapEntry[] = [
     area: 'Data management',
   },
   {
-    ticketId: 'TICKET-MCP-06',
-    title: 'Copy token and Copy command work when you open the app by its home-network address',
-    area: 'MCP',
-  },
-  {
     ticketId: 'TICKET-SOLID-09',
     title: 'Your agent sees the same account balances as the Accounts page',
     area: 'MCP',
