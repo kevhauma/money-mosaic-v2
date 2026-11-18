@@ -32,11 +32,11 @@ When a restore has to renumber a row, it picks ids just above the table's curren
 
 ## Acceptance criteria
 
-- [ ] With the table's highest row deleted, a renumbered row gets an id above the deleted one. (`import-ids.spec.ts` → new case "fresh ids skip ids a deleted row once held".)
-- [ ] A restore whose soft reference names a deleted id doesn't end with that reference pointing at a renumbered row. (`data.spec.ts`, new case using `importBatches.accountId`.)
-- [ ] The existing renumbering cases in `import-ids.spec.ts` and `data.spec.ts` still pass.
-- [ ] `npm run test:server`, `npm --prefix server run lint` and `npm --prefix server run typecheck` pass.
-- [ ] Verified via the fallow skill and coding-conventions skill.
+- [x] With the table's highest row deleted, a renumbered row gets an id above the deleted one. (`import-ids.spec.ts` → new case "fresh ids skip ids a deleted row once held".) (`freshIdsFor` in `server/src/operations/import-ids.ts` now also reads `sqlite_sequence.seq`, missing row → 0; the case deletes category 50 and gets fresh id 51, and fails with the old floor, which gives 2.)
+- [x] A restore whose soft reference names a deleted id doesn't end with that reference pointing at a renumbered row. (`data.spec.ts`, new case using `importBatches.accountId`.) (`server/src/routes/data.spec.ts` → "never hands a renumbered row the id of a deleted one a soft reference still names": bob's batch names his deleted highest account, alice's replace-restore renumbers his other account above it, and the batch still names the deleted id. Fails with the old floor.)
+- [x] The existing renumbering cases in `import-ids.spec.ts` and `data.spec.ts` still pass. (Both files: 42/42 passed.)
+- [x] `npm run test:server`, `npm --prefix server run lint` and `npm --prefix server run typecheck` pass. (2026-11-18: 41 files / 535 tests passed; lint and typecheck exit 0. `ng lint`, `ng test` (4264 tests), `ng build --configuration development` also green.)
+- [x] Verified via the fallow skill and coding-conventions skill. (`fallow dead-code --baseline` and `fallow health --complexity` gates both exit 0; the diff follows the server conventions: no schema change, logic in `operations/`, specs beside the code.)
 
 ## Notes
 

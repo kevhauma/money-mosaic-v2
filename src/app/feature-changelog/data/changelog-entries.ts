@@ -1723,4 +1723,12 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
     title: "Ending a subscription's category no longer adds a phantom final payment",
     area: 'Recurring',
   },
+  {
+    date: '2026-11-18',
+    release: 'unreleased',
+    ticketIds: ['TICKET-SRV-20'],
+    title:
+      "Restoring another account's backup never hands a restored account or batch the id of one deleted earlier",
+    area: 'Data management',
+  },
 ];

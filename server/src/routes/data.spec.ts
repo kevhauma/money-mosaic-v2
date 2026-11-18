@@ -4,12 +4,14 @@ import { describe, expect, it } from 'vitest';
 
 import { abortOn, apiFetch, apiJson, type TestApp, type TestSession } from '../app.testing.js';
 import { JSON_BODY_LIMIT } from '../app.js';
+import { accounts } from '../schema/accounts.js';
+import { importBatches } from '../schema/import-batches.js';
 import { rejectedTransferPairs } from '../schema/rejected-transfer-pairs.js';
 import { rules } from '../schema/rules.js';
 import { transactions } from '../schema/transactions.js';
 import { transfers } from '../schema/transfers.js';
 import { DATA_SCHEMA_VERSION } from './data.js';
-import { startTwoUserApp, transactionBody } from './samples.testing.js';
+import { ENTITY_SAMPLES, startTwoUserApp, transactionBody } from './samples.testing.js';
 
 /**
  * `GET /api/data/export`, `POST /api/data/import` and `DELETE /api/data` (TICKET-SRV-04) — the three
@@ -341,6 +343,49 @@ describe('POST /api/data/import', () => {
       "This backup's ids belong to another account on this server, so it can only be imported with Replace. Nothing was imported.",
     );
     expect((await exportAs(app, alice.session)).body.tables).toEqual(before);
+  });
+
+  /**
+   * A batch outlives its account, so its `accountId` may name a deleted row. A renumbered account
+   * must not take that id over, or the batch would suddenly belong to it (TICKET-SRV-20).
+   */
+  it('never hands a renumbered row the id of a deleted one a soft reference still names', async () => {
+    const { app, alice, bob } = await startTwoUserApp();
+    const accountSample = ENTITY_SAMPLES.find((sample) => sample.table === accounts)!;
+    const batchSample = ENTITY_SAMPLES.find((sample) => sample.table === importBatches)!;
+    // The table's highest account, deleted before the export: only the batch still names it.
+    const deletedId = (
+      await apiJson<Row>(app, '/api/accounts', {
+        as: bob.session,
+        method: 'POST',
+        body: accountSample.create(bob.fixtures),
+      })
+    ).body.id;
+    await apiJson<Row>(app, '/api/importBatches', {
+      as: bob.session,
+      method: 'POST',
+      body: batchSample.create({ ...bob.fixtures, accountId: deletedId }),
+    });
+    expect(
+      (await apiFetch(app, `/api/accounts/${deletedId}`, { as: bob.session, method: 'DELETE' }))
+        .status,
+    ).toBe(200);
+    const theirBackup = (await exportAs(app, bob.session)).body;
+    expect(theirBackup.tables['importBatches']!.map((row) => row['accountId'])).toEqual([
+      deletedId,
+    ]);
+
+    expect(
+      (await importAs(app, alice.session, { mode: 'replace', data: theirBackup })).status,
+    ).toBe(204);
+
+    const [batch] = (await apiJson<Row[]>(app, '/api/importBatches', { as: alice.session })).body;
+    const accountIds = (await apiJson<Row[]>(app, '/api/accounts', { as: alice.session })).body.map(
+      (row) => row.id,
+    );
+    expect(accountIds).toHaveLength(1);
+    expect(accountIds[0]).toBeGreaterThan(deletedId);
+    expect(batch!['accountId']).toBe(deletedId);
   });
 
   it('a repeated cross-account replace leaves one copy of each row', async () => {

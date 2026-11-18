@@ -1,4 +1,4 @@
-import { max, ne } from 'drizzle-orm';
+import { getTableName, max, ne, sql } from 'drizzle-orm';
 import type { SQLiteTable } from 'drizzle-orm/sqlite-core';
 
 import type { DbOrTx } from '../db.js';
@@ -47,14 +47,22 @@ const freshIdsFor = (
   const colliding = [...new Set(documentIds)].filter((candidate) => others.has(candidate));
   if (colliding.length === 0) return new Map();
 
-  // Above both the table and the document, so a fresh id never lands on a row written later on.
+  // Above the table and the document, so a fresh id never lands on a row written later on — and
+  // above AUTOINCREMENT's high-water mark, so it never reuses a deleted row's id that a soft
+  // reference may still name (TICKET-SRV-20). No `sqlite_sequence` row yet means nothing was inserted.
   const stored = (
     tx
       .select({ value: max(id) })
       .from(table)
       .get() as { value: number | null }
   ).value;
-  const highest = documentIds.reduce((top, candidate) => Math.max(top, candidate), stored ?? 0);
+  const sequence = tx.get<{ seq: number } | undefined>(
+    sql`SELECT seq FROM sqlite_sequence WHERE name = ${getTableName(table)}`,
+  )?.seq;
+  const highest = documentIds.reduce(
+    (top, candidate) => Math.max(top, candidate),
+    Math.max(stored ?? 0, sequence ?? 0),
+  );
   return new Map(colliding.map((old, index) => [old, highest + 1 + index]));
 };
 

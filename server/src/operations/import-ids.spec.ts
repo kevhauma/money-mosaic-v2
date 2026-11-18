@@ -1,8 +1,9 @@
-import { getTableColumns, getTableName } from 'drizzle-orm';
+import { eq, getTableColumns, getTableName } from 'drizzle-orm';
 import type { SQLiteTable } from 'drizzle-orm/sqlite-core';
 import type { RuleAction, RuleCondition, Transaction } from 'shared/entities.js';
 import { describe, expect, it } from 'vitest';
 
+import { createTestUser, freshDatabase } from '../db.testing.js';
 import { accounts } from '../schema/accounts.js';
 import { appSettings } from '../schema/app-settings.js';
 import { categories } from '../schema/categories.js';
@@ -10,7 +11,7 @@ import { categoryComparisonSettings } from '../schema/category-comparison-settin
 import { forecastSettings } from '../schema/forecast-settings.js';
 import { transactions } from '../schema/transactions.js';
 import { transfers } from '../schema/transfers.js';
-import { remapReferences, type IdPlan } from './import-ids.js';
+import { planImportIds, remapReferences, type IdPlan } from './import-ids.js';
 import { PER_USER_TABLES, type PerUserTable } from './user-rows.js';
 
 /** Category 1 → 101, account 2 → 102, transfer 3 → 103; anything else keeps its id. */
@@ -22,6 +23,34 @@ const plan: IdPlan = new Map<SQLiteTable, ReadonlyMap<number, number>>([
 
 const remap = (table: unknown, values: Record<string, unknown>) =>
   remapReferences(plan, table as PerUserTable, values);
+
+describe('planImportIds', () => {
+  const category = (userId: number, id: number) => ({
+    id,
+    userId,
+    name: `Category ${id}`,
+    kind: 'expense' as const,
+    color: '#000000',
+    icon: 'tag',
+    archived: false,
+    isSystem: false,
+  });
+
+  it('fresh ids skip ids a deleted row once held', () => {
+    const { db } = freshDatabase();
+    const bob = createTestUser(db, 'bob@example.com');
+    const alice = createTestUser(db, 'alice@example.com');
+    db.insert(categories)
+      .values([category(bob, 1), category(bob, 50)])
+      .run();
+    // The table's highest row is gone, but a soft reference somewhere may still name id 50.
+    db.delete(categories).where(eq(categories.id, 50)).run();
+
+    const plan = planImportIds(db, new Map([[categories, [1, 3]]]), alice);
+
+    expect(plan.get(categories)).toEqual(new Map([[1, 51]]));
+  });
+});
 
 describe('remapReferences', () => {
   it('rewrites the ids in settings columns, leaving unplanned ids and other fields alone', () => {
