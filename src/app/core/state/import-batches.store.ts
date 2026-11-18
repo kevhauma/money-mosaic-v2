@@ -15,7 +15,7 @@ import {
   setAllEntities,
   withEntities,
 } from '@ngrx/signals/entities';
-import { ImportBatchesRepository, type ImportBatch, type Transaction } from '@/core/data-access';
+import { ImportBatchesRepository, type ImportBatch } from '@/core/data-access';
 import { TransactionsStore } from './transactions.store';
 import { TransfersStore } from './transfers.store';
 import {
@@ -26,22 +26,14 @@ import {
   type ParsedRowResult,
   type UndoImportImpact,
 } from '@/core/import';
-import { CoOwnerContributionService, RulesEngineService } from '@/core/categorisation';
+import {
+  applyCategoryUpdates,
+  categoriseThenTag,
+  CoOwnerContributionService,
+  RulesEngineService,
+} from '@/core/categorisation';
 import { createHydration, registerStoreReset, withHydrationState } from '@/core/store-reset';
 import { cleanupPatches } from '@/core/transfers';
-
-/** Applies `{ id, categoryId }` updates onto their matching transactions, leaving the rest untouched. */
-const applyCategoryUpdates = (
-  transactions: Transaction[],
-  updates: { id: number; categoryId: number }[],
-): Transaction[] => {
-  const categoryIdById = new Map(updates.map((update) => [update.id, update.categoryId]));
-  return transactions.map((transaction) =>
-    categoryIdById.has(transaction.id!)
-      ? { ...transaction, categoryId: categoryIdById.get(transaction.id!) }
-      : transaction,
-  );
-};
 
 /** A step `commitImport` runs after the server has saved the rows (TICKET-IMP-21). */
 export type ImportFollowUp = 'rules' | 'co-owner tagging' | 'auto-link';
@@ -159,26 +151,17 @@ export const ImportBatchesStore = signalStore(
           }
         };
 
-        const ruleUpdates = await attempt(
-          'rules',
-          () => rulesEngineService.runAndPersist(result.addedTransactions),
-          [],
+        // The shared precedence (TICKET-CAT-15), but each step saves itself so a failure is
+        // reported per step (TICKET-IMP-21).
+        const updates = await categoriseThenTag(
+          result.addedTransactions,
+          (rows) => attempt('rules', () => rulesEngineService.runAndPersist(rows), []),
+          (rows) =>
+            attempt('co-owner tagging', () => coOwnerContributionService.runAndPersist(rows), []),
         );
-        const ruleCategorised = applyCategoryUpdates(result.addedTransactions, ruleUpdates);
-        const contributionUpdates = await attempt(
-          'co-owner tagging',
-          () => coOwnerContributionService.runAndPersist(ruleCategorised),
-          [],
-        );
-        const categorised = applyCategoryUpdates(ruleCategorised, contributionUpdates);
-
-        // Later entries win in the map, so the contribution tag overrides a conflicting rule.
-        const categoryIdById = new Map(
-          [...ruleUpdates, ...contributionUpdates].map(({ id, categoryId }) => [id, categoryId]),
-        );
-        if (categoryIdById.size > 0) {
+        if (updates.length > 0) {
           transactionsStore.patchMany(
-            [...categoryIdById].map(([id, categoryId]) => ({ id, changes: { categoryId } })),
+            updates.map(({ id, categoryId }) => ({ id, changes: { categoryId } })),
           );
         }
 
@@ -186,7 +169,11 @@ export const ImportBatchesStore = signalStore(
         // pair with an earlier one-sided movement (FR-TRF-2).
         await attempt('auto-link', () => transfersStore.runAutoLink(), 0);
 
-        return { ...result, addedTransactions: categorised, failedFollowUps };
+        return {
+          ...result,
+          addedTransactions: applyCategoryUpdates(result.addedTransactions, updates),
+          failedFollowUps,
+        };
       },
 
       /** What undoing this batch would cost (TICKET-IMP-13) — read-only, same door as `undoImport`. */

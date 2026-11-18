@@ -1,7 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import {
+  AccountsRepository,
   CategoriesRepository,
+  PARTNER_CONTRIBUTION_CATEGORY_NAME,
   RulesRepository,
   TransactionsRepository,
   type Category,
@@ -72,7 +74,7 @@ describe('RulesStore: moveRule swaps priority with its neighbour (TICKET-TEST-01
     getAll: vi.fn().mockResolvedValue([]),
     update: vi.fn().mockResolvedValue(1),
   };
-  const rulesEngineService = { runAndPersist: vi.fn().mockResolvedValue([]) };
+  const rulesEngineService = { runWithCoOwnerTagAndPersist: vi.fn().mockResolvedValue([]) };
   const transactionsRepository = { getAll: vi.fn().mockResolvedValue([]) };
 
   beforeEach(() => {
@@ -177,7 +179,7 @@ describe('RulesStore: createRuleFromCounterparty creates then backfills matching
     getAll: vi.fn().mockResolvedValue([]),
     add: vi.fn().mockResolvedValue(99),
   };
-  const rulesEngineService = { runAndPersist: vi.fn().mockResolvedValue([]) };
+  const rulesEngineService = { runWithCoOwnerTagAndPersist: vi.fn().mockResolvedValue([]) };
   const transactionsRepository = {
     getAll: vi.fn().mockResolvedValue([]),
     update: vi.fn().mockResolvedValue(1),
@@ -200,7 +202,7 @@ describe('RulesStore: createRuleFromCounterparty creates then backfills matching
     await store.createRuleFromCounterparty(transaction({ counterpartyName: '   ' }), 7);
 
     expect(rulesRepository.add).not.toHaveBeenCalled();
-    expect(rulesEngineService.runAndPersist).not.toHaveBeenCalled();
+    expect(rulesEngineService.runWithCoOwnerTagAndPersist).not.toHaveBeenCalled();
   });
 
   it('creates an equals rule on the trimmed counterparty ahead of every existing rule, then backfills matches while leaving manually-categorised rows alone', async () => {
@@ -219,7 +221,7 @@ describe('RulesStore: createRuleFromCounterparty creates then backfills matching
     // The engine fake represents "already applied the matching rule, skipping the manual row" —
     // RulesEngineService's own categoryManual-skip logic is covered by rules-engine.service tests,
     // not re-verified here.
-    rulesEngineService.runAndPersist.mockResolvedValue([{ id: 10, categoryId: 7 }]);
+    rulesEngineService.runWithCoOwnerTagAndPersist.mockResolvedValue([{ id: 10, categoryId: 7 }]);
 
     await store.createRuleFromCounterparty(transaction({ counterpartyName: '  Carrefour  ' }), 7);
 
@@ -233,7 +235,7 @@ describe('RulesStore: createRuleFromCounterparty creates then backfills matching
     });
     expect(store.rules().some((r) => r.id === 99)).toBe(true);
 
-    expect(rulesEngineService.runAndPersist).toHaveBeenCalled();
+    expect(rulesEngineService.runWithCoOwnerTagAndPersist).toHaveBeenCalled();
     const byId = new Map(transactionsStore.transactions().map((t) => [t.id, t]));
     expect(byId.get(10)).toMatchObject({ categoryId: 7 });
     expect(byId.get(11)).toMatchObject({ categoryManual: true });
@@ -333,12 +335,85 @@ describe('RulesStore: createRuleFromCounterparty takes top precedence (TICKET-CA
   });
 });
 
+describe('RulesStore: runRules keeps the Partner-contribution tag (TICKET-CAT-15)', () => {
+  // The real RulesEngineService and co-owner tagger, over mocked repositories.
+  const partnerContribution = 99;
+  const gifts = 7;
+  const jansen = { counterpartyName: 'Jansen', counterpartyIban: 'BE68539007547034', amount: 500 };
+  const rulesRepository = { getAll: vi.fn() };
+  const accountsRepository = { getAll: vi.fn() };
+  const categoriesRepository = { getAll: vi.fn() };
+  const transactionsRepository = { getAll: vi.fn(), bulkUpdate: vi.fn() };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    rulesRepository.getAll.mockResolvedValue([
+      rule({
+        conditions: [{ field: 'counterpartyName', operator: 'contains', value: 'Jansen' }],
+        action: { setCategoryId: gifts },
+      }),
+    ]);
+    accountsRepository.getAll.mockResolvedValue([
+      {
+        id: 1,
+        name: 'Joint',
+        type: 'joint',
+        currency: 'EUR',
+        openingBalance: 0,
+        openingBalanceDate: '2026-01-01',
+        color: '#fff',
+        icon: 'users',
+        archived: false,
+        coOwners: [{ name: 'Jansen', ibans: [jansen.counterpartyIban] }],
+      },
+    ]);
+    categoriesRepository.getAll.mockResolvedValue([
+      category({
+        id: partnerContribution,
+        name: PARTNER_CONTRIBUTION_CATEGORY_NAME,
+        isSystem: true,
+      }),
+    ]);
+    transactionsRepository.getAll.mockResolvedValue([
+      transaction({ id: 1, ...jansen, categoryId: partnerContribution }),
+      transaction({ id: 2, ...jansen }),
+    ]);
+    transactionsRepository.bulkUpdate.mockResolvedValue(undefined);
+    TestBed.configureTestingModule({
+      providers: [
+        ...provideFakeApi(),
+        { provide: RulesRepository, useValue: rulesRepository },
+        { provide: AccountsRepository, useValue: accountsRepository },
+        { provide: CategoriesRepository, useValue: categoriesRepository },
+        { provide: TransactionsRepository, useValue: transactionsRepository },
+      ],
+    });
+  });
+
+  it('keeps both co-owner deposits on Partner contribution, and counts only the one that changed', async () => {
+    const store = TestBed.inject(RulesStore);
+    const transactionsStore = TestBed.inject(TransactionsStore);
+
+    const count = await store.runRules();
+
+    expect(count).toBe(1);
+    expect(store.lastRunCount()).toBe(1);
+    expect(transactionsRepository.bulkUpdate).toHaveBeenCalledExactlyOnceWith([
+      { id: 2, changes: { categoryId: partnerContribution } },
+    ]);
+    expect(transactionsStore.transactions().map((t) => t.categoryId)).toEqual([
+      partnerContribution,
+      partnerContribution,
+    ]);
+  });
+});
+
 describe('RulesStore: createRuleFromConditions persists then backfills (TICKET-CAT-07)', () => {
   const rulesRepository = {
     getAll: vi.fn().mockResolvedValue([]),
     add: vi.fn().mockResolvedValue(101),
   };
-  const rulesEngineService = { runAndPersist: vi.fn().mockResolvedValue([]) };
+  const rulesEngineService = { runWithCoOwnerTagAndPersist: vi.fn().mockResolvedValue([]) };
   const transactionsRepository = {
     getAll: vi.fn().mockResolvedValue([]),
     update: vi.fn().mockResolvedValue(1),
@@ -364,7 +439,7 @@ describe('RulesStore: createRuleFromConditions persists then backfills (TICKET-C
     const store = TestBed.inject(RulesStore);
     await store.hydrate();
     const transactionsStore = TestBed.inject(TransactionsStore);
-    rulesEngineService.runAndPersist.mockResolvedValue([{ id: 20, categoryId: 9 }]);
+    rulesEngineService.runWithCoOwnerTagAndPersist.mockResolvedValue([{ id: 20, categoryId: 9 }]);
 
     await store.createRuleFromConditions({
       name: 'Rule from filter (2026-07-23)',
@@ -387,7 +462,7 @@ describe('RulesStore: createRuleFromConditions persists then backfills (TICKET-C
     });
     expect(store.rules().some((r) => r.id === 101)).toBe(true);
 
-    expect(rulesEngineService.runAndPersist).toHaveBeenCalled();
+    expect(rulesEngineService.runWithCoOwnerTagAndPersist).toHaveBeenCalled();
     const byId = new Map(transactionsStore.transactions().map((t) => [t.id, t]));
     expect(byId.get(20)).toMatchObject({ categoryId: 9 });
     expect(byId.get(21)).toMatchObject({ categoryManual: true });
@@ -397,7 +472,7 @@ describe('RulesStore: createRuleFromConditions persists then backfills (TICKET-C
 describe('RulesStore: exportRules resolves categories to portable labels (TICKET-CAT-06)', () => {
   const rulesRepository = { getAll: vi.fn().mockResolvedValue([]) };
   const categoriesRepository = { getAll: vi.fn().mockResolvedValue([]) };
-  const rulesEngineService = { runAndPersist: vi.fn().mockResolvedValue([]) };
+  const rulesEngineService = { runWithCoOwnerTagAndPersist: vi.fn().mockResolvedValue([]) };
   const transactionsRepository = { getAll: vi.fn().mockResolvedValue([]) };
 
   beforeEach(() => {
@@ -455,7 +530,7 @@ describe('RulesStore: importRules matches categories by label with an Uncategori
     getAll: vi.fn().mockResolvedValue([]),
     add: vi.fn().mockResolvedValue(99),
   };
-  const rulesEngineService = { runAndPersist: vi.fn().mockResolvedValue([]) };
+  const rulesEngineService = { runWithCoOwnerTagAndPersist: vi.fn().mockResolvedValue([]) };
   const transactionsRepository = { getAll: vi.fn().mockResolvedValue([]) };
 
   beforeEach(() => {

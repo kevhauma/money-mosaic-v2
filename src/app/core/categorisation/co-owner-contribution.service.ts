@@ -33,12 +33,17 @@ export class CoOwnerContributionService {
     return resolveCoOwnerContributionUpdates(transactions, accountsById, partnerContribution.id);
   };
 
-  runAndPersist = async (transactions: Transaction[]): Promise<CoOwnerContributionUpdate[]> => {
+  /** The updates the tagger would make, read from the server but not saved (TICKET-CAT-15). */
+  resolve = async (transactions: Transaction[]): Promise<CoOwnerContributionUpdate[]> => {
     const [accounts, categories] = await Promise.all([
       this.accountsRepository.getAll(),
       this.categoriesRepository.getAll(),
     ]);
-    const updates = this.applyToTransactions(transactions, accounts, categories);
+    return this.applyToTransactions(transactions, accounts, categories);
+  };
+
+  runAndPersist = async (transactions: Transaction[]): Promise<CoOwnerContributionUpdate[]> => {
+    const updates = await this.resolve(transactions);
     // One transactional endpoint, not one PATCH per transaction (TICKET-SRV-05). As a `Promise.all`
     // over the browser database this was N cheap local writes; over HTTP it is N round trips, and
     // a failure partway through would leave the import half-categorised with nothing saying which

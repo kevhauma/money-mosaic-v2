@@ -77,7 +77,7 @@ describe('CategoryModelStore', () => {
   const categoriesRepository = { getAll: vi.fn() };
   const transactionsRepository = { getAll: vi.fn(), update: vi.fn(), bulkUpdate: vi.fn() };
   const rulesRepository = { getAll: vi.fn(), add: vi.fn() };
-  const rulesEngineService = { runAndPersist: vi.fn() };
+  const rulesEngineService = { runWithCoOwnerTagAndPersist: vi.fn() };
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -91,7 +91,7 @@ describe('CategoryModelStore', () => {
     transactionsRepository.bulkUpdate.mockResolvedValue(0);
     rulesRepository.getAll.mockResolvedValue([]);
     rulesRepository.add.mockResolvedValue(99);
-    rulesEngineService.runAndPersist.mockResolvedValue([]);
+    rulesEngineService.runWithCoOwnerTagAndPersist.mockResolvedValue([]);
 
     TestBed.configureTestingModule({
       providers: [
@@ -669,7 +669,7 @@ describe('CategoryModelStore', () => {
       const [proposal] = store.ruleProposals();
       vi.clearAllMocks();
       rulesRepository.add.mockResolvedValue(99);
-      rulesEngineService.runAndPersist.mockResolvedValue([]);
+      rulesEngineService.runWithCoOwnerTagAndPersist.mockResolvedValue([]);
 
       await store.acceptProposal(proposal);
 

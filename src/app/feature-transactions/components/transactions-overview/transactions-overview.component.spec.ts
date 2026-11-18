@@ -93,7 +93,7 @@ describe('TransactionsOverviewComponent', () => {
     add: vi.fn().mockResolvedValue(55),
   };
 
-  const rulesEngineService = { runAndPersist: vi.fn().mockResolvedValue([]) };
+  const rulesEngineService = { runWithCoOwnerTagAndPersist: vi.fn().mockResolvedValue([]) };
 
   /** Echoes back whatever it was asked to delete, as the server does for ids it owns. */
   const transactionDeletionService = {
@@ -661,7 +661,7 @@ describe('TransactionsOverviewComponent', () => {
       expect(rulesRepository.add).toHaveBeenCalledWith(
         expect.objectContaining({ action: { setCategoryId: 4 } }),
       );
-      expect(rulesEngineService.runAndPersist).toHaveBeenCalled();
+      expect(rulesEngineService.runWithCoOwnerTagAndPersist).toHaveBeenCalled();
       expect(
         TestBed.inject(RulesStore)
           .rules()

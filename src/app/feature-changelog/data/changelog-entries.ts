@@ -1702,4 +1702,11 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
     title: 'Rules on a counterparty IBAN match however the bank spaced it',
     area: 'Categories',
   },
+  {
+    date: '2026-11-18',
+    release: 'unreleased',
+    ticketIds: ['TICKET-CAT-15'],
+    title: "Running rules keeps your partner's deposits tagged as Partner contribution",
+    area: 'Categories',
+  },
 ];

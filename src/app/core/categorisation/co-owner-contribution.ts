@@ -32,3 +32,39 @@ export const resolveCoOwnerContributionUpdates = (
 
   return updates;
 };
+
+/** Applies `{ id, categoryId }` updates onto their matching transactions, leaving the rest untouched. */
+export const applyCategoryUpdates = (
+  transactions: Transaction[],
+  updates: CoOwnerContributionUpdate[],
+): Transaction[] => {
+  const categoryIdById = new Map(updates.map((update) => [update.id, update.categoryId]));
+  return transactions.map((transaction) =>
+    categoryIdById.has(transaction.id!)
+      ? { ...transaction, categoryId: categoryIdById.get(transaction.id!) }
+      : transaction,
+  );
+};
+
+type CategoryPass = (
+  transactions: Transaction[],
+) => CoOwnerContributionUpdate[] | Promise<CoOwnerContributionUpdate[]>;
+
+/**
+ * Rules first, then the co-owner tag over their result, so the tag wins (TICKET-CAT-02). The one
+ * precedence both import and "Run rules" go through (TICKET-CAT-15). Returns only each row's net
+ * change: a tagged row a rule would relabel and the tag takes back is not in it.
+ */
+export const categoriseThenTag = async (
+  transactions: Transaction[],
+  runRules: CategoryPass,
+  tagCoOwners: CategoryPass,
+): Promise<CoOwnerContributionUpdate[]> => {
+  const ruleCategorised = applyCategoryUpdates(transactions, await runRules(transactions));
+  const tagged = applyCategoryUpdates(ruleCategorised, await tagCoOwners(ruleCategorised));
+  return tagged.flatMap((transaction, index) =>
+    transaction.categoryId !== transactions[index].categoryId
+      ? [{ id: transaction.id!, categoryId: transaction.categoryId! }]
+      : [],
+  );
+};
