@@ -1,4 +1,4 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { catchError, firstValueFrom, map, of, throwError, type Observable } from 'rxjs';
 import { ApiError, httpStatusOf, ServerUnreachableError } from '@/core/server-status';
@@ -37,12 +37,12 @@ const ROW_NOT_FOUND = 'row_not_found';
  * *error* body as an `ArrayBuffer` too, even though the server sent the same JSON as everywhere
  * else. Without decoding it, the one endpoint that most needs "404 means there is no model" would
  * be the one endpoint that could not tell that from a mistyped URL.
+ *
+ * Takes `unknown`, read off the shape, for the same reason `messageOf` does.
  */
-const codeOf = (error: HttpErrorResponse): string | undefined => {
-  const body: unknown =
-    error.error instanceof ArrayBuffer
-      ? safeJson(new TextDecoder().decode(error.error))
-      : error.error;
+const codeOf = (error: unknown): string | undefined => {
+  const raw = (error as { error?: unknown } | null)?.error;
+  const body: unknown = raw instanceof ArrayBuffer ? safeJson(new TextDecoder().decode(raw)) : raw;
   const code = (body as { code?: unknown } | null)?.code;
   return typeof code === 'string' ? code : undefined;
 };
@@ -178,13 +178,13 @@ export class ApiClient {
    * no route answers, with the same JSON shape. Were the status enough, a mistyped or unmounted URL
    * would read as "this account has no trained model" and go unnoticed for as long as it took
    * somebody to wonder why a thing they saved never came back.
+   *
+   * The status is asked through `httpStatusOf`, as in `asRejection` (TICKET-NG-21).
    */
   private absent<T>(request: Observable<T>): Observable<T | undefined> {
     return request.pipe(
       catchError((error: unknown) =>
-        error instanceof HttpErrorResponse &&
-        error.status === 404 &&
-        codeOf(error) === ROW_NOT_FOUND
+        httpStatusOf(error) === 404 && codeOf(error) === ROW_NOT_FOUND
           ? of(undefined)
           : throwError(() => error),
       ),
@@ -217,9 +217,9 @@ export class ApiClient {
    * status and the body's `code` (TICKET-NG-15) — without the status, `reportIfUnexpected` would
    * log every server answer as a bug.
    *
-   * Asked through `httpStatusOf`, not `instanceof HttpErrorResponse`, because under the test
-   * runner's pre-bundling the response can be built from a second copy of `@angular/common/http`
-   * and fail an identity check. That would leave every rejection in a spec un-flattened — a 500
+   * Asked through `httpStatusOf`, not an `instanceof` check on the response class, because under
+   * the test runner's pre-bundling the response can be built from a second copy of
+   * `@angular/common/http` and fail an identity check. That would leave every rejection in a spec un-flattened — a 500
    * reaching the user as `Http failure response for /api/accounts: 500 …` instead of what the
    * server said. One definition of "came back from HTTP", shared with `isTransportFailure`.
    */
@@ -228,6 +228,6 @@ export class ApiClient {
     if (status === undefined) return error;
     return status === 0
       ? new ServerUnreachableError()
-      : new ApiError(messageOf(error), status, codeOf(error as HttpErrorResponse));
+      : new ApiError(messageOf(error), status, codeOf(error));
   }
 }

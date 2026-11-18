@@ -26,12 +26,12 @@ As a developer writing a spec for a repository read that may find nothing, I wan
 
 ## Acceptance criteria
 
-- [ ] A 404 whose body `code` is `ROW_NOT_FOUND` resolves `undefined`, both for a real `HttpErrorResponse` and for an object shaped like one (`name: 'HttpErrorResponse'`, `status: 404`, matching body) that fails the identity check.
-- [ ] A 404 without that code (unknown route) still rejects.
-- [ ] `grep "instanceof HttpErrorResponse" src/app/core/data-access` returns nothing.
-- [ ] `api-client.spec.ts` covers the three cases.
-- [ ] `ng lint`, `ng test`, `ng build --configuration development` pass.
-- [ ] Verified via the fallow skill and coding-conventions skill.
+- [x] A 404 whose body `code` is `ROW_NOT_FOUND` resolves `undefined`, both for a real `HttpErrorResponse` and for an object shaped like one (`name: 'HttpErrorResponse'`, `status: 404`, matching body) that fails the identity check. (`absent()` in `api-client.ts` now tests `httpStatusOf(error) === 404 && codeOf(error) === ROW_NOT_FOUND`, `codeOf` takes `unknown`; specs "getOptional reads a coded 404 as …rather than a failure" (real response) and "…even when the response fails the identity check" (lookalike via `TestBed.overrideProvider(HttpClient, …)`) — the latter fails against the pre-fix `api-client.ts`, confirmed 2026-11-18)
+- [x] A 404 without that code (unknown route) still rejects. (spec "getOptional still rejects on a 404 that is a missing *route*, not a missing row", passing)
+- [x] `grep "instanceof HttpErrorResponse" src/app/core/data-access` returns nothing. (exit 1, no matches, 2026-11-18 — the `asRejection` docblock was reworded too, and the now-unused `HttpErrorResponse` import dropped)
+- [x] `api-client.spec.ts` covers the three cases. (real coded 404, lookalike coded 404, uncoded route 404 — three `getOptional` specs in `src/app/core/data-access/api-client.spec.ts`)
+- [x] `ng lint`, `ng test`, `ng build --configuration development` pass. (2026-11-18: lint clean; 356 files / 4272 tests passed; dev build complete)
+- [x] Verified via the fallow skill and coding-conventions skill. (fallow dead-code vs baseline and health complexity gates both exit 0; spec uses `withApiTesting()` per the coding-conventions data-access spec rule)
 
 ## Notes
 

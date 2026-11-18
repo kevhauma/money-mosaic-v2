@@ -1,5 +1,7 @@
+import { HttpClient } from '@angular/common/http';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { throwError } from 'rxjs';
 import {
   ApiError,
   httpStatusOf,
@@ -78,6 +80,19 @@ describe('ApiClient', () => {
       );
 
     expect(await settled).toBeUndefined();
+  });
+
+  it('getOptional reads a coded 404 as absent even when the response fails the identity check', async () => {
+    // TICKET-NG-21: a second copy of `@angular/common/http` (the test runner's pre-bundling) builds
+    // a response that is an `HttpErrorResponse` in every way but `instanceof`.
+    const lookalike = {
+      name: 'HttpErrorResponse',
+      status: 404,
+      error: { error: 'Not found', code: 'row_not_found' },
+    };
+    TestBed.overrideProvider(HttpClient, { useValue: { get: () => throwError(() => lookalike) } });
+
+    expect(await client().getOptional('/importBatches/9')).toBeUndefined();
   });
 
   it('getOptional still rejects on a 404 that is a missing *route*, not a missing row', async () => {

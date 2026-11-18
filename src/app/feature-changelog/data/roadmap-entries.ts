@@ -69,11 +69,6 @@ export const ROADMAP_ENTRIES: readonly RoadmapEntry[] = [
     area: 'Accounts',
   },
   {
-    ticketId: 'TICKET-NG-21',
-    title: 'Behind the scenes: "nothing saved yet" answers are recognised reliably',
-    area: 'Interface',
-  },
-  {
     ticketId: 'TICKET-DAT-06',
     title: 'The "Where your data lives" card says your theme and preferences follow your account',
     area: 'Data management',
