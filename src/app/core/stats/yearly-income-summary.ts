@@ -1,5 +1,6 @@
 import type { Account, Category, Transaction } from '@/core/data-access';
 import { computePerBucketBreakdowns } from './category-composition-trend';
+import { percentDelta } from './percent-delta';
 import { bucketDateBoundaries, bucketKeysInRange } from '@/shared/utils';
 
 export type YearlyIncomeEntry = {
@@ -23,11 +24,11 @@ type YearTotal = { total: number; isPartialYear: boolean };
 const bothYearsComplete = (year: YearTotal, prior: YearTotal): boolean =>
   !year.isPartialYear && !prior.isPartialYear;
 
-/** `null` rather than a misleading number — no prior year to compare against (`year-over-year.ts`'s `percentDelta` guard), a zero prior total that would read as `±∞%`, or a partial year on either side (see `bothYearsComplete`). */
+/** `null` rather than a misleading number — no prior year to compare against, a zero prior total that would read as `±∞%` (`percentDelta`'s guard), or a partial year on either side (see `bothYearsComplete`). */
 const percentVsPrior = (year: YearTotal, prior: YearTotal | undefined): number | null =>
-  prior === undefined || prior.total === 0 || !bothYearsComplete(year, prior)
+  prior === undefined || !bothYearsComplete(year, prior)
     ? null
-    : (year.total - prior.total) / Math.abs(prior.total);
+    : percentDelta(year.total, prior.total);
 
 /**
  * One entry per calendar year in `[from, to]` with its %-change vs. the year before (FR-INC-6,

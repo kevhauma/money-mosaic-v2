@@ -1,3 +1,4 @@
+import { percentDelta } from './percent-delta';
 import type { YearlyIncomeEntry } from './yearly-income-summary';
 
 /** How far back the comparison reaches: the last 3 or 5 comparable years, or every one of them. */
@@ -55,9 +56,6 @@ export const computeMultiYearIncomeComparison = (
     firstYearTotal: firstEntry.total,
     lastYear: lastEntry.year,
     lastYearTotal: lastEntry.total,
-    pctChange:
-      hasTwoYears && firstEntry.total !== 0
-        ? (lastEntry.total - firstEntry.total) / Math.abs(firstEntry.total)
-        : null,
+    pctChange: hasTwoYears ? percentDelta(lastEntry.total, firstEntry.total) : null,
   };
 };

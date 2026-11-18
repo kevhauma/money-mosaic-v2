@@ -26,11 +26,11 @@ As a developer changing how a percentage change is computed, I want one function
 
 ## Acceptance criteria
 
-- [ ] `percentDelta(120, 100)` is 0.2; `(80, 100)` is −0.2; `(50, -100)` is 1.5; `(10, 0)` is `null`.
-- [ ] `grep -rn "/ Math.abs(" src/app/core/stats` outside specs matches only the shared function and `income-step-change-detection.ts`.
-- [ ] Specs of year-over-year, income-growth, category-period-comparison, gross-net-growth, yearly-income-summary and multi-year-income-comparison pass unchanged.
-- [ ] `ng lint`, `ng test`, `ng build --configuration development` pass.
-- [ ] Verified via the fallow skill and coding-conventions skill.
+- [x] `percentDelta(120, 100)` is 0.2; `(80, 100)` is −0.2; `(50, -100)` is 1.5; `(10, 0)` is `null`. (`src/app/core/stats/percent-delta.ts`, exported from the `core/stats` barrel; one case each in `percent-delta.spec.ts`)
+- [x] `grep -rn "/ Math.abs(" src/app/core/stats` outside specs matches only the shared function and `income-step-change-detection.ts`. (now `percent-delta.ts:7` plus `income-step-change-detection.ts:71,102`; year-over-year, income-growth, category-period-comparison and gross-net-growth import it, `yearly-income-summary.ts`'s `percentVsPrior` keeps its no-prior/partial-year guard around it, `multi-year-income-comparison.ts` keeps its two-years guard)
+- [x] Specs of year-over-year, income-growth, category-period-comparison, gross-net-growth, yearly-income-summary and multi-year-income-comparison pass unchanged. (no spec file in the diff; all pass in the full `ng test` run)
+- [x] `ng lint`, `ng test`, `ng build --configuration development` pass. (2026-11-18: lint clean; 358 files / 4282 tests passed; dev build OK)
+- [x] Verified via the fallow skill and coding-conventions skill. (`fallow dead-code --baseline` and `fallow health --complexity` both exit 0; new module + colocated spec follow the `core/stats` pure-function pattern, kebab-case file, prettier-clean)
 
 ## Notes
 

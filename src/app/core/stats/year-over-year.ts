@@ -1,5 +1,6 @@
 import type { Account, Category, Transaction } from '@/core/data-access';
 import type { StatsMode } from './classify-for-stats';
+import { percentDelta } from './percent-delta';
 import { computePeriodStats, type PeriodStats } from './period-stats';
 
 export type YearOverYearPriorYear = {
@@ -48,10 +49,6 @@ export const shiftRangeByYears = (
   from: shiftIsoDateByYears(from, years),
   to: shiftIsoDateByYears(to, years),
 });
-
-/** `null` when `prior` is zero, so a metric that only started this year never renders a misleading "+∞%". */
-const percentDelta = (current: number, prior: number): number | null =>
-  prior === 0 ? null : (current - prior) / Math.abs(prior);
 
 const earliestBookingDate = (transactions: Transaction[]): string | null => {
   let earliest: string | null = null;

@@ -1,4 +1,5 @@
 import type { GrossNetRatioPoint } from './gross-net-ratio';
+import { percentDelta } from './percent-delta';
 
 export type GrossNetGrowthPoint = {
   /** `YYYY-MM`. */
@@ -14,10 +15,6 @@ export type GrossNetGrowthPoint = {
   grossPctFromStart: number | null;
   netPctFromStart: number | null;
 };
-
-/** `null` rather than a misleading number when the basis is zero — `income-growth.ts`'s rule. */
-const percentFrom = (value: number, baseline: number): number | null =>
-  baseline === 0 ? null : (value - baseline) / Math.abs(baseline);
 
 /** A month before the baseline, or one in a history with no baseline at all: levels only, nothing to measure from. */
 const unmeasurable = (point: GrossNetRatioPoint): GrossNetGrowthPoint => ({
@@ -40,8 +37,8 @@ const measured = (
   netValue: point.net,
   grossFromStart: point.gross === null ? null : point.gross - baselineGross,
   netFromStart: point.net - baselineNet,
-  grossPctFromStart: point.gross === null ? null : percentFrom(point.gross, baselineGross),
-  netPctFromStart: percentFrom(point.net, baselineNet),
+  grossPctFromStart: point.gross === null ? null : percentDelta(point.gross, baselineGross),
+  netPctFromStart: percentDelta(point.net, baselineNet),
 });
 
 /**

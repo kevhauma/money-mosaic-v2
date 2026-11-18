@@ -1,6 +1,7 @@
 import type { Account, Category, Transaction } from '@/core/data-access';
 import { computeCategoryBreakdown } from './category-breakdown';
 import type { StatsMode } from './classify-for-stats';
+import { percentDelta } from './percent-delta';
 import type { ComparisonWindowPeriod } from './period-window';
 
 const UNCATEGORISED_NAME = 'Uncategorised';
@@ -30,9 +31,6 @@ export type CategoryPeriodComparison = {
   biggestDecreaseCategoryId: number | null;
   hasEnoughData: boolean;
 };
-
-const percentDelta = (current: number, base: number): number | null =>
-  base === 0 ? null : (current - base) / Math.abs(base);
 
 /**
  * Top expense categories for the *selected* window period, compared across every period in

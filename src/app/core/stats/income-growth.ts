@@ -1,5 +1,6 @@
 import { bucketDateBoundaries, bucketKeyForDate, type Granularity } from '@/shared/utils';
 import type { IncomeCategorySeries } from './income-category-series';
+import { percentDelta } from './percent-delta';
 import { shiftRangeByYears } from './year-over-year';
 
 /** One comparison window's figure and its % delta against the current window. */
@@ -54,10 +55,6 @@ export const lastCompleteBucketKey = (
   }
   return undefined;
 };
-
-/** `null` rather than a misleading number when the basis is zero — `year-over-year.ts`'s `percentDelta` rule, restated because that one is private to its module. */
-const percentDelta = (current: number, prior: number): number | null =>
-  prior === 0 ? null : (current - prior) / Math.abs(prior);
 
 /** Positions in `bucketKeys` covered by `[from, to]`, as an inclusive `[startIndex, endIndex]` pair; `null` when the range touches no bucket at all. */
 const bucketSpan = (

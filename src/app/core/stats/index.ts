@@ -3,6 +3,7 @@ export * from './classify-for-stats';
 export * from './classify-joint-leg';
 export * from './joint-account-stake';
 export * from './joint-contributor-breakdown';
+export * from './percent-delta';
 export * from './period-stats';
 export * from './periodized-rate';
 export * from './net-margin';

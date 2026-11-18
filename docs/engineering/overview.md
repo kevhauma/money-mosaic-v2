@@ -61,7 +61,7 @@ Every ticket for this area, whichever release shipped it. This file is an **inde
 - [x] [TICKET-SOLID-09](./tickets/TICKET-SOLID-09-shared-balance-formula.md) — Client and MCP share one balance formula (CR6-A4, FR-STAT-1) — independent · _unreleased_
 - [x] [TICKET-SOLID-10](./tickets/TICKET-SOLID-10-one-month-step-rule.md) — One month-step rule that clamps to month-end (bug fix, CR6-A1 — `addMonths` lets the day overflow while `stepBy` and the month-end helpers clamp) — do before LOAN-17, REC-13, FUT-11 · _unreleased_
 - [x] [TICKET-SOLID-11](./tickets/TICKET-SOLID-11-drop-private-date-helpers.md) — Private date-helper copies use the canonical `date-buckets` helpers (CR5-23, CR6-A1) — after SOLID-10 · _unreleased_
-- [ ] [TICKET-SOLID-12](./tickets/TICKET-SOLID-12-one-percent-delta.md) — One `percentDelta` replaces the four private copies (CR6-A4, CR5-23, FR-STAT-11) — independent · _unreleased_
+- [x] [TICKET-SOLID-12](./tickets/TICKET-SOLID-12-one-percent-delta.md) — One `percentDelta` replaces the four private copies (CR6-A4, CR5-23, FR-STAT-11) — independent · _unreleased_
 
 ## TEST
 
