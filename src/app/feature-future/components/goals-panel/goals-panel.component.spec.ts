@@ -21,7 +21,7 @@ import {
   TransactionsStore,
   TransfersStore,
 } from '@/core/state';
-import { SERVER_UNREACHABLE_MESSAGE, ServerUnreachableError } from '@/core/server-status';
+import { ApiError, SERVER_UNREACHABLE_MESSAGE, ServerUnreachableError } from '@/core/server-status';
 import { withCleanFormatSettings } from '@/shared/utils/format-settings.testing';
 import { GoalsPanelComponent } from './goals-panel.component';
 import { provideFakeApi } from '@/core/data-access/fake-api.testing';
@@ -247,7 +247,7 @@ describe('GoalsPanelComponent: a refused save (TICKET-NG-13)', () => {
     host(fixture).querySelector('app-goal-form')?.textContent ?? '';
 
   it('keeps the dialog open with the server message and the typed values, and adds nothing', async () => {
-    goalsRepository.add.mockRejectedValue(new Error('Target amount must be positive'));
+    goalsRepository.add.mockRejectedValue(new ApiError('Target amount must be positive', 400));
     const fixture = await createFixture([]);
 
     clickAddGoal(fixture);
@@ -274,7 +274,7 @@ describe('GoalsPanelComponent: a refused save (TICKET-NG-13)', () => {
   });
 
   it('closes on the retry that succeeds, and the goal appears', async () => {
-    goalsRepository.add.mockRejectedValueOnce(new Error('Target amount must be positive'));
+    goalsRepository.add.mockRejectedValueOnce(new ApiError('Target amount must be positive', 400));
     goalsRepository.add.mockResolvedValueOnce(9);
     const fixture = await createFixture([]);
 
@@ -287,7 +287,7 @@ describe('GoalsPanelComponent: a refused save (TICKET-NG-13)', () => {
   });
 
   it('keeps an edit dialog open and the goal unchanged when the update is refused', async () => {
-    goalsRepository.update.mockRejectedValue(new Error('Target amount must be positive'));
+    goalsRepository.update.mockRejectedValue(new ApiError('Target amount must be positive', 400));
     const fixture = await createFixture([goal({ id: 1, name: 'Holiday', sortOrder: 0 })]);
 
     fixture.componentInstance['openEditForm'](TestBed.inject(GoalsStore).goals()[0]);

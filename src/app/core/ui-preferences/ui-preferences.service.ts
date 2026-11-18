@@ -8,7 +8,7 @@ import { DEFAULT_UI_PREFERENCES } from '@/core/data-access/seed-data';
 // initial chunk depend on all eighteen of them staying side-effect-free. Recorded with the other
 // by-file exceptions in CLAUDE.md's hard rules.
 import { UiPreferencesRepository } from '@/core/data-access/ui-preferences.repository';
-import { httpStatusOf, isTransportFailure } from '@/core/server-status';
+import { reportIfUnexpected } from '@/core/server-status';
 import { StoreResetService } from '@/core/store-reset';
 
 /**
@@ -132,8 +132,3 @@ export class UiPreferencesService {
     this.preferences.set(DEFAULT_UI_PREFERENCES);
   }
 }
-
-/** The server answering (any status) or not answering at all is expected; anything else is a bug. */
-const reportIfUnexpected = (error: unknown): void => {
-  if (httpStatusOf(error) === undefined && !isTransportFailure(error)) console.error(error);
-};

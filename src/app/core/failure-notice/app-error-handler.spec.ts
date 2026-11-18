@@ -2,13 +2,13 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ErrorHandler, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
-import { SERVER_UNREACHABLE_MESSAGE, ServerUnreachableError } from '@/core/server-status';
+import { ApiError, SERVER_UNREACHABLE_MESSAGE, ServerUnreachableError } from '@/core/server-status';
 import { AppErrorHandler } from './app-error-handler';
 import { saveFailureMessage } from './failure-message';
 import { FailureNoticeService } from './failure-notice.service';
 
-/** A 4xx/5xx after `ApiClient`: a plain `Error` carrying the server's own words. */
-const refusal = (): Error => new Error('Target amount must be positive');
+/** A 4xx/5xx after `ApiClient`: an `ApiError` carrying the server's own words and its status. */
+const refusal = (): Error => new ApiError('Target amount must be positive', 400);
 
 describe('AppErrorHandler: a rejected write nobody awaited (TICKET-NG-13)', () => {
   let handler: AppErrorHandler;
@@ -49,8 +49,8 @@ describe('AppErrorHandler: a rejected write nobody awaited (TICKET-NG-13)', () =
   });
 
   it('keeps the latest message until it is dismissed', () => {
-    handler.handleError(new Error('First'));
-    handler.handleError(new Error('Second'));
+    handler.handleError(new ApiError('First', 400));
+    handler.handleError(new ApiError('Second', 500));
     expect(notice.message()).toBe('Second');
 
     notice.dismiss();

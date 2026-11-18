@@ -1,5 +1,11 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import {
+  ApiError,
+  httpStatusOf,
+  isTransportFailure,
+  ServerUnreachableError,
+} from '@/core/server-status';
 import { ApiClient } from './api-client';
 import { withApiTesting } from './api-client.testing';
 
@@ -33,11 +39,33 @@ describe('ApiClient', () => {
     },
   );
 
-  it('falls back to a message of its own when the failure carries no body', async () => {
+  /**
+   * TICKET-NG-15: without the status a server answer looked like a bug to `reportIfUnexpected`,
+   * and a caller could not tell a 404 from a 500.
+   */
+  it('keeps the status and the body code on the rejection', async () => {
+    const settled = client().post('/categories', { name: '' });
+    http()
+      .expectOne('/api/categories')
+      .flush(
+        { error: 'Name is required', code: 'validation' },
+        { status: 400, statusText: 'Bad Request' },
+      );
+
+    const error: unknown = await settled.catch((rejection: unknown) => rejection);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ message: 'Name is required', status: 400, code: 'validation' });
+    expect(httpStatusOf(error)).toBe(400);
+    expect(isTransportFailure(error)).toBe(false);
+  });
+
+  it('still rejects with ServerUnreachableError when nothing answered (status 0)', async () => {
     const settled = client().get('/accounts');
     http().expectOne('/api/accounts').error(new ProgressEvent('network error'));
 
-    await expect(settled).rejects.toThrow(Error);
+    const error: unknown = await settled.catch((rejection: unknown) => rejection);
+    expect(error).toBeInstanceOf(ServerUnreachableError);
+    expect(isTransportFailure(error)).toBe(true);
   });
 
   it('getOptional reads a coded 404 as "no such row" rather than a failure', async () => {

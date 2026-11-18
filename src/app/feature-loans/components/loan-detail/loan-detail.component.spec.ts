@@ -11,7 +11,7 @@ import {
   type Transaction,
 } from '@/core/data-access';
 import { AppErrorHandler, FailureNoticeService } from '@/core/failure-notice';
-import { ServerUnreachableError } from '@/core/server-status';
+import { ApiError, ServerUnreachableError } from '@/core/server-status';
 import { TransactionsStore } from '@/core/state';
 import { LoansStore } from '../../loans.store';
 import { LoanAmortizationTableComponent } from '../loan-amortization-table/loan-amortization-table.component';
@@ -274,7 +274,7 @@ describe('LoanDetailComponent: a refused write is shown (TICKET-NG-13)', () => {
 
   it("keeps the edit dialog open with the server's message, and the loan unchanged, when the update is refused", async () => {
     const fixture = await createFixture([loan({ id: 1, name: 'Home mortgage' })], '1');
-    loansRepository.update.mockRejectedValue(new Error('Principal must be positive'));
+    loansRepository.update.mockRejectedValue(new ApiError('Principal must be positive', 400));
     fixture.componentInstance['editFormOpen'].set(true);
     fixture.detectChanges();
     await fixture.whenStable();
@@ -311,7 +311,7 @@ describe('LoanDetailComponent: a refused write is shown (TICKET-NG-13)', () => {
   for (const archived of [false, true]) {
     it(`leaves archived=${archived} alone and hands the 500's message to the shared notice when the toggle is refused`, async () => {
       const fixture = await createFixture([loan({ id: 1, archived })], '1');
-      const failure = new Error('Internal Server Error');
+      const failure = new ApiError('Internal Server Error', 500);
       loansRepository.update.mockRejectedValue(failure);
 
       // The click drops this promise, so in the app it is an unhandled rejection — which

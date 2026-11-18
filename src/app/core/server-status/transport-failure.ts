@@ -19,8 +19,8 @@ export const SERVER_UNREACHABLE_MESSAGE = 'Cannot reach the server. Is it runnin
 /**
  * What `ApiClient` rejects with when a request never reached the server.
  *
- * `ApiClient` flattens every failure into a plain `Error` carrying the server's message, which is
- * right for a refusal and useless for an outage: the "message" of a status-0 response is
+ * `ApiClient` turns every answered failure into an `ApiError` carrying the server's message, which
+ * is right for a refusal and useless for an outage: the "message" of a status-0 response is
  * `Http failure response for /api/accounts: 0 Unknown Error`, which is both unreadable and
  * indistinguishable from a real answer once the `HttpErrorResponse` has been thrown away. A named
  * subclass keeps the one bit that matters — *nothing answered* — attached to the rejection all the
@@ -34,7 +34,26 @@ export class ServerUnreachableError extends Error {
 }
 
 /**
- * The HTTP status a failure carries, or `undefined` if it is not an HTTP failure at all.
+ * What `ApiClient` rejects with when the server *did* answer, with a 4xx or 5xx (TICKET-NG-15).
+ *
+ * `message` is the server's own sentence, so every `error.message` reader is unaffected; `status`
+ * and the body's `code` are kept so a caller can still tell a 404 from a 500, and so
+ * `httpStatusOf` can tell an answer from a bug.
+ */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly code?: string,
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
+/**
+ * The HTTP status a failure carries, or `undefined` if it is not an HTTP failure at all — either
+ * the raw `HttpErrorResponse` or the `ApiError` a repository rejects with.
  *
  * `instanceof` first, then the shape. The fallback is not defensive programming: `instanceof` is
  * identity *per copy of the class*, and anything that loads `@angular/common/http` twice — a test
@@ -52,7 +71,7 @@ export class ServerUnreachableError extends Error {
  * answered", which is what the banner says.
  */
 export const httpStatusOf = (error: unknown): number | undefined => {
-  if (error instanceof HttpErrorResponse) return error.status;
+  if (error instanceof HttpErrorResponse || error instanceof ApiError) return error.status;
 
   const candidate = error as { name?: unknown; status?: unknown } | null;
   return candidate?.name === 'HttpErrorResponse' && typeof candidate.status === 'number'
@@ -72,3 +91,16 @@ export const isTransportFailure = (error: unknown): boolean =>
   // case above is about a *dependency* resolved twice by the test runner's pre-bundling, and Vite
   // dedupes first-party modules onto one instance.
   error instanceof ServerUnreachableError || httpStatusOf(error) === 0;
+
+/**
+ * Logs anything that is not the server answering — because from there on, nothing else will.
+ *
+ * For a fire-and-forget read whose rejection is swallowed on purpose: a store's `onInit` hydration
+ * (`with-hydration.ts`) and `UiPreferencesService`. That is right for an outage or a 500, which the
+ * user is already being shown. It is wrong for a `TypeError` from a renamed repository method or a
+ * bad mapper: that has a stack worth reading, and without this it would reach the console not at
+ * all.
+ */
+export const reportIfUnexpected = (error: unknown): void => {
+  if (httpStatusOf(error) === undefined && !isTransportFailure(error)) console.error(error);
+};

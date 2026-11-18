@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { CategoriesRepository, type Category, type Loan } from '@/core/data-access';
+import { ApiError } from '@/core/server-status';
 import { CategoriesStore } from '@/core/state';
 import { LoanFormComponent, type LoanFormValue } from './loan-form.component';
 import { provideFakeApi } from '@/core/data-access/fake-api.testing';
@@ -184,7 +185,7 @@ describe('LoanFormComponent: the dialog closes only on a successful save (TICKET
   it("stays open with the server's message and the typed values when the save rejects", async () => {
     const fixture = await setup();
     const component = fixture.componentInstance;
-    save.mockRejectedValue(new Error('Principal must be positive'));
+    save.mockRejectedValue(new ApiError('Principal must be positive', 400));
     fillValidLoan(component);
 
     await component['submit']();
@@ -216,7 +217,7 @@ describe('LoanFormComponent: the dialog closes only on a successful save (TICKET
   it('clears an earlier failure when the dialog is opened again', async () => {
     const fixture = await setup();
     const component = fixture.componentInstance;
-    save.mockRejectedValue(new Error('Principal must be positive'));
+    save.mockRejectedValue(new ApiError('Principal must be positive', 400));
     fillValidLoan(component);
     await component['submit']();
 

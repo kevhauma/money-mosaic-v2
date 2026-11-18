@@ -1,17 +1,16 @@
-import { isTransportFailure, SERVER_UNREACHABLE_MESSAGE } from '@/core/server-status';
+import { httpStatusOf, isTransportFailure, SERVER_UNREACHABLE_MESSAGE } from '@/core/server-status';
 
 const SAVE_FAILED = 'Could not save your change.';
 
 /**
  * Whether a failure is the server refusing or breaking on a request, as opposed to a bug.
  *
- * `ApiClient` turns every 4xx/5xx into a plain `Error` carrying the server's message; a bug is a
- * `TypeError`, `RangeError` and so on — a subclass — so the exact class tells them apart.
- * shortcut: keyed on the class because `ApiClient` drops the HTTP status; ask `httpStatusOf`
- * instead once TICKET-NG-15 keeps it on the rejection.
+ * `ApiClient` rejects every 4xx/5xx with an `ApiError` carrying the server's message and its status
+ * (TICKET-NG-15), so the status tells an answer from a bug. Status 0 never gets here as an `Error`
+ * with a status: `ApiClient` turns it into `ServerUnreachableError`, which carries none.
  */
 export const isServerAnswer = (error: unknown): error is Error =>
-  error instanceof Error && error.constructor === Error && error.message !== '';
+  error instanceof Error && httpStatusOf(error) !== undefined && error.message !== '';
 
 /**
  * The line a form shows when its save rejected (TICKET-NG-13): the outage sentence when nothing

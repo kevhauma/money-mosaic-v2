@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { catchError, firstValueFrom, map, of, throwError, type Observable } from 'rxjs';
-import { httpStatusOf, ServerUnreachableError } from '@/core/server-status';
+import { ApiError, httpStatusOf, ServerUnreachableError } from '@/core/server-status';
 
 /**
  * The one place a repository turns into an HTTP call (TICKET-SRV-05).
@@ -212,8 +212,10 @@ export class ApiClient {
   }
 
   /**
-   * The failure a repository rejects with: the outage type when nothing answered, and otherwise a
-   * plain `Error` carrying the message the *server* chose rather than HttpClient's own prose.
+   * The failure a repository rejects with: the outage type when nothing answered, and otherwise an
+   * `ApiError` carrying the message the *server* chose rather than HttpClient's own prose, plus the
+   * status and the body's `code` (TICKET-NG-15) — without the status, `reportIfUnexpected` would
+   * log every server answer as a bug.
    *
    * Asked through `httpStatusOf`, not `instanceof HttpErrorResponse`, because under the test
    * runner's pre-bundling the response can be built from a second copy of `@angular/common/http`
@@ -224,6 +226,8 @@ export class ApiClient {
   private asRejection(error: unknown): unknown {
     const status = httpStatusOf(error);
     if (status === undefined) return error;
-    return status === 0 ? new ServerUnreachableError() : new Error(messageOf(error));
+    return status === 0
+      ? new ServerUnreachableError()
+      : new ApiError(messageOf(error), status, codeOf(error as HttpErrorResponse));
   }
 }

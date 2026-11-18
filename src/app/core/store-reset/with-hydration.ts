@@ -5,7 +5,11 @@ import {
   type PartialStateUpdater,
   type WritableStateSource,
 } from '@ngrx/signals';
-import { httpStatusOf, isTransportFailure, SERVER_UNREACHABLE_MESSAGE } from '@/core/server-status';
+import {
+  isTransportFailure,
+  reportIfUnexpected,
+  SERVER_UNREACHABLE_MESSAGE,
+} from '@/core/server-status';
 import { createStoreReset, retryOnFailure } from './store-reset.service';
 
 /**
@@ -53,20 +57,6 @@ export function withHydrationState() {
 export const hydrationErrorMessage = (error: unknown): string => {
   if (isTransportFailure(error)) return SERVER_UNREACHABLE_MESSAGE;
   return error instanceof Error && error.message !== '' ? error.message : HYDRATION_FAILED;
-};
-
-/**
- * Logs anything that is not the server answering — because from here on, nothing else will.
- *
- * The store's `onInit` hydration is fire-and-forget, so its rejection is deliberately swallowed to
- * keep it out of the unhandled-rejection count. That is right for an outage or a 500, which the user
- * is already being shown. It is wrong for a `TypeError` from a renamed repository method or a bad
- * mapper: that has a stack worth reading, and without this it would reach the user as a sentence
- * under "Try again" and reach the console not at all. Before this lifecycle existed, a bare
- * `void store.hydrate()` at least produced an unhandled rejection with the trace attached.
- */
-const reportIfUnexpected = (error: unknown): void => {
-  if (httpStatusOf(error) === undefined && !isTransportFailure(error)) console.error(error);
 };
 
 /** The three members `createHydration` builds for a store — its whole hydration lifecycle. */
@@ -158,6 +148,8 @@ export const createHydration = <State extends HydrationState>(
         // Runs before the rejection is re-thrown, so by the time any awaiting caller sees the
         // failure the store already carries the message the UI will show.
         (error) => {
+          // The `onInit` hydration is fire-and-forget and its rejection swallowed, so a bug's stack
+          // would otherwise reach the user as a sentence under "Try again" and the console not at all.
           reportIfUnexpected(error);
           // A superseded failure says nothing about the newer load — and clearing the memo would
           // forget *that* load's promise and start a third.

@@ -1,7 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { getState, signalStore, withMethods, withState } from '@ngrx/signals';
-import { SERVER_UNREACHABLE_MESSAGE, ServerUnreachableError } from '@/core/server-status';
+import { vi } from 'vitest';
+import { ApiError, SERVER_UNREACHABLE_MESSAGE, ServerUnreachableError } from '@/core/server-status';
 import { createHydration, hydrationErrorMessage, withHydrationState } from './with-hydration';
 
 /**
@@ -67,6 +68,32 @@ describe('createHydration', () => {
     await expect(store().hydrate()).rejects.toThrow('Account not found');
     expect(store().loading()).toBe(false);
     expect(store().error()).toBe('Account not found');
+  });
+
+  describe('what reaches the console (TICKET-NG-15)', () => {
+    let log: ReturnType<typeof vi.spyOn>;
+
+    beforeEach(() => {
+      log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    });
+
+    afterEach(() => log.mockRestore());
+
+    it('logs nothing for a 500 the server answered — the store already shows it', async () => {
+      read = () => Promise.reject(new ApiError('Internal server error', 500));
+
+      await expect(store().hydrate()).rejects.toThrow('Internal server error');
+      expect(store().error()).toBe('Internal server error');
+      expect(log).not.toHaveBeenCalled();
+    });
+
+    it('logs a TypeError thrown inside load, with its stack', async () => {
+      const bug = new TypeError("Cannot read properties of undefined (reading 'id')");
+      read = () => Promise.reject(bug);
+
+      await expect(store().hydrate()).rejects.toBe(bug);
+      expect(log).toHaveBeenCalledWith(bug);
+    });
   });
 
   it('does not remember a failure: the next hydrate genuinely asks again', async () => {

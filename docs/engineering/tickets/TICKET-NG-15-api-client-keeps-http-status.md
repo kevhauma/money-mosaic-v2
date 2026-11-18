@@ -27,13 +27,15 @@ As a developer reading the console, I want only real bugs logged as unexpected, 
 
 ## Acceptance criteria
 
-- [ ] A repository call answered `400 { error: "Name is required" }` rejects with an error whose `message` is "Name is required", `status` is 400 and `httpStatusOf(error)` is 400.
-- [ ] A hydration failing with a 500 does not call `console.error`; a `TypeError` thrown inside `load` still does.
-- [ ] Status 0 still rejects with `ServerUnreachableError` (`isTransportFailure` true).
-- [ ] Exactly one `reportIfUnexpected` definition remains (grep).
-- [ ] `api-client.spec.ts`, `transport-failure` and `with-hydration.spec.ts` cover the cases above.
-- [ ] `ng lint`, `ng test`, `ng build --configuration development` pass.
-- [ ] Verified via the fallow skill and coding-conventions skill.
+> Implementation note (2026-11-18): `isServerAnswer` (`core/failure-notice/failure-message.ts`, TICKET-NG-13) now asks `httpStatusOf` instead of "is the class exactly `Error`", resolving the `shortcut:` NG-13 left for this ticket. Test doubles in the goals/loans specs that simulated a refused write with a plain `Error` now reject with `ApiError`, as the real repository does.
+
+- [x] A repository call answered `400 { error: "Name is required" }` rejects with an error whose `message` is "Name is required", `status` is 400 and `httpStatusOf(error)` is 400. (`api-client.spec.ts` › "keeps the status and the body code on the rejection" — an `ApiError` with message, `status: 400`, `code`, and `httpStatusOf` 400; `ApiError` lives in `core/server-status/transport-failure.ts`)
+- [x] A hydration failing with a 500 does not call `console.error`; a `TypeError` thrown inside `load` still does. (`with-hydration.spec.ts` › "what reaches the console (TICKET-NG-15)", both cases)
+- [x] Status 0 still rejects with `ServerUnreachableError` (`isTransportFailure` true). (`api-client.spec.ts` › "still rejects with ServerUnreachableError when nothing answered (status 0)")
+- [x] Exactly one `reportIfUnexpected` definition remains (grep). (`grep -rn "const reportIfUnexpected" src` → only `core/server-status/transport-failure.ts`; `with-hydration.ts` and `ui-preferences.service.ts` import it from `@/core/server-status`)
+- [x] `api-client.spec.ts`, `transport-failure` and `with-hydration.spec.ts` cover the cases above. (`transport-failure.spec.ts` adds "ApiError keeps the status…" and "reportIfUnexpected: only bugs reach the console")
+- [x] `ng lint`, `ng test`, `ng build --configuration development` pass. (lint and build clean; `ng test` 4266+/4271 with only 5 s timeouts in unrelated, run-to-run different specs — the stashed baseline shows the same pattern, and every timed-out file passes on its own)
+- [x] Verified via the fallow skill and coding-conventions skill. (`fallow dead-code --baseline` and `fallow health --complexity` both exit 0; coding-conventions repository line and project-map `core/server-status` line updated to name `ApiError`)
 
 ## Notes
 

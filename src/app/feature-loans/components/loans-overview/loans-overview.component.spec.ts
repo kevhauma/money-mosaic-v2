@@ -9,7 +9,7 @@ import {
   type Loan,
   type Transaction,
 } from '@/core/data-access';
-import { ServerUnreachableError } from '@/core/server-status';
+import { ApiError, ServerUnreachableError } from '@/core/server-status';
 import { TransactionsStore } from '@/core/state';
 import { LoansStore } from '../../loans.store';
 import { LoanFormComponent } from '../loan-form/loan-form.component';
@@ -156,7 +156,7 @@ describe('LoansOverviewComponent: the add dialog closes only on success (TICKET-
 
   it("keeps the dialog open with the server's message, and lists no loan, when the add is refused", async () => {
     const fixture = await createFixture();
-    loansRepository.add.mockRejectedValue(new Error('Principal must be positive'));
+    loansRepository.add.mockRejectedValue(new ApiError('Principal must be positive', 400));
 
     await addLoanThroughDialog(fixture);
 

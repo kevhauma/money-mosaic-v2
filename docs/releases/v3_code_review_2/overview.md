@@ -77,7 +77,7 @@ The list is in recommended build order: restore and import paths that lose or re
 - [x] [TICKET-ML-19](../../learning/tickets/TICKET-ML-19-rule-proposals-single-prediction.md) — ML rule proposals only group rows predicted as the same category (CR6-31) — independent
 - [x] [TICKET-REC-14](../../recurring/tickets/TICKET-REC-14-category-end-no-phantom-payment.md) — A category end date doesn't create a phantom payment (CR6-30) — independent
 - [x] [TICKET-SRV-20](../../server/tickets/TICKET-SRV-20-restore-fresh-ids-from-sqlite-sequence.md) — Restore never hands out a deleted id again (CR6-34) — after SRV-18
-- [ ] [TICKET-NG-15](../../engineering/tickets/TICKET-NG-15-api-client-keeps-http-status.md) — ApiClient keeps the HTTP status on its rejections (CR6-26, part) — independent
+- [x] [TICKET-NG-15](../../engineering/tickets/TICKET-NG-15-api-client-keeps-http-status.md) — ApiClient keeps the HTTP status on its rejections (CR6-26, part) — independent
 - [ ] [TICKET-NG-21](../../engineering/tickets/TICKET-NG-21-api-client-absent-uses-status.md) — `ApiClient.absent()` checks the status, not `instanceof HttpErrorResponse` (CR6-26, part) — independent
 - [ ] [TICKET-NG-19](../../engineering/tickets/TICKET-NG-19-accounts-store-no-raw-remove.md) — `AccountsStore` exposes no `remove()` that skips the delete cascade (CR6-20, part) — independent
 - [ ] [TICKET-SOLID-09](../../engineering/tickets/TICKET-SOLID-09-shared-balance-formula.md) — Client and MCP share one balance formula (CR6-A4, part) — independent

@@ -69,11 +69,6 @@ export const ROADMAP_ENTRIES: readonly RoadmapEntry[] = [
     area: 'Accounts',
   },
   {
-    ticketId: 'TICKET-NG-15',
-    title: 'Ordinary server errors stop being logged as app bugs',
-    area: 'Interface',
-  },
-  {
     ticketId: 'TICKET-NG-21',
     title: 'Behind the scenes: "nothing saved yet" answers are recognised reliably',
     area: 'Interface',
