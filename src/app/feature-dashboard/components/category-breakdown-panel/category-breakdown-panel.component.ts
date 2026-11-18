@@ -85,7 +85,7 @@ type BreakdownColumnVm = {
   soleEntry: SoleEntryVm | null;
 };
 
-/** Shape of an item-trigger tooltip callback param echarts actually passes â€” only the fields the pie formatter reads. */
+/** Shape of an item-trigger tooltip callback param echarts actually passes — only the fields the pie formatter reads. */
 type PieTooltipParam = {
   marker?: string;
   name: string;
@@ -140,16 +140,16 @@ export class CategoryBreakdownPanelComponent {
   /** Blurs the per-category totals/shares while privacy mode is on (TICKET-PRIV-01); the donut and the category names stay. */
   protected readonly privacyMode = inject(AppSettingsStore).privacyModeEnabled;
 
-  /** `TransactionsStore` hydrates in the background (TICKET-PERF-05) â€” gates the columns below so a still-loading range doesn't briefly read as "no data". */
+  /** `TransactionsStore` hydrates in the background (TICKET-PERF-05) — gates the columns below so a still-loading range doesn't briefly read as "no data". */
   protected readonly dataReady = this.statsStore.dataReady;
 
   /** Combined range key so `expandedColumns` below resets whenever either bound changes. */
   private readonly rangeKey = computed(() => `${this.statsStore.from()}|${this.statsStore.to()}`);
 
   /**
-   * Per-column "show more" state (TICKET-STAT-13) â€” expanding one column never affects the
+   * Per-column "show more" state (TICKET-STAT-13) — expanding one column never affects the
    * other. A `linkedSignal` rather than a plain `signal` + effect: it resets to an empty set
-   * whenever `rangeKey` changes (new range â†’ collapse both columns) while still supporting a
+   * whenever `rangeKey` changes (new range → collapse both columns) while still supporting a
    * local `.update()` for the toggle, matching the reset-on-source-change pattern already used
    * by `createPagination`'s `resetOn` (`shared/utils/pagination.ts`).
    */

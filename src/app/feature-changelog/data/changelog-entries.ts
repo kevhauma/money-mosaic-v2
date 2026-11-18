@@ -1731,4 +1731,11 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
       "Restoring another account's backup never hands a restored account or batch the id of one deleted earlier",
     area: 'Data management',
   },
+  {
+    date: '2026-11-18',
+    release: 'unreleased',
+    ticketIds: ['TICKET-STAT-52'],
+    title: "Screen readers read the trend charts' date range instead of garbled characters",
+    area: 'Dashboard',
+  },
 ];

@@ -337,5 +337,17 @@ describe('TrendChartPanelComponent', () => {
         expect(host.getAttribute('aria-label')).toContain('table with values follows');
       });
     });
+
+    it('reads the date range in the income chart label with a real en dash (TICKET-STAT-52)', () => {
+      TestBed.inject(RangeStore).setCustomRange('dashboard', '2026-01-01', '2026-11-15');
+      fixture.detectChanges();
+
+      const label = fixture.nativeElement
+        .querySelector('[echarts][aria-label^="Income trend"]')
+        .getAttribute('aria-label');
+
+      expect(label).toContain('2026-01-01–2026-11-15');
+      expect(label).not.toContain('â');
+    });
   });
 });

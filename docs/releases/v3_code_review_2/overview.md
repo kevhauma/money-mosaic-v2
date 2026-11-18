@@ -82,7 +82,7 @@ The list is in recommended build order: restore and import paths that lose or re
 - [x] [TICKET-NG-19](../../engineering/tickets/TICKET-NG-19-accounts-store-no-raw-remove.md) — `AccountsStore` exposes no `remove()` that skips the delete cascade (CR6-20, part) — independent
 - [x] [TICKET-SOLID-09](../../engineering/tickets/TICKET-SOLID-09-shared-balance-formula.md) — Client and MCP share one balance formula (CR6-A4, part) — independent
 - [x] [TICKET-SOLID-12](../../engineering/tickets/TICKET-SOLID-12-one-percent-delta.md) — One `percentDelta` replaces the four private copies (CR6-A4 part, CR5-23) — independent
-- [ ] [TICKET-STAT-52](../../dashboard/tickets/TICKET-STAT-52-trend-chart-label-encoding.md) — Fix the double-encoded trend-chart label (CR6-35) — independent
+- [x] [TICKET-STAT-52](../../dashboard/tickets/TICKET-STAT-52-trend-chart-label-encoding.md) — Fix the double-encoded trend-chart label (CR6-35) — independent
 - [ ] [TICKET-DAT-06](../../data-management/tickets/TICKET-DAT-06-stale-storage-copy.md) — The data-management page says the theme is stored per account (CR6-36, part) — independent
 - [ ] [TICKET-LOAN-18](../../loans/tickets/TICKET-LOAN-18-loans-page-stale-copy.md) — The loans page no longer says loan tracking is "on its way" (CR6-36, part) — independent
 

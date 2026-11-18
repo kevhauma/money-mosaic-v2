@@ -54,11 +54,6 @@ export const ROADMAP_ENTRIES: readonly RoadmapEntry[] = [
     area: 'Loans',
   },
   {
-    ticketId: 'TICKET-STAT-52',
-    title: "Screen readers read the trend chart's date range correctly",
-    area: 'Accessibility',
-  },
-  {
     ticketId: 'TICKET-DAT-06',
     title: 'The "Where your data lives" card says your theme and preferences follow your account',
     area: 'Data management',

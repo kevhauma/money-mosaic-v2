@@ -26,11 +26,11 @@ As a screen-reader user, I want the trend charts' label to read "month, 2026-01-
 
 ## Acceptance criteria
 
-- [ ] `grep -r "â€" src server/src shared` returns nothing.
-- [ ] A spec asserts the income chart's aria-label contains `2026-01-01–2026-11-15` for that range and no `â`.
-- [ ] `ng lint`, `ng test`, `ng build --configuration development` pass.
-- [ ] Live browser check: inspect the trend chart's `aria-label` on the dashboard; it shows the en dash.
-- [ ] Verified via the fallow skill and coding-conventions skill.
+- [x] `grep -r "â€" src server/src shared` returns nothing. (Re-run after the fix: no matches. Fixed byte-for-byte in `trend-chart-panel.component.ts` (lines 33, 37, 182, 196) and `category-breakdown-panel.component.ts` (lines 88, 143, 150); also fixed a mojibake `â†’` → `→` on `category-breakdown-panel.component.ts:152` that the `â€` grep misses. BOM and LF line endings kept, so the diff touches only those lines.)
+- [x] A spec asserts the income chart's aria-label contains `2026-01-01–2026-11-15` for that range and no `â`. (`trend-chart-panel.component.spec.ts` › "reads the date range in the income chart label with a real en dash (TICKET-STAT-52)" — reads the rendered `[echarts]` host's `aria-label`.)
+- [x] `ng lint`, `ng test`, `ng build --configuration development` pass. (2026-11-18: lint clean; 358 files / 4283 tests passed; dev build OK.)
+- [ ] Live browser check: inspect the trend chart's `aria-label` on the dashboard; it shows the en dash. — not ticked: browser check waived by the user for the v3_code_review_2 batch; ran headless in ticket-worker. The spec above asserts the rendered attribute.
+- [x] Verified via the fallow skill and coding-conventions skill. (`fallow dead-code --baseline` and `fallow health --complexity` both exit 0; diff is comment/string characters plus one spec in the existing `describe` block, matching the spec conventions.)
 
 ## Notes
 
