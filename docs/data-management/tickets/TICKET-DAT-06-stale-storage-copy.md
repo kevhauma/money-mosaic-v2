@@ -25,10 +25,10 @@ Since SRV-10, the browser holds nothing but the session cookie. The theme, the l
 
 ## Acceptance criteria
 
-- [ ] The card no longer says "per-browser", and says preferences are saved to the account.
-- [ ] `ng lint`, `ng test` and `ng build --configuration development` pass.
-- [ ] Verified via the fallow skill and coding-conventions skill.
-- [ ] Verified live in the browser: the Data management section of Settings shows the new sentence.
+- [x] The card no longer says "per-browser", and says preferences are saved to the account. (`data-management-overview.component.html` now reads "Your browser keeps nothing but your session — your theme and other preferences are saved to your account, so signing in from another browser or device shows you the same figures and the same look."; pinned by `data-management-overview.component.spec.ts` › "where the data lives" › "says preferences are saved to the account, not kept per browser")
+- [x] `ng lint`, `ng test` and `ng build --configuration development` pass. (2026-11-18: lint clean; 358 files / 4284 tests passed; development build succeeded)
+- [x] Verified via the fallow skill and coding-conventions skill. (fallow dead-code against `.fallow-baseline.json` and fallow health complexity gates both exit 0; the new spec case follows the existing asserted-copy pattern in the same `describe`)
+- [ ] Verified live in the browser: the Data management section of Settings shows the new sentence. — not ticked: browser check waived by the user for the v3_code_review_2 batch; ran headless in ticket-worker
 
 ## Notes
 

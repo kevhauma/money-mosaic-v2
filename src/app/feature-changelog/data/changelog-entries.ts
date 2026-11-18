@@ -1738,4 +1738,11 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
     title: "Screen readers read the trend charts' date range instead of garbled characters",
     area: 'Dashboard',
   },
+  {
+    date: '2026-11-18',
+    release: 'unreleased',
+    ticketIds: ['TICKET-DAT-06'],
+    title: 'The "Where your data lives" card says your theme and preferences follow your account',
+    area: 'Data management',
+  },
 ];

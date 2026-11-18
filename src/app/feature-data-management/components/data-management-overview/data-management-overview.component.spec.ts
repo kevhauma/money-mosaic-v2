@@ -80,6 +80,15 @@ describe('DataManagementOverviewComponent', () => {
       expect(text).not.toMatch(/evict/i);
     });
 
+    // TICKET-DAT-06: preferences moved to the account in TICKET-SRV-10; the copy must not drift back.
+    it('says preferences are saved to the account, not kept per browser', async () => {
+      await setup();
+      const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+
+      expect(text).toContain('preferences are saved to your account');
+      expect(text).not.toContain('per-browser');
+    });
+
     /**
      * TICKET-SRV-09 asks for this warning to be unmissable rather than a footnote, and the README
      * carries the same one. It is asserted because what it costs to lose is not cosmetic: the

@@ -54,11 +54,6 @@ export const ROADMAP_ENTRIES: readonly RoadmapEntry[] = [
     area: 'Loans',
   },
   {
-    ticketId: 'TICKET-DAT-06',
-    title: 'The "Where your data lives" card says your theme and preferences follow your account',
-    area: 'Data management',
-  },
-  {
     ticketId: 'topic-chart-builder',
     title: 'Chart builder: create your own custom visualizations from your data',
     area: 'Ideas',
