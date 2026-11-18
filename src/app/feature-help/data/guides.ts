@@ -142,7 +142,7 @@ export const GUIDES: readonly Guide[] = [
       {
         title: 'Accept mined rule proposals',
         description:
-          'When enough confident suggestions cluster around the same counterparty and category, a rule proposal shows up above the suggestions table with its matched transactions. Accept turns it into a real rule so future imports from that counterparty categorise themselves without going through suggestions again; Dismiss discards the proposal.',
+          'When enough confident suggestions share a counterparty and every one of them agrees on the category, a rule proposal shows up above the suggestions table with its matched transactions. Accept turns it into a real rule so future imports from that counterparty categorise themselves without going through suggestions again; Dismiss discards the proposal.',
       },
       {
         title: 'Retrain when it goes stale',

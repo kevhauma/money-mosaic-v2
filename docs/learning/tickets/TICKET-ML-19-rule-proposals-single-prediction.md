@@ -28,13 +28,13 @@ Proposals are mined per counterparty. Support and mean confidence are counted ov
 
 ## Acceptance criteria
 
-- [ ] 2 Groceries + 2 Fuel predictions for "Shell Express", all at 0.95: no proposal.
-- [ ] 4 Groceries predictions for "Albert Heijn" at 0.9: one Groceries proposal, support 4, mean 0.9, four transaction ids. This is unchanged.
-- [ ] 5 Groceries + 1 Fuel for one counterparty: no proposal.
-- [ ] Existing thresholds, coverage and sort behaviour are unchanged (the existing `rule-proposal-mining.spec.ts` cases still pass, except the modal tie-break case, which is replaced by the mixed-cluster cases above).
-- [ ] Accepting a proposal still goes through `RulesStore.createRuleFromCounterparty`, and rows with `categoryManual: true` keep their category.
-- [ ] `ng lint`, `ng test` and `ng build --configuration development` pass. Verified via the fallow skill and coding-conventions skill.
-- [ ] Browser check: on the Learning page, a merchant whose rows the model splits across two categories shows no rule proposal, while its rows still show per-row suggestions.
+- [x] 2 Groceries + 2 Fuel predictions for "Shell Express", all at 0.95: no proposal. (`mineRuleProposals` now skips any cluster whose members' `prediction.categoryId` differ; `rule-proposal-mining.spec.ts` "does not propose a counterparty split 2/2 across two categories", at the ticket's real thresholds 4 / 0.85)
+- [x] 4 Groceries predictions for "Albert Heijn" at 0.9: one Groceries proposal, support 4, mean 0.9, four transaction ids. This is unchanged. (`rule-proposal-mining.spec.ts` "proposes a counterparty whose predictions all agree")
+- [x] 5 Groceries + 1 Fuel for one counterparty: no proposal. (`rule-proposal-mining.spec.ts` "does not propose a counterparty with a single dissenting prediction")
+- [x] Existing thresholds, coverage and sort behaviour are unchanged (the existing `rule-proposal-mining.spec.ts` cases still pass, except the modal tie-break case, which is replaced by the mixed-cluster cases above). (the seven pre-existing cases pass untouched; "breaks a modal-category tie deterministically" deleted along with `modalCategoryId`; 10/10 in the file)
+- [x] Accepting a proposal still goes through `RulesStore.createRuleFromCounterparty`, and rows with `categoryManual: true` keep their category. (accept path untouched: `CategoryModelStore.acceptProposal` still delegates, covered by `category-model.store.spec.ts` "acceptProposal delegates to RulesStore.createRuleFromCounterparty…"; manual rows kept by `rules.store.spec.ts` backfill cases, ids 11/21 `categoryManual: true`)
+- [x] `ng lint`, `ng test` and `ng build --configuration development` pass. Verified via the fallow skill and coding-conventions skill. (2026-11-18: lint clean, 356 files / 4259 tests pass, dev build OK; `fallow dead-code --baseline` and `fallow health --complexity` both exit 0)
+- [ ] Browser check: on the Learning page, a merchant whose rows the model splits across two categories shows no rule proposal, while its rows still show per-row suggestions. — not ticked: browser check waived by the user for the v3_code_review_2 batch; ran headless in ticket-worker. Per-row suggestions are unaffected by construction (`mineRuleProposals` only feeds `ruleProposals`, never `suggestions`).
 
 ## Notes
 

@@ -1709,4 +1709,11 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
     title: "Running rules keeps your partner's deposits tagged as Partner contribution",
     area: 'Categories',
   },
+  {
+    date: '2026-11-18',
+    release: 'unreleased',
+    ticketIds: ['TICKET-ML-19'],
+    title: 'Rule suggestions only appear when the model agrees about a merchant',
+    area: 'Auto-categorisation',
+  },
 ];

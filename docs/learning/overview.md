@@ -22,4 +22,4 @@ Every ticket for this area, whichever release shipped it. This file is an **inde
 - [x] [TICKET-ML-16](./tickets/TICKET-ML-16-confidence-gradient-badge.md) — Confidence-gradient colouring for the suggestion badge · _v1.2 Auto-categorise_
 - [x] [TICKET-ML-17](./tickets/TICKET-ML-17-training-window-years.md) — Training window: previous N years · _v1.2 Auto-categorise_
 - [x] [TICKET-ML-18](./tickets/TICKET-ML-18-learning-page-header.md) — Learning header: the model's status, in the header · _v1.6.2 Interface polish_
-- [ ] [TICKET-ML-19](./tickets/TICKET-ML-19-rule-proposals-single-prediction.md) — ML rule proposals only group rows predicted as the same category (bug fix, FR-ML-3 — `mineRuleProposals` counts support and confidence over members predicted as other categories) — independent · _unreleased_
+- [x] [TICKET-ML-19](./tickets/TICKET-ML-19-rule-proposals-single-prediction.md) — ML rule proposals only group rows predicted as the same category (bug fix, FR-ML-3 — `mineRuleProposals` counts support and confidence over members predicted as other categories) — independent · _unreleased_

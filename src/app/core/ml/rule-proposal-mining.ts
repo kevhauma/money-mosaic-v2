@@ -6,7 +6,7 @@ export type Prediction = { transactionId: number; categoryId: number; confidence
 export type RuleProposal = {
   counterpartyName: string;
   categoryId: number;
-  /** Cluster size. */
+  /** Cluster size — every member is predicted as `categoryId`. */
   support: number;
   meanConfidence: number;
   /** Representative transaction for `createRuleFromCounterparty`. */
@@ -17,24 +17,11 @@ export type RuleProposal = {
 
 type ClusterMember = { transaction: Transaction; prediction: Prediction };
 
-const modalCategoryId = (members: ClusterMember[]): number => {
-  const counts = new Map<number, number>();
-  for (const member of members) {
-    counts.set(member.prediction.categoryId, (counts.get(member.prediction.categoryId) ?? 0) + 1);
-  }
-
-  let best: { categoryId: number; count: number } | undefined;
-  for (const [categoryId, count] of counts) {
-    if (!best || count > best.count || (count === best.count && categoryId < best.categoryId)) {
-      best = { categoryId, count };
-    }
-  }
-  return best!.categoryId;
-};
-
 /**
- * Groups predictions by raw `counterpartyName` and proposes a rule for any cluster large and
- * confident enough, and not already fully covered by an existing enabled rule (FR-ML-3). Reuses
+ * Groups predictions by raw `counterpartyName` and proposes a rule for any cluster whose members
+ * are all predicted as the same category, large and confident enough, and not already fully
+ * covered by an existing enabled rule (FR-ML-3). A mixed cluster is never proposed: the rule
+ * matches on counterparty alone, so it would file the dissenting rows too (TICKET-ML-19). Reuses
  * `matchesRule` rather than reimplementing coverage checks, so a mined proposal can never
  * disagree with the rules engine about what an enabled rule already catches.
  */
@@ -59,6 +46,9 @@ export const mineRuleProposals = (
   const proposals: RuleProposal[] = [];
 
   for (const [counterpartyName, members] of clusters) {
+    const categoryId = members[0].prediction.categoryId;
+    if (members.some((member) => member.prediction.categoryId !== categoryId)) continue;
+
     const support = members.length;
     const meanConfidence =
       members.reduce((sum, member) => sum + member.prediction.confidence, 0) / support;
@@ -72,7 +62,7 @@ export const mineRuleProposals = (
 
     proposals.push({
       counterpartyName,
-      categoryId: modalCategoryId(members),
+      categoryId,
       support,
       meanConfidence,
       sampleTransactionId: members[0].transaction.id!,

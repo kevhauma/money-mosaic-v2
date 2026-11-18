@@ -49,11 +49,6 @@ export const ROADMAP_ENTRIES: readonly RoadmapEntry[] = [
   // Code review 6 (docs/releases/v3_code_review_2). SRV and AUTH tickets get no entries, per
   // docs/server/overview.md and docs/auth/overview.md.
   {
-    ticketId: 'TICKET-ML-19',
-    title: 'Rule suggestions only appear when the model agrees about a merchant',
-    area: 'Auto-categorisation',
-  },
-  {
     ticketId: 'TICKET-REC-14',
     title: "Ending a subscription's category no longer adds a phantom final payment",
     area: 'Recurring',

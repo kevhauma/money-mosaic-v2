@@ -154,23 +154,48 @@ describe('mineRuleProposals', () => {
     expect(proposals.map((p) => p.counterpartyName)).toEqual(['B', 'A']);
   });
 
-  it('breaks a modal-category tie deterministically by the lowest categoryId', () => {
-    const transactions = [
-      transaction({ id: 1, counterpartyName: 'A' }),
-      transaction({ id: 2, counterpartyName: 'A' }),
-      transaction({ id: 3, counterpartyName: 'A' }),
-      transaction({ id: 4, counterpartyName: 'A' }),
-    ];
-    const transactionsById = new Map(transactions.map((t) => [t.id!, t]));
-    const predictions: Prediction[] = [
-      { transactionId: 1, categoryId: 9, confidence: 0.9 },
-      { transactionId: 2, categoryId: 9, confidence: 0.9 },
-      { transactionId: 3, categoryId: 3, confidence: 0.9 },
-      { transactionId: 4, categoryId: 3, confidence: 0.9 },
-    ];
+  // TICKET-ML-19: the accepted rule matches on counterparty alone, so a mixed cluster would mis-file its dissenters.
+  const groceries = 3;
+  const fuel = 9;
+  const minedFor = (counterpartyName: string, categoryIds: number[], confidence: number) => {
+    const transactions = categoryIds.map((_, index) =>
+      transaction({ id: index + 1, counterpartyName }),
+    );
+    const predictions: Prediction[] = categoryIds.map((categoryId, index) => ({
+      transactionId: index + 1,
+      categoryId,
+      confidence,
+    }));
+    return mineRuleProposals(predictions, new Map(transactions.map((t) => [t.id!, t])), [], {
+      minSupport: 4,
+      minConfidence: 0.85,
+    });
+  };
 
-    const proposals = mineRuleProposals(predictions, transactionsById, [], thresholds);
+  it('does not propose a counterparty split 2/2 across two categories', () => {
+    expect(minedFor('Shell Express', [groceries, groceries, fuel, fuel], 0.95)).toEqual([]);
+  });
 
-    expect(proposals[0].categoryId).toBe(3);
+  it('does not propose a counterparty with a single dissenting prediction', () => {
+    expect(
+      minedFor(
+        'Shell Express',
+        [groceries, groceries, groceries, groceries, groceries, fuel],
+        0.95,
+      ),
+    ).toEqual([]);
+  });
+
+  it('proposes a counterparty whose predictions all agree', () => {
+    const proposals = minedFor('Albert Heijn', [groceries, groceries, groceries, groceries], 0.9);
+
+    expect(proposals).toHaveLength(1);
+    expect(proposals[0]).toMatchObject({
+      counterpartyName: 'Albert Heijn',
+      categoryId: groceries,
+      support: 4,
+      transactionIds: [1, 2, 3, 4],
+    });
+    expect(proposals[0].meanConfidence).toBeCloseTo(0.9, 5);
   });
 });
