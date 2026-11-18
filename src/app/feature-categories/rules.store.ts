@@ -61,9 +61,9 @@ export const RulesStore = signalStore(
 
       // Aliased to the store's own public method names (same pattern as `withArchivable`'s
       // `activeEntities`/`archivedEntities` -> `activeAccounts`/`archivedAccounts`).
-      addRule: (rule: Rule): Promise<Rule> => store.add(rule),
-      updateRule: (id: number, changes: Partial<Rule>): Promise<void> => store.update(id, changes),
-      removeRule: (id: number): Promise<void> => store.remove(id),
+      addRule: (rule: Rule): Promise<Rule> => store._add(rule),
+      updateRule: (id: number, changes: Partial<Rule>): Promise<void> => store._update(id, changes),
+      removeRule: (id: number): Promise<void> => store._remove(id),
     };
   }),
   withMethods((store) => {

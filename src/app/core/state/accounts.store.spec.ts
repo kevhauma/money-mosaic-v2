@@ -713,6 +713,16 @@ describe('AccountsStore: removeAccount cascades to entities, transactions, and t
     expect(transfersStore.transfers()).toEqual([]);
   });
 
+  it('exposes no raw remove that would skip the cascade, so removeAccount is the only delete (TICKET-NG-19)', () => {
+    const accountsStore = TestBed.inject(AccountsStore);
+
+    expect('remove' in accountsStore).toBe(false);
+    // @ts-expect-error -- the store's type carries no `remove` either.
+    expect(accountsStore.remove).toBeUndefined();
+    // @ts-expect-error -- the generic `_remove` is private to the store's own features.
+    void accountsStore._remove;
+  });
+
   it('clearing an account drops the reimbursement reference on an expense elsewhere, keeping its category (TICKET-SRV-19)', async () => {
     accountsRepository.getAll.mockResolvedValue([account({ id: 1 }), account({ id: 2 })]);
     accountDeletionService.clearTransactions.mockResolvedValue({

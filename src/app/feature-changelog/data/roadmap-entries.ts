@@ -64,11 +64,6 @@ export const ROADMAP_ENTRIES: readonly RoadmapEntry[] = [
     area: 'Accessibility',
   },
   {
-    ticketId: 'TICKET-NG-19',
-    title: 'Deleting an account always removes its transactions and transfers from view too',
-    area: 'Accounts',
-  },
-  {
     ticketId: 'TICKET-DAT-06',
     title: 'The "Where your data lives" card says your theme and preferences follow your account',
     area: 'Data management',

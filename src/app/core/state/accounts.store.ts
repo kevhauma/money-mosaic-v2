@@ -52,7 +52,8 @@ export const AccountsStore = signalStore(
   withEntities(accountConfig),
   withArchivable<Account>(),
   // add/update are plain CRUD (TICKET-NG-08); removeAccount stays hand-rolled below since it
-  // cascades through AccountDeletionService instead of a plain repository call.
+  // cascades through AccountDeletionService instead of a plain repository call, and the generic
+  // `_remove` is deliberately never aliased so no caller can skip that cascade (TICKET-NG-19).
   withPersistedCrud(AccountsRepository, accountConfig),
   withComputed(({ entities, activeEntities, archivedEntities }) => {
     const transactionsStore = inject(TransactionsStore);
@@ -211,9 +212,9 @@ export const AccountsStore = signalStore(
       // `activeEntities`/`archivedEntities` -> `activeAccounts`/`archivedAccounts`).
       // Appended after every account so a new one never ties a neighbour's sortOrder (TICKET-NG-17).
       addAccount: (account: Account): Promise<Account> =>
-        store.add({ ...account, sortOrder: nextSortOrder(store.entities()) }),
+        store._add({ ...account, sortOrder: nextSortOrder(store.entities()) }),
       updateAccount: (id: number, changes: Partial<Account>): Promise<void> =>
-        store.update(id, changes),
+        store._update(id, changes),
 
       /**
        * Cascades the delete: the account, its transactions, and any transfer links touching them are

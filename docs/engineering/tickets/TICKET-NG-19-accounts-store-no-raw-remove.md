@@ -28,11 +28,11 @@ As a developer calling the accounts store, I want only the delete that also clea
 
 ## Acceptance criteria
 
-- [ ] `inject(AccountsStore)` has no `remove` member (a spec asserts `'remove' in store` is false, and the type has no `remove`).
-- [ ] `RulesStore.removeRule` and other existing aliases work unchanged; their specs pass.
-- [ ] `removeAccount` still mirrors the cascade into `TransactionsStore`/`TransfersStore` (existing spec).
-- [ ] `ng lint`, `ng test`, `ng build --configuration development` pass.
-- [ ] Verified via the fallow skill and coding-conventions skill.
+- [x] `inject(AccountsStore)` has no `remove` member (a spec asserts `'remove' in store` is false, and the type has no `remove`). (`withPersistedCrud` now adds `_add`/`_update`/`_remove`; ngrx omits `_`-prefixed members from the store's public type, and `AccountsStore` never aliases `_remove` — spec `accounts.store.spec.ts` › "exposes no raw remove that would skip the cascade…" asserts `'remove' in accountsStore` is false and carries `@ts-expect-error` on both `accountsStore.remove` and `accountsStore._remove`, consumed under `tsc -p tsconfig.spec.json`; note `_remove` still exists on the instance at runtime, ngrx's privacy is type-level only)
+- [x] `RulesStore.removeRule` and other existing aliases work unchanged; their specs pass. (`rules.store.ts` aliases `addRule`/`updateRule`/`removeRule` to `_add`/`_update`/`_remove`, `AccountsStore.addAccount`/`updateAccount` to `_add`/`_update`, public names unchanged; `with-persisted-crud.spec.ts` now drives every case through `addWidget`/`updateWidget`/`removeWidget` aliases and asserts `add`/`update`/`remove` are absent; full `ng test` 4273/4273 pass)
+- [x] `removeAccount` still mirrors the cascade into `TransactionsStore`/`TransfersStore` (existing spec). (`accounts.store.spec.ts` › "removes the account row, its own transactions, and unlinks a cross-account transfer survivor…" passes unchanged)
+- [x] `ng lint`, `ng test`, `ng build --configuration development` pass. (2026-11-18: lint clean, 356 files / 4273 tests pass, development build succeeds)
+- [x] Verified via the fallow skill and coding-conventions skill. (`fallow dead-code --baseline` and `fallow health --complexity` both exit 0; `.claude/skills/coding-conventions/SKILL.md` custom-feature bullet updated to the `_add`/`_update`/`_remove` names and the alias-to-publish rule)
 
 ## Notes
 
