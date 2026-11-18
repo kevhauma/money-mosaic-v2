@@ -25,11 +25,11 @@ The empty state still carries the placeholder from before the loan tracker shipp
 
 ## Acceptance criteria
 
-- [ ] With no loans, `/loans` shows no "on its way" or other future-tense copy.
-- [ ] The empty state's "Add loan" button opens the add-loan form, and saving a loan replaces the empty state with its card.
-- [ ] A component spec asserts the new title and that the empty state's button opens the form.
-- [ ] `ng lint`, `ng test` and `ng build --configuration development` pass. Verified via the fallow skill and coding-conventions skill.
-- [ ] Browser check: on an account with no loans, `/loans` shows the new empty state, and its button opens the form.
+- [x] With no loans, `/loans` shows no "on its way" or other future-tense copy. (`loans-overview.component.html`: title "No loans tracked yet", message "Add a loan to track how much of it is paid off, its amortization schedule, and its projected payoff date."; spec "renders a present-tense empty state when there are no loans yet" asserts the title and the absence of "on its way"/"will appear")
+- [x] The empty state's "Add loan" button opens the add-loan form, and saving a loan replaces the empty state with its card. (`<mm-button action … (click)="openAddForm()">Add loan</mm-button>` inside `mm-empty-state`, as in the goals panel; spec "replaces the empty state with the loan's card when added from the empty state" opens the real form from the empty state's button, submits it, and finds no `mm-empty-state` and one `app-loan-card`)
+- [x] A component spec asserts the new title and that the empty state's button opens the form. (`loans-overview.component.spec.ts`: "renders a present-tense empty state…" and "opens the add-loan form from the empty state's own button", 15/15 pass)
+- [x] `ng lint`, `ng test` and `ng build --configuration development` pass. Verified via the fallow skill and coding-conventions skill. (2026-11-18: lint clean, 358 files / 4286 tests pass, dev build complete; `fallow dead-code --baseline` and `fallow health --complexity` both exit 0; the change follows the goals panel's empty-state action pattern)
+- [ ] Browser check: on an account with no loans, `/loans` shows the new empty state, and its button opens the form. — not ticked: browser check waived by the user for the code review 6 batch; ran headless in ticket-worker
 
 ## Notes
 

@@ -46,13 +46,6 @@ export const ROADMAP_ENTRIES: readonly RoadmapEntry[] = [
     title: 'Create and revoke your own agent (MCP) access tokens from Settings',
     area: 'MCP',
   },
-  // Code review 6 (docs/releases/v3_code_review_2). SRV and AUTH tickets get no entries, per
-  // docs/server/overview.md and docs/auth/overview.md.
-  {
-    ticketId: 'TICKET-LOAN-18',
-    title: 'The Loans page stops saying loan tracking is "on its way"',
-    area: 'Loans',
-  },
   {
     ticketId: 'topic-chart-builder',
     title: 'Chart builder: create your own custom visualizations from your data',

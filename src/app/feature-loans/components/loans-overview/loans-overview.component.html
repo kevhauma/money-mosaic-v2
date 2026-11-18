@@ -15,10 +15,11 @@
 >
   @if (loanCards().length === 0) {
     <mm-empty-state
-      title="Loan tracking is on its way"
-      message="Payoff progress, amortization schedules, and balance charts for every loan you track will appear here. Add your first loan to get started."
+      title="No loans tracked yet"
+      message="Add a loan to track how much of it is paid off, its amortization schedule, and its projected payoff date."
     >
       <ng-icon icon name="tablerReceipt2" size="40" aria-hidden="true" />
+      <mm-button action color="primary" class="mt-2" (click)="openAddForm()">Add loan</mm-button>
     </mm-empty-state>
   } @else {
     <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">

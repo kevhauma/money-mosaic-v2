@@ -1745,4 +1745,11 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
     title: 'The "Where your data lives" card says your theme and preferences follow your account',
     area: 'Data management',
   },
+  {
+    date: '2026-11-18',
+    release: 'unreleased',
+    ticketIds: ['TICKET-LOAN-18'],
+    title: 'An empty Loans page says what to do now, with its own Add loan button',
+    area: 'Loans',
+  },
 ];

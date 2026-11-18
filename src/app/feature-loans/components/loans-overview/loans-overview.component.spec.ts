@@ -81,12 +81,24 @@ describe('LoansOverviewComponent (TICKET-LOAN-02)', () => {
     expect(host.querySelector('mm-page-header')?.textContent).toContain('Loans');
   });
 
-  it('renders a placeholder empty state when there are no loans yet', async () => {
+  it('renders a present-tense empty state when there are no loans yet (TICKET-LOAN-18)', async () => {
+    const fixture = await createFixture();
+    const emptyState = (fixture.nativeElement as HTMLElement).querySelector('mm-empty-state');
+
+    expect(emptyState?.textContent).toContain('No loans tracked yet');
+    expect(emptyState?.textContent).not.toMatch(/on its way|will appear/);
+  });
+
+  it("opens the add-loan form from the empty state's own button (TICKET-LOAN-18)", async () => {
     const fixture = await createFixture();
     const host = fixture.nativeElement as HTMLElement;
 
-    expect(host.querySelector('mm-empty-state')).not.toBeNull();
-    expect(host.textContent).toContain('Loan tracking is on its way');
+    host.querySelector<HTMLButtonElement>('mm-empty-state button')?.click();
+    fixture.detectChanges();
+
+    expect(host.querySelector('mm-empty-state button')?.textContent).toContain('Add loan');
+    expect(fixture.componentInstance['editingLoan']()).toBeNull();
+    expect(fixture.componentInstance['formOpen']()).toBe(true);
   });
 });
 
@@ -129,12 +141,13 @@ describe('LoansOverviewComponent: the add dialog closes only on success (TICKET-
     loansRepository.add.mockResolvedValue(9);
   });
 
-  /** Opens "Add loan", fills the real form with a valid loan and submits it. */
+  /** Opens "Add loan" (the header's, or the one in `from`), fills the real form with a valid loan and submits it. */
   const addLoanThroughDialog = async (
     fixture: ComponentFixture<LoansOverviewComponent>,
+    from = 'mm-page-header',
   ): Promise<void> => {
     const host = fixture.nativeElement as HTMLElement;
-    [...host.querySelectorAll('button')]
+    [...host.querySelectorAll<HTMLButtonElement>(`${from} button`)]
       .find((element) => element.textContent?.includes('Add loan'))
       ?.click();
     fixture.detectChanges();
@@ -176,6 +189,17 @@ describe('LoansOverviewComponent: the add dialog closes only on success (TICKET-
     expect(TestBed.inject(LoansStore).loans()).toEqual([
       expect.objectContaining({ id: 9, name: 'Car loan' }),
     ]);
+  });
+
+  it("replaces the empty state with the loan's card when added from the empty state (TICKET-LOAN-18)", async () => {
+    const fixture = await createFixture();
+    const host = fixture.nativeElement as HTMLElement;
+
+    await addLoanThroughDialog(fixture, 'mm-empty-state');
+
+    expect(loansRepository.add).toHaveBeenCalledTimes(1);
+    expect(host.querySelector('mm-empty-state')).toBeNull();
+    expect(host.querySelectorAll('app-loan-card').length).toBe(1);
   });
 });
 
