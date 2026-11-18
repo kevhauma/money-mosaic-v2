@@ -49,11 +49,6 @@ export const ROADMAP_ENTRIES: readonly RoadmapEntry[] = [
   // Code review 6 (docs/releases/v3_code_review_2). SRV and AUTH tickets get no entries, per
   // docs/server/overview.md and docs/auth/overview.md.
   {
-    ticketId: 'TICKET-REC-14',
-    title: "Ending a subscription's category no longer adds a phantom final payment",
-    area: 'Recurring',
-  },
-  {
     ticketId: 'TICKET-LOAN-18',
     title: 'The Loans page stops saying loan tracking is "on its way"',
     area: 'Loans',

@@ -924,7 +924,8 @@ describe('detectRecurringPayments: a category’s applicability window (TICKET-R
 
     expect(concludedSeriesCount).toBe(0);
     expect(series).toHaveLength(1);
-    expect(series[0].nextExpectedDate).toBe('2026-08-31');
+    // The real next date, not clamped onto the window's end (TICKET-REC-14).
+    expect(series[0].nextExpectedDate).toBe('2026-09-03');
     expect(series[0].projectUntil).toBe('2026-08-31');
     expect(series[0].flags.stopped).toBeUndefined();
   });
@@ -965,6 +966,66 @@ describe('detectRecurringPayments: a category’s applicability window (TICKET-R
     // TODAY is 2026-08-07 — a window ending exactly today has not ended yet.
     expect(detect(rent(), housing({ activeUntil: TODAY })).series).toHaveLength(1);
     expect(detect(rent(), housing({ activeUntil: '2026-08-06' })).series).toEqual([]);
+  });
+});
+
+/**
+ * TICKET-REC-14 — a next date past the category's end date is kept, not clamped onto it, so the
+ * calendar never shows a payment on the end date that will never happen.
+ */
+describe('detectRecurringPayments: no phantom payment on a category end date (TICKET-REC-14)', () => {
+  const GYM_ID = 7;
+  const DECEMBER_TODAY = '2026-12-10';
+
+  const gymPaidUntil = (lastMonth: number): Transaction[] =>
+    occurrencesOf(
+      [8, 9, 10, 11, 12]
+        .filter((month) => month <= lastMonth)
+        .map((month) => [`2026-${String(month).padStart(2, '0')}-05`, -30] as const),
+      { counterpartyName: 'City Gym', categoryId: GYM_ID },
+    );
+
+  const gymCategory = (activeUntil?: string): Map<number, Category> =>
+    new Map([[GYM_ID, category({ id: GYM_ID, name: 'Gym', activeUntil })]]);
+
+  const detectGym = (lastMonth: number, activeUntil?: string) =>
+    detectRecurringPayments(
+      gymPaidUntil(lastMonth),
+      gymCategory(activeUntil),
+      NO_ACCOUNTS,
+      DECEMBER_TODAY,
+    ).series;
+
+  const projectedDates = (
+    series: Parameters<typeof projectRecurringOccurrences>[0],
+    from: string,
+    to: string,
+  ) => projectRecurringOccurrences(series, from, to).map((occurrence) => occurrence.date);
+
+  it('projects no payment on the end date when the next beat falls after it', () => {
+    const series = detectGym(12, '2026-12-31');
+
+    expect(series).toHaveLength(1);
+    expect(series[0].nextExpectedDate).toBe('2027-01-05');
+    expect(series[0].projectUntil).toBe('2026-12-31');
+    // Only the real 5 December beat — nothing on the 31st.
+    expect(projectedDates(series, '2026-12-01', '2026-12-31')).toEqual(['2026-12-05']);
+    expect(projectedDates(series, '2027-01-01', '2027-01-31')).toEqual([]);
+  });
+
+  it('still projects and names a next beat that falls inside the window', () => {
+    const series = detectGym(11, '2026-12-31');
+
+    expect(series[0].nextExpectedDate).toBe('2026-12-05');
+    expect(projectedDates(series, '2026-12-01', '2026-12-31')).toEqual(['2026-12-05']);
+  });
+
+  it('changes nothing but projectUntil: not overdue, same monthly figure, same next date', () => {
+    const windowless = detectGym(12);
+    const bounded = detectGym(12, '2026-12-31');
+
+    expect(bounded[0]).toEqual({ ...windowless[0], projectUntil: '2026-12-31' });
+    expect(bounded[0].flags.overdue).toBeUndefined();
   });
 });
 

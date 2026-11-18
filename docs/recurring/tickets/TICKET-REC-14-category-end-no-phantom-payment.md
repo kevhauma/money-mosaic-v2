@@ -29,14 +29,14 @@ When the next expected payment would fall after the category's end date, the ser
 
 ## Acceptance criteria
 
-- [ ] In the gym example, `projectRecurringOccurrences` for 2026-12-01..2026-12-31 returns no occurrence on 2026-12-31. For 2027-01 it returns nothing.
-- [ ] In the gym example, the panel's "Next" cell reads "—".
-- [ ] A series last paid 2026-11-05 with `activeUntil` 2026-12-31 still projects 2026-12-05 and shows it as "Next".
-- [ ] The series isn't flagged overdue because of the change, while today is before `activeUntil`.
-- [ ] The series' monthly figure and its place in the headline total are unchanged.
-- [ ] Unit tests cover: next date after the window (no phantom, no next date shown); next date inside the window (unchanged); the panel row view-model's "—".
-- [ ] `ng lint`, `ng test` and `ng build --configuration development` pass. Verified via the fallow skill and coding-conventions skill.
-- [ ] Browser check: give a monthly subscription's category an end date a few days after its last payment. The calendar shows no payment on the end date, and "Next" reads "—".
+- [x] In the gym example, `projectRecurringOccurrences` for 2026-12-01..2026-12-31 returns no occurrence on 2026-12-31. For 2027-01 it returns nothing. (clamp removed from `boundedByCategoryWindow` in `recurring-payments.ts`; `recurring-payments.spec.ts` › "projects no payment on the end date when the next beat falls after it": December projects only `2026-12-05`, January `[]`)
+- [x] In the gym example, the panel's "Next" cell reads "—". (`NO_NEXT_DATE` in `recurring-payments-panel.component.ts` when `nextExpectedDate > projectUntil`; `recurring-payments-panel.component.spec.ts` › 'shows "—" as Next when the next beat falls after the window, and keeps the row')
+- [x] A series last paid 2026-11-05 with `activeUntil` 2026-12-31 still projects 2026-12-05 and shows it as "Next". (`recurring-payments.spec.ts` › "still projects and names a next beat that falls inside the window"; `recurring-payments-panel.component.spec.ts` › "still names a next beat that falls inside the window")
+- [x] The series isn't flagged overdue because of the change, while today is before `activeUntil`. (`recurring-payments.spec.ts` › "changes nothing but projectUntil…": `flags.overdue` undefined, and the series equals its windowless twin apart from `projectUntil`)
+- [x] The series' monthly figure and its place in the headline total are unchanged. (same spec: bounded series `toEqual` the windowless one plus `projectUntil`, so `monthlyEquivalent` is identical; panel spec asserts the row's monthly cell `€12,99`; the row stays in the active group, which the total sums)
+- [x] Unit tests cover: next date after the window (no phantom, no next date shown); next date inside the window (unchanged); the panel row view-model's "—". (new `describe` "no phantom payment on a category end date (TICKET-REC-14)" in `recurring-payments.spec.ts`, two new cases in `recurring-payments-panel.component.spec.ts`; the REC-05 "clipped at activeUntil" case now expects the real next date `2026-09-03`)
+- [x] `ng lint`, `ng test` and `ng build --configuration development` pass. Verified via the fallow skill and coding-conventions skill. (2026-11-18: lint clean, 356 files / 4264 tests pass, dev build OK; fallow dead-code (baseline) and health (complexity) both exit 0)
+- [ ] Browser check: give a monthly subscription's category an end date a few days after its last payment. The calendar shows no payment on the end date, and "Next" reads "—". — not ticked: browser check waived by the user for the v3 code-review-2 batch; ran headless in ticket-worker
 
 ## Notes
 

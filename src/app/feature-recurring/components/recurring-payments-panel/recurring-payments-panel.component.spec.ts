@@ -545,6 +545,26 @@ describe('RecurringPaymentsPanelComponent (TICKET-REC-02)', () => {
       expect(cellsOf(host).map((row) => row[0])).toEqual([expect.stringContaining('Gym')]);
       expect(host.textContent).toContain('1 concluded series hidden');
     });
+
+    it('shows "—" as Next when the next beat falls after the window, and keeps the row (TICKET-REC-14)', async () => {
+      // Last paid 09/05, next due 09/06 — after a window closing on 31/05.
+      const fixture = await createFixture(streamlyMonthly(), [
+        { ...subscriptions, activeUntil: '2026-05-31' },
+      ]);
+      const [row] = cellsOf(fixture.nativeElement as HTMLElement);
+
+      expect(row[0]).toContain('Streamly');
+      expect(row[5]).toBe('—');
+      expect(row[6]).toBe('€12,99'); // the monthly figure is untouched
+    });
+
+    it('still names a next beat that falls inside the window (TICKET-REC-14)', async () => {
+      const fixture = await createFixture(streamlyMonthly(), [
+        { ...subscriptions, activeUntil: '2026-06-30' },
+      ]);
+
+      expect(cellsOf(fixture.nativeElement as HTMLElement)[0][5]).toBe('09/06/2026');
+    });
   });
 
   /**

@@ -1716,4 +1716,11 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
     title: 'Rule suggestions only appear when the model agrees about a merchant',
     area: 'Auto-categorisation',
   },
+  {
+    date: '2026-11-18',
+    release: 'unreleased',
+    ticketIds: ['TICKET-REC-14'],
+    title: "Ending a subscription's category no longer adds a phantom final payment",
+    area: 'Recurring',
+  },
 ];

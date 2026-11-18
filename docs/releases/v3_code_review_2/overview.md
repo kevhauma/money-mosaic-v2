@@ -75,7 +75,7 @@ The list is in recommended build order: restore and import paths that lose or re
 - [x] [TICKET-CAT-14](../../categories/tickets/TICKET-CAT-14-iban-rule-conditions-normalised.md) — IBAN rule conditions ignore spacing and case (CR6-29, CR6-A4) — independent
 - [x] [TICKET-CAT-15](../../categories/tickets/TICKET-CAT-15-run-rules-keeps-partner-contribution.md) — "Run rules" keeps the Partner-contribution tag (CR6-33) — independent
 - [x] [TICKET-ML-19](../../learning/tickets/TICKET-ML-19-rule-proposals-single-prediction.md) — ML rule proposals only group rows predicted as the same category (CR6-31) — independent
-- [ ] [TICKET-REC-14](../../recurring/tickets/TICKET-REC-14-category-end-no-phantom-payment.md) — A category end date doesn't create a phantom payment (CR6-30) — independent
+- [x] [TICKET-REC-14](../../recurring/tickets/TICKET-REC-14-category-end-no-phantom-payment.md) — A category end date doesn't create a phantom payment (CR6-30) — independent
 - [ ] [TICKET-SRV-20](../../server/tickets/TICKET-SRV-20-restore-fresh-ids-from-sqlite-sequence.md) — Restore never hands out a deleted id again (CR6-34) — after SRV-18
 - [ ] [TICKET-NG-15](../../engineering/tickets/TICKET-NG-15-api-client-keeps-http-status.md) — ApiClient keeps the HTTP status on its rejections (CR6-26, part) — independent
 - [ ] [TICKET-NG-21](../../engineering/tickets/TICKET-NG-21-api-client-absent-uses-status.md) — `ApiClient.absent()` checks the status, not `instanceof HttpErrorResponse` (CR6-26, part) — independent

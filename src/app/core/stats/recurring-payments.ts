@@ -823,10 +823,12 @@ const categoryOf = (
  * closed and the series is *concluded by declaration* — the user dated the end of this commitment,
  * so it leaves the results entirely rather than reappearing as REC-04's "Stopped".
  *
- * A window closing in the **future** keeps the series live but clips it: `nextExpectedDate` never
- * runs past `activeUntil`, and `projectUntil` carries the same bound to the calendar. A gym
- * membership cancelled per end-of-year drops off the calendar exactly at year end instead of
- * billing you into January.
+ * A window closing in the **future** keeps the series live but clips it: `projectUntil` carries
+ * `activeUntil` to the calendar, which projects nothing past it. `nextExpectedDate` keeps the
+ * rhythm's real next date even when that falls after the window — clamping it onto `activeUntil`
+ * would invent a final payment on the end date (TICKET-REC-14). A gym membership cancelled per
+ * end-of-year drops off the calendar after its last real December payment instead of billing you
+ * into January, or on the 31st.
  *
  * `categoryHasEnded` is CAT-10/CAT-11's shared predicate, so this aggregate and the pickers cannot
  * disagree by a day about where the boundary falls.
@@ -840,12 +842,7 @@ const boundedByCategoryWindow = (
   if (!category?.activeUntil) return series;
   if (categoryHasEnded(category, todayIso)) return null;
 
-  const { activeUntil } = category;
-  return {
-    ...series,
-    nextExpectedDate: series.nextExpectedDate > activeUntil ? activeUntil : series.nextExpectedDate,
-    projectUntil: activeUntil,
-  };
+  return { ...series, projectUntil: category.activeUntil };
 };
 
 /** The start of the history actually held, so `classifyForStats`' range bound excludes nothing real. */

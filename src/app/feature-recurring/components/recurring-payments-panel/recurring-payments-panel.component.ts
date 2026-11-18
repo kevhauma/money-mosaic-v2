@@ -27,6 +27,9 @@ import type { RecurringSeriesRow } from '../../recurring-payments-row-vm';
 
 const UNCATEGORISED_LABEL = 'Uncategorised';
 
+/** The "Next" cell for a series whose category window closes before its next beat (TICKET-REC-14). */
+const NO_NEXT_DATE = '—';
+
 /** Cadence as a word, since "quarterly" is a rhythm the user reads, not an enum they decode. */
 const CADENCE_LABELS: Record<RecurringCadence, string> = {
   weekly: 'Weekly',
@@ -135,7 +138,11 @@ export class RecurringPaymentsPanelComponent {
         cadence: CADENCE_LABELS[series.cadence],
         typicalAmount: formatCurrency(series.typicalAmount),
         lastDate: formatDate(series.lastDate),
-        nextExpectedDate: formatDate(series.nextExpectedDate),
+        // Past `projectUntil` the calendar shows no such payment, so the table must not name one.
+        nextExpectedDate:
+          series.projectUntil && series.nextExpectedDate > series.projectUntil
+            ? NO_NEXT_DATE
+            : formatDate(series.nextExpectedDate),
         monthlyEquivalent: formatCurrency(series.monthlyEquivalent),
         occurrenceCount: series.occurrences.length,
         occurrences: series.occurrences.map((occurrence) => ({
