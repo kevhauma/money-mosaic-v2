@@ -29,14 +29,14 @@ The real bank balance — opening balance plus every transaction amount, joint a
 
 ## Acceptance criteria
 
-- [ ] `accountBalance(1000, -250.5)` is 749.5; `transactionTotalsByAccount` over rows dated 2026-01-10 (+100) and 2026-02-10 (−40) with `upTo` 2026-01-31 gives 100 for that account, and 60 without `upTo`; a nullified row is included.
-- [ ] `AccountsStore.balancesById` and MCP `get_balances` return the same balance for the same seeded data (server spec seeds a joint account at 50% and a nullified row, and asserts the full-amount balance).
-- [ ] `get_balances` history entries match `accountBalance` with the same `upTo`.
-- [ ] No second definition of the opening-plus-sum rule remains in `src/` or `server/src` (grep the two call sites).
-- [ ] `shared-module.spec.ts` passes (the new module imports nothing).
-- [ ] `npm --prefix server run lint`, `npm --prefix server run typecheck`, `npm run test:server` pass.
-- [ ] `ng lint`, `ng test`, `ng build --configuration development` pass.
-- [ ] Verified via the fallow skill and coding-conventions skill.
+- [x] `accountBalance(1000, -250.5)` is 749.5; `transactionTotalsByAccount` over rows dated 2026-01-10 (+100) and 2026-02-10 (−40) with `upTo` 2026-01-31 gives 100 for that account, and 60 without `upTo`; a nullified row is included. (`shared/balance.ts`; `src/app/core/stats/balance.spec.ts` covers each case, plus the `upTo` day itself)
+- [x] `AccountsStore.balancesById` and MCP `get_balances` return the same balance for the same seeded data (server spec seeds a joint account at 50% and a nullified row, and asserts the full-amount balance). (`server/src/mcp/read-tools.spec.ts` "adds every transaction…" seeds a joint account at `ownershipShare: 0.5` plus a nullified −20 row and asserts 30.3; `src/app/core/state/accounts.store.spec.ts` "shows a joint account at 50% in full…" hydrates the same rows and asserts the same 30.3)
+- [x] `get_balances` history entries match `accountBalance` with the same `upTo`. (`read-tools.spec.ts` "the SQL totals match the shared transactionTotalsByAccount rule…" compares current and four history dates against `cents(accountBalance(opening, transactionTotalsByAccount(rows, upTo)))`; SQL `sum` kept in `read-tools.ts` to avoid loading the history into memory, justified in its docblock)
+- [x] No second definition of the opening-plus-sum rule remains in `src/` or `server/src` (grep the two call sites). (grep `openingBalance +` over `src/app` and `server/src` finds only a doc comment in `account-balance-trend.ts`; `AccountsStore` lost its private `transactionTotalsByAccountId`, `computeAccountBalanceHistory` and `getBalances` call `accountBalance`)
+- [x] `shared-module.spec.ts` passes (the new module imports nothing). (`shared/balance.ts` imports only `./entities.js`, type-only; suite green in `npm run test:server`)
+- [x] `npm --prefix server run lint`, `npm --prefix server run typecheck`, `npm run test:server` pass. (all three green: lint clean, tsc clean, 41 files / 536 tests passed)
+- [x] `ng lint`, `ng test`, `ng build --configuration development` pass. (lint clean; 357 files / 4278 tests passed; development build succeeded)
+- [x] Verified via the fallow skill and coding-conventions skill. (fallow dead-code against baseline and health complexity gate both exit 0; coding-conventions: re-export from the owning `core/stats` module like `rule-matching`, and its `shared/` line updated to name this kind of shared rule)
 
 ## Notes
 

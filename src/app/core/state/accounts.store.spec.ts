@@ -80,6 +80,25 @@ describe('AccountsStore: savings movements still count toward balances (TICKET-T
     expect(accountsStore.balancesById().get(1)).toBe(800);
     expect(accountsStore.balancesById().get(2)).toBe(200);
   });
+
+  it('shows a joint account at 50% in full, nullified rows included — as MCP get_balances does (TICKET-SOLID-09)', async () => {
+    // The same rows `read-tools.spec.ts` seeds for `get_balances`, which answers 30.3.
+    transactionsRepository.getAll.mockResolvedValue([
+      transaction({ id: 1, bookingDate: '2026-01-31', amount: 0.1 }),
+      transaction({ id: 2, bookingDate: '2026-02-15', amount: 0.2 }),
+      transaction({ id: 3, bookingDate: '2026-02-20', amount: -20, nullified: true }),
+      transaction({ id: 4, bookingDate: '2026-03-01', amount: -50 }),
+    ]);
+    await TestBed.inject(TransactionsStore).hydrate();
+
+    accountsRepository.getAll.mockResolvedValue([
+      account({ id: 1, type: 'joint', ownershipShare: 0.5, openingBalance: 100 }),
+    ]);
+    const accountsStore = TestBed.inject(AccountsStore);
+    await accountsStore.hydrate();
+
+    expect(accountsStore.balancesById().get(1)).toBeCloseTo(30.3, 10);
+  });
 });
 
 describe('AccountsStore: dataReady mirrors TransactionsStore/TransfersStore hydration (TICKET-PERF-05)', () => {

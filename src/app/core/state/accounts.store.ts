@@ -18,10 +18,12 @@ import {
 import { AccountsRepository, type Account } from '@/core/data-access';
 import { AccountDeletionService } from '@/core/accounts';
 import {
+  accountBalance,
   computeContributorBreakdown,
   computeJointAccountStake,
   reimbursedTransferLegIds,
   resolveContribution,
+  transactionTotalsByAccount,
   type ContributorBreakdown,
   type JointLegContext,
 } from '@/core/stats';
@@ -60,25 +62,15 @@ export const AccountsStore = signalStore(
     const transfersStore = inject(TransfersStore);
     const categoriesStore = inject(CategoriesStore);
 
-    const transactionTotalsByAccountId = computed(() => {
-      const totals = new Map<number, number>();
-      for (const transaction of transactionsStore.transactions()) {
-        totals.set(
-          transaction.accountId,
-          (totals.get(transaction.accountId) ?? 0) + transaction.amount,
-        );
-      }
-      return totals;
-    });
-
     // Real bank balance (unchanged by the contribution model) — the accounts UI keeps showing
-    // this figure for every account, joint included (TICKET-STAT-46).
+    // this figure for every account, joint included (TICKET-STAT-46). The rule is shared with the
+    // MCP `get_balances` tool (TICKET-SOLID-09).
     const balancesById = computed(() => {
-      const totals = transactionTotalsByAccountId();
+      const totals = transactionTotalsByAccount(transactionsStore.transactions());
       return new Map(
         entities().map((account) => [
           account.id!,
-          account.openingBalance + (totals.get(account.id!) ?? 0),
+          accountBalance(account.openingBalance, totals.get(account.id!) ?? 0),
         ]),
       );
     });

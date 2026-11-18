@@ -2,6 +2,8 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { and, asc, eq, lte, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
+import { accountBalance } from 'shared/balance.js';
+
 import type { DbOrTx } from '../db.js';
 import { toEntity } from '../http/entity-response.js';
 import { readSettings, SETTINGS_TABLES } from '../routes/settings.js';
@@ -51,7 +53,12 @@ const listAccounts = (db: DbOrTx, userId: number) =>
       joint: account.type === 'joint' || (account.coOwners?.length ?? 0) > 0,
     }));
 
-/** Each account's transaction total, booked on or before `upTo` (every row when omitted). */
+/**
+ * Each account's transaction total, booked on or before `upTo` (every row when omitted) — the
+ * shared `transactionTotalsByAccount` rule, kept as a SQL `sum` so a long history is never loaded
+ * into memory just to add it up. Its filter must stay that rule's: every row counts (nullified
+ * included), `bookingDate <= upTo`; `read-tools.spec.ts` compares the two.
+ */
 const totalsByAccount = (db: DbOrTx, userId: number, upTo?: string): Map<number, number> =>
   new Map(
     db
@@ -74,8 +81,8 @@ const totalsByAccount = (db: DbOrTx, userId: number, upTo?: string): Map<number,
 const cents = (value: number): number => Math.round(value * 100) / 100;
 
 /**
- * The real bank balance, `openingBalance + Σ amount` — the formula `AccountsStore.balancesById` and
- * `computeAccountBalanceHistory` use, so a joint account counts in full, not at the user's share.
+ * The real bank balance — the shared `accountBalance` rule `AccountsStore.balancesById` and
+ * `computeAccountBalanceHistory` use too (TICKET-SOLID-09), so a joint account counts in full.
  */
 const getBalances = (db: DbOrTx, userId: number, dates: readonly string[]) => {
   const current = totalsByAccount(db, userId);
@@ -93,10 +100,10 @@ const getBalances = (db: DbOrTx, userId: number, dates: readonly string[]) => {
     .all()
     .map(({ openingBalance, ...account }) => ({
       ...account,
-      balance: cents(openingBalance + (current.get(account.id) ?? 0)),
+      balance: cents(accountBalance(openingBalance, current.get(account.id) ?? 0)),
       history: history.map(({ date, totals }) => ({
         date,
-        balance: cents(openingBalance + (totals.get(account.id) ?? 0)),
+        balance: cents(accountBalance(openingBalance, totals.get(account.id) ?? 0)),
       })),
     }));
 };

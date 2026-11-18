@@ -69,11 +69,6 @@ export const ROADMAP_ENTRIES: readonly RoadmapEntry[] = [
     area: 'Data management',
   },
   {
-    ticketId: 'TICKET-SOLID-09',
-    title: 'Your agent sees the same account balances as the Accounts page',
-    area: 'MCP',
-  },
-  {
     ticketId: 'topic-chart-builder',
     title: 'Chart builder: create your own custom visualizations from your data',
     area: 'Ideas',

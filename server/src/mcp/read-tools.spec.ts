@@ -1,6 +1,8 @@
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 
+import { accountBalance, transactionTotalsByAccount } from 'shared/balance.js';
+
 import { apiFetch, type TestApp } from '../app.testing.js';
 import { ENTITY_SAMPLES, startTwoUserApp, type TestActor } from '../routes/samples.testing.js';
 import { accounts } from '../schema/accounts.js';
@@ -124,6 +126,8 @@ describe('read tools: isolation', () => {
 
 describe('get_balances', () => {
   it('adds every transaction to the opening balance, and only those up to each date', async () => {
+    // Seeds a joint account at 50% and a nullified row: the balance is still the full bank figure,
+    // the same one `AccountsStore.balancesById` shows for this data (TICKET-SOLID-09).
     const { app, alice, bob } = await startTwoUserApp();
     const account = app.db
       .insert(accounts)
@@ -140,7 +144,13 @@ describe('get_balances', () => {
       })
       .returning({ id: accounts.id })
       .get().id;
-    const add = (userId: number, accountId: number, bookingDate: string, amount: number) =>
+    const add = (
+      userId: number,
+      accountId: number,
+      bookingDate: string,
+      amount: number,
+      nullified = false,
+    ) =>
       app.db
         .insert(transactions)
         .values({
@@ -148,6 +158,7 @@ describe('get_balances', () => {
           accountId,
           bookingDate,
           amount,
+          nullified,
           rawDescription: 'Row',
           fingerprint: `fp-${Math.random()}`,
           createdAt: '2026-01-01T00:00:00.000Z',
@@ -155,6 +166,7 @@ describe('get_balances', () => {
         .run();
     add(alice.session.id, account, '2026-01-31', 0.1);
     add(alice.session.id, account, '2026-02-15', 0.2);
+    add(alice.session.id, account, '2026-02-20', -20, true);
     add(alice.session.id, account, '2026-03-01', -50);
     // Another user's row on this account id must not count.
     add(bob.session.id, account, '2026-01-15', 1000);
@@ -170,13 +182,64 @@ describe('get_balances', () => {
       id: account,
       name: 'Savings',
       archived: false,
-      balance: 50.3,
+      balance: 30.3,
       history: [
         { date: '2025-12-31', balance: 100 },
         { date: '2026-01-31', balance: 100.1 },
-        { date: '2026-02-28', balance: 100.3 },
+        { date: '2026-02-28', balance: 80.3 },
       ],
     });
+  });
+
+  it('the SQL totals match the shared transactionTotalsByAccount rule, with and without upTo', async () => {
+    const { app, alice } = await startTwoUserApp();
+    const accountId = alice.fixtures.accountId;
+    for (const [bookingDate, amount, nullified] of [
+      ['2026-01-10', 100, false],
+      ['2026-02-10', -40, false],
+      ['2026-02-11', -7.25, true],
+    ] as const) {
+      app.db
+        .insert(transactions)
+        .values({
+          userId: alice.session.id,
+          accountId,
+          bookingDate,
+          amount,
+          nullified,
+          rawDescription: 'Row',
+          fingerprint: `fp-${Math.random()}`,
+          createdAt: '2026-01-01T00:00:00.000Z',
+        })
+        .run();
+    }
+    const rows = app.db
+      .select()
+      .from(transactions)
+      .where(eq(transactions.userId, alice.session.id))
+      .all();
+    const { openingBalance } = app.db
+      .select({ openingBalance: accounts.openingBalance })
+      .from(accounts)
+      .where(eq(accounts.id, accountId))
+      .get()!;
+    const expected = (upTo?: string) =>
+      Math.round(
+        accountBalance(openingBalance, transactionTotalsByAccount(rows, upTo).get(accountId) ?? 0) *
+          100,
+      ) / 100;
+    const dates = ['2025-12-31', '2026-01-31', '2026-02-10', '2026-12-31'];
+
+    const balances = await (
+      await connectMcp(app, alice.session.id)
+    ).value<{ id: number; balance: number; history: { date: string; balance: number }[] }[]>(
+      'get_balances',
+      { dates },
+    );
+    const row = balances.find((candidate) => candidate.id === accountId)!;
+
+    expect(row.balance).toBe(expected());
+    expect(row.history).toEqual(dates.map((date) => ({ date, balance: expected(date) })));
   });
 
   it('answers a tool error for a malformed date', async () => {

@@ -1,5 +1,6 @@
 import type { Account, Transaction } from '@/core/data-access';
 import { bucketDateBoundaries, bucketKeysInRange, type Granularity } from '@/shared/utils';
+import { accountBalance } from './balance';
 
 export type AccountBalancePoint = {
   bucketKey: string;
@@ -9,7 +10,7 @@ export type AccountBalancePoint = {
 
 /**
  * One account's real bank balance as of each bucket's end date, across [from, to] (FR-ACC-3) —
- * `openingBalance + Σ amount`, i.e. `AccountsStore.balancesById` extended over time.
+ * `accountBalance` (TICKET-SOLID-09), i.e. `AccountsStore.balancesById` extended over time.
  *
  * Deliberately *not* net worth (TICKET-ACC-07): it takes no `JointLegContext` and never calls
  * `resolveContribution`, so a joint account's `ownershipShare`, a `neutral`-category partner
@@ -21,7 +22,8 @@ export type AccountBalancePoint = {
  * Single O(n log n) pass: sort this account's transactions once (balance is cumulative from account
  * inception, so pre-filtering to [from, to] would drop history), then walk a running total forward,
  * snapshotting it whenever the running date crosses a bucket boundary — avoids re-summing history
- * per bucket.
+ * per bucket. The running total at each bucket end is `transactionTotalsByAccount(rows, end)` for
+ * this account, computed incrementally.
  */
 export const computeAccountBalanceHistory = (
   transactions: Transaction[],
@@ -34,7 +36,7 @@ export const computeAccountBalanceHistory = (
     .filter((transaction) => transaction.accountId === account.id)
     .sort((a, b) => a.bookingDate.localeCompare(b.bookingDate));
 
-  let runningTotal = account.openingBalance;
+  let runningTotal = 0;
   let index = 0;
 
   return bucketKeysInRange(from, to, granularity).map((bucketKey) => {
@@ -45,6 +47,10 @@ export const computeAccountBalanceHistory = (
       index++;
     }
 
-    return { bucketKey, bucketEnd: end, balance: runningTotal };
+    return {
+      bucketKey,
+      bucketEnd: end,
+      balance: accountBalance(account.openingBalance, runningTotal),
+    };
   });
 };
