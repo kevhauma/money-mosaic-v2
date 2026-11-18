@@ -28,16 +28,16 @@ Every other IBAN comparison in the app strips spaces and upper-cases first. Rule
 
 ## Acceptance criteria
 
-- [ ] `counterpartyIban equals "BE68 5390 0754 7034"` matches a row with `BE68539007547034`. `equals "be68539007547034"` matches a row with `BE68 5390 0754 7034`.
-- [ ] `counterpartyIban contains "5390 0754"` matches `BE68539007547034`.
-- [ ] A `regex` condition on `counterpartyIban` behaves exactly as before.
-- [ ] `description` and `counterpartyName` conditions are unaffected: `description contains "a b"` still does not match `"ab"`.
-- [ ] `normalizeIban` is defined once, in `shared/iban.ts`. No copy remains in `src/` or `server/`, and `server/src/shared-module.spec.ts` passes (the module imports nothing).
-- [ ] The MCP `run_rules` tool applies an IBAN rule typed with spaces to a row stored without spaces (server spec).
-- [ ] Rows with `categoryManual: true` keep their category when the newly matching rule runs.
-- [ ] Unit tests in `rule-matching.spec.ts` cover the equals, contains, regex and non-IBAN cases above.
-- [ ] `ng lint`, `ng test`, `ng build --configuration development`, `npm --prefix server run lint`, `npm --prefix server run typecheck` and `npm run test:server` pass. Verified via the fallow skill and coding-conventions skill.
-- [ ] Browser check: a rule on `BE68 5390 0754 7034` categorises a row whose IBAN column shows `BE68539007547034` when "Run rules" is pressed.
+- [x] `counterpartyIban equals "BE68 5390 0754 7034"` matches a row with `BE68539007547034`. `equals "be68539007547034"` matches a row with `BE68 5390 0754 7034`. (`comparable` in `shared/rule-matching.ts` runs both sides of a `counterpartyIban` contains/equals through `normalizeIban`; `rule-matching.spec.ts` describe "counterpartyIban ignores spacing and case (TICKET-CAT-14)", "equals matches across spacing and case, both ways")
+- [x] `counterpartyIban contains "5390 0754"` matches `BE68539007547034`. (same describe, "contains matches a spaced fragment against a compact IBAN")
+- [x] A `regex` condition on `counterpartyIban` behaves exactly as before. (the `regex` branch is untouched and still tests the raw `fieldValue`; same describe, "regex still tests the raw stored value": `^BE68 5390` matches the spaced row, not the compact one)
+- [x] `description` and `counterpartyName` conditions are unaffected: `description contains "a b"` still does not match `"ab"`. (non-IBAN fields keep the old `toLowerCase()` path; same describe, "description and counterpartyName keep their spaces")
+- [x] `normalizeIban` is defined once, in `shared/iban.ts`. No copy remains in `src/` or `server/`, and `server/src/shared-module.spec.ts` passes (the module imports nothing). (moved there by TICKET-SRV-21; `src/app/shared/utils/iban.ts` only re-exports it; grep for `normalizeIban =` / `replace(/\s/g` finds no other definition; `shared/rule-matching.ts` imports it relatively as `./iban.js`; `npm run test:server` incl. `shared-module.spec.ts` green)
+- [x] The MCP `run_rules` tool applies an IBAN rule typed with spaces to a row stored without spaces (server spec). (`server/src/mcp/run-rules.spec.ts`, "applies an IBAN rule typed with spaces to a row stored without them (TICKET-CAT-14)")
+- [x] Rows with `categoryManual: true` keep their category when the newly matching rule runs. (`applyRules` still skips manual rows before matching; `rule-matching.spec.ts` describe "counterpartyIban ignores spacing and case (TICKET-CAT-14)", "applyRules leaves a manual row alone when a spaced IBAN rule newly matches it")
+- [x] Unit tests in `rule-matching.spec.ts` cover the equals, contains, regex and non-IBAN cases above. (`src/app/core/categorisation/rule-matching.spec.ts` describe "counterpartyIban ignores spacing and case (TICKET-CAT-14)", five cases, 33/33 in the file pass)
+- [x] `ng lint`, `ng test`, `ng build --configuration development`, `npm --prefix server run lint`, `npm --prefix server run typecheck` and `npm run test:server` pass. Verified via the fallow skill and coding-conventions skill. (2026-11-18: ng lint clean; ng test 356 files / 4251 tests green; dev build exit 0; server lint + typecheck clean; test:server 41 files / 533 tests green; `fallow dead-code --baseline` and `fallow health --complexity` both exit 0; diff keeps `shared/` import-free apart from the relative `./iban.js`)
+- [ ] Browser check: a rule on `BE68 5390 0754 7034` categorises a row whose IBAN column shows `BE68539007547034` when "Run rules" is pressed. — not ticked: browser check waived by the user for this batch (ran headless in ticket-worker); the same path is covered by `rule-matching.spec.ts` and the `run_rules` server spec
 
 ## Notes
 

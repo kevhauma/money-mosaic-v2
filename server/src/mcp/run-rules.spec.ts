@@ -197,6 +197,19 @@ describe('run_rules', () => {
     });
   });
 
+  it('applies an IBAN rule typed with spaces to a row stored without them (TICKET-CAT-14)', async () => {
+    const { app, alice, client } = await setup();
+    addRule(app, alice, 'iban', alice.fixtures.categoryId, {
+      conditions: [{ field: 'counterpartyIban', operator: 'equals', value: 'BE68 5390 0754 7034' }],
+    });
+    const row = addRow(app, alice, 'transfer', { counterpartyIban: 'BE68539007547034' });
+
+    const applied = await client.value<Applied>('run_rules', { confirm: true });
+
+    expect(applied.changed.map((change) => change.transactionId)).toEqual([row]);
+    expect(rowOf(app, row)?.categoryId).toBe(alice.fixtures.categoryId);
+  });
+
   it("reads and writes only the token user's rules and rows, and refuses another user's rule id", async () => {
     const { app, alice, bob, client } = await setup();
     addRule(app, bob, 'shop', bob.fixtures.categoryId);

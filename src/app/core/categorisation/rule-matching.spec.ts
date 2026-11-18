@@ -105,6 +105,48 @@ describe('conditionMatches: text operators', () => {
   });
 });
 
+describe('conditionMatches: counterpartyIban ignores spacing and case (TICKET-CAT-14)', () => {
+  const spaced = transaction({ counterpartyIban: 'BE68 5390 0754 7034' });
+  const compact = transaction({ counterpartyIban: 'BE68539007547034' });
+  const iban = (operator: 'contains' | 'equals' | 'regex', value: string) =>
+    ({ field: 'counterpartyIban', operator, value }) as const;
+
+  it('equals matches across spacing and case, both ways', () => {
+    expect(conditionMatches(compact, iban('equals', 'BE68 5390 0754 7034'))).toBe(true);
+    expect(conditionMatches(spaced, iban('equals', 'be68539007547034'))).toBe(true);
+    expect(conditionMatches(compact, iban('equals', 'BE68 5390 0754 7035'))).toBe(false);
+  });
+
+  it('contains matches a spaced fragment against a compact IBAN', () => {
+    expect(conditionMatches(compact, iban('contains', '5390 0754'))).toBe(true);
+    expect(conditionMatches(spaced, iban('contains', '53900754'))).toBe(true);
+  });
+
+  it('regex still tests the raw stored value', () => {
+    expect(conditionMatches(spaced, iban('regex', '^BE68 5390'))).toBe(true);
+    expect(conditionMatches(compact, iban('regex', '^BE68 5390'))).toBe(false);
+  });
+
+  it('description and counterpartyName keep their spaces', () => {
+    const row = transaction({ rawDescription: 'ab', counterpartyName: 'ab' });
+    expect(
+      conditionMatches(row, { field: 'description', operator: 'contains', value: 'a b' }),
+    ).toBe(false);
+    expect(
+      conditionMatches(row, { field: 'counterpartyName', operator: 'equals', value: 'a b' }),
+    ).toBe(false);
+  });
+
+  it('applyRules leaves a manual row alone when a spaced IBAN rule newly matches it', () => {
+    const ibanRule = rule({ id: 7, conditions: [iban('equals', 'BE68 5390 0754 7034')] });
+    const rows = [
+      transaction({ id: 1, categoryId: 2 }),
+      transaction({ id: 2, categoryId: 2, categoryManual: true }),
+    ];
+    expect(applyRules(rows, [ibanRule])).toEqual([{ id: 1, categoryId: 1, ruleId: 7 }]);
+  });
+});
+
 describe('conditionMatches: numeric operators', () => {
   it('supports >, <, and equals on amount', () => {
     const txn = transaction({ amount: -42.5 });

@@ -1,4 +1,5 @@
 import type { Rule, RuleCondition, Transaction } from './entities.js';
+import { normalizeIban } from './iban.js';
 
 export const OPERATORS_BY_FIELD: Record<RuleCondition['field'], RuleCondition['operator'][]> = {
   description: ['contains', 'equals', 'regex'],
@@ -41,6 +42,10 @@ const compileRegex = (value: RuleCondition['value']): RegExp | null => {
   }
 };
 
+/** IBANs compare without spaces or case, like every other IBAN comparison (TICKET-CAT-14); regex keeps the raw value. */
+const comparable = (value: unknown, field: RuleCondition['field']): string =>
+  field === 'counterpartyIban' ? normalizeIban(String(value)) : String(value).toLowerCase();
+
 /**
  * `compiledRegex` lets a pass-level caller (`prepareRules`) supply an already-compiled pattern so a
  * bulk pass never re-runs `new RegExp` per transaction (TICKET-PERF-02); pass `undefined` to compile
@@ -53,11 +58,13 @@ const evaluateCondition = (
 ): boolean => {
   switch (condition.operator) {
     case 'contains':
-      return String(actual).toLowerCase().includes(String(condition.value).toLowerCase());
+      return comparable(actual, condition.field).includes(
+        comparable(condition.value, condition.field),
+      );
     case 'equals':
       return typeof actual === 'number'
         ? actual === Number(condition.value)
-        : String(actual).toLowerCase() === String(condition.value).toLowerCase();
+        : comparable(actual, condition.field) === comparable(condition.value, condition.field);
     case 'regex': {
       const regex = compiledRegex !== undefined ? compiledRegex : compileRegex(condition.value);
       return regex ? regex.test(String(actual)) : false;

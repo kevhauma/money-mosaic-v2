@@ -1695,4 +1695,11 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
     title: 'Copy token and Copy command work when you open the app by its home-network address',
     area: 'MCP',
   },
+  {
+    date: '2026-11-18',
+    release: 'unreleased',
+    ticketIds: ['TICKET-CAT-14'],
+    title: 'Rules on a counterparty IBAN match however the bank spaced it',
+    area: 'Categories',
+  },
 ];
