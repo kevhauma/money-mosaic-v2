@@ -81,8 +81,9 @@ import { transfers } from '../schema/transfers.js';
  * schema left to compare against. 17 is TICKET-SRV-10's `uiPreferences`, a table the document now
  * carries; a v16 backup simply arrives without it, which reads as the unwritten row it was. 18 is
  * TICKET-TRF-07's `rejectedTransferPairs`; an older backup arrives with no rejections, as it had none.
+ * 19 is TICKET-WRAP-04's `uiPreferences.wrappedLastViewed`; an older backup reads it as never seen.
  */
-export const DATA_SCHEMA_VERSION = 18;
+export const DATA_SCHEMA_VERSION = 19;
 
 /** Columns the server computes, which are neither exported nor accepted back (`ParseOptions`). */
 const derivedOf = (table: PerUserTable): readonly string[] =>

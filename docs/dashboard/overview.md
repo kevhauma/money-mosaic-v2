@@ -2,7 +2,7 @@
 
 Every ticket for this area, whichever release shipped it. This file is an **index**: the build order, dependency notes and scope decisions for a given release live in that release's own overview under [docs/releases/](../releases/), linked from each ticket's **Released in** line.
 
-**54 tickets** — 46 done, 1 won't do, 7 open.
+**55 tickets** — 46 done, 1 won't do, 8 open.
 
 - [x] [TICKET-STAT-01](./tickets/TICKET-STAT-01-custom-range-enable.md) — ~~Enable custom range when "Custom" preset is selected (bug)~~ · _v1.0 Foundation_
 - [x] [TICKET-STAT-02](./tickets/TICKET-STAT-02-per-account-networth.md) — Account balance-history charts (detail + overview) · _v1.0 Foundation_
@@ -58,3 +58,4 @@ Every ticket for this area, whichever release shipped it. This file is an **inde
 - [x] [TICKET-STAT-52](./tickets/TICKET-STAT-52-trend-chart-label-encoding.md) — Fix the double-encoded trend-chart label (bug fix, NFR-A11Y-1 — `trend-chart-panel.component.ts` holds mojibake `â€“` in its aria-label) — independent · _unreleased_
 - [x] [TICKET-STAT-53](./tickets/TICKET-STAT-53-all-time-range-derived-and-reset.md) — "All time" follows the data and resets on sign-out (bug fix, FR-STAT-7 — the range is frozen into absolute dates when picked, and `RangeStore` is exempt from the sign-out reset) — independent · _unreleased_
 - [x] [TICKET-STAT-54](./tickets/TICKET-STAT-54-top-transactions-skip-nullified.md) — The top-transactions card skips nullified rows (bug fix, FR-STAT-12 — `computeTopTransactions` never reads `nullified`) — independent · _unreleased_
+- [ ] [TICKET-STAT-55](./tickets/TICKET-STAT-55-top-transactions-joint-share.md) — Biggest transactions ignore joint-account shares and stats exclusions (bug fix, FR-STAT-12 — `computeTopTransactions` filters on its own instead of `classifyForStats`) — independent, can ship any time · _unreleased_

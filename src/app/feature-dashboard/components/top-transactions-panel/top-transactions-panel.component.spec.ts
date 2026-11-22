@@ -1,8 +1,13 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { vi } from 'vitest';
-import { CategoriesRepository, type Category } from '@/core/data-access';
-import { CategoriesStore, RangeStore, TransactionsStore } from '@/core/state';
+import {
+  AccountsRepository,
+  CategoriesRepository,
+  type Account,
+  type Category,
+} from '@/core/data-access';
+import { AccountsStore, CategoriesStore, RangeStore, TransactionsStore } from '@/core/state';
 import { TopTransactionsPanelComponent } from './top-transactions-panel.component';
 import { withCleanFormatSettings } from '@/shared/utils/format-settings.testing';
 import { provideFakeApi } from '@/core/data-access/fake-api.testing';
@@ -15,6 +20,19 @@ const groceries: Category = {
   icon: 'shopping-cart',
   archived: false,
   isSystem: false,
+};
+
+const jointAccount: Account = {
+  id: 2,
+  name: 'Joint',
+  type: 'joint',
+  currency: 'EUR',
+  openingBalance: 0,
+  openingBalanceDate: '2026-01-01',
+  color: '#000000',
+  icon: 'users',
+  archived: false,
+  ownershipShare: 0.5,
 };
 
 describe('TopTransactionsPanelComponent', () => {
@@ -35,6 +53,10 @@ describe('TopTransactionsPanelComponent', () => {
           // CategoriesStore self-hydrates on injection (TICKET-PERF-07); tests seed via addCategory.
           useValue: { add: vi.fn().mockResolvedValue(1), getAll: vi.fn().mockResolvedValue([]) },
         },
+        {
+          provide: AccountsRepository,
+          useValue: { getAll: vi.fn().mockResolvedValue([jointAccount]) },
+        },
       ],
     }).compileComponents();
 
@@ -43,6 +65,7 @@ describe('TopTransactionsPanelComponent', () => {
     // before each test's `addMany` seeds local state — otherwise the panel would show its loading
     // skeleton instead of the real content (TICKET-PERF-05).
     await TestBed.inject(TransactionsStore).hydrate();
+    await TestBed.inject(AccountsStore).hydrate();
 
     fixture = TestBed.createComponent(TopTransactionsPanelComponent);
     await fixture.whenStable();
@@ -93,6 +116,39 @@ describe('TopTransactionsPanelComponent', () => {
 
     const rows = fixture.nativeElement.querySelectorAll('a');
     expect(rows[0].textContent).toContain('Appliance store');
+  });
+
+  it("ranks a joint expense at the user's share and shows the booked amount beside it (TICKET-STAT-55)", () => {
+    TestBed.inject(TransactionsStore).addMany([
+      {
+        id: 1,
+        accountId: jointAccount.id!,
+        bookingDate: '2026-07-05',
+        amount: -1000,
+        currency: 'EUR',
+        rawDescription: 'Shared sofa',
+        fingerprint: 'fp-1',
+        createdAt: '2026-07-05T00:00:00.000Z',
+      },
+      {
+        id: 2,
+        accountId: 1,
+        bookingDate: '2026-07-06',
+        amount: -700,
+        currency: 'EUR',
+        rawDescription: 'Own laptop',
+        fingerprint: 'fp-2',
+        createdAt: '2026-07-06T00:00:00.000Z',
+      },
+    ]);
+
+    fixture.detectChanges();
+
+    const rows = fixture.nativeElement.querySelectorAll('a');
+    expect(rows[0].textContent).toContain('Own laptop');
+    expect(rows[0].textContent).not.toContain(' of ');
+    expect(rows[1].textContent).toContain('Shared sofa');
+    expect(rows[1].textContent).toMatch(/€500,00\s+of\s+\S*€1\.000,00/);
   });
 
   it('excludes income transactions from the list', async () => {

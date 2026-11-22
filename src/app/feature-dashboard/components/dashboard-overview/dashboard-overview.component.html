@@ -27,6 +27,9 @@
   }
 </mm-page-header>
 
+<!-- Seasonal year-wrapped nudge (TICKET-WRAP-03); renders nothing outside Dec–Feb or once seen. -->
+<app-wrapped-banner />
+
 <!-- Nothing below the header can be believed until these stores have loaded (TICKET-SRV-06):
      `hasNoTransactions` is false while `TransactionsStore` is still empty-because-unread, so
      without this gate a failed hydration renders the "No transactions yet" invitation to import. -->

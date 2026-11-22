@@ -18,7 +18,7 @@ import {
 } from '@ngrx/signals/entities';
 import { LoansRepository, type Loan, type Transaction } from '@/core/data-access';
 import { computeLoanProgress, type LoanProgress } from '@/core/loans';
-import { TransactionsStore } from '@/core/state';
+import { TransactionsStore } from './transactions.store';
 import { sortedBySortOrder, withArchivable } from '@/shared/utils';
 import { createHydration, registerStoreReset, withHydrationState } from '@/core/store-reset';
 

@@ -13,7 +13,7 @@ import { hydrationOf } from '@/shared/utils';
 import { loanCardVmFor, type LoanCardVm } from '../../loan-card-vm';
 import { LoanCardComponent } from '../loan-card/loan-card.component';
 import { LoanFormComponent, type LoanFormValue } from '../loan-form/loan-form.component';
-import { LoansStore } from '../../loans.store';
+import { LoansStore } from '@/core/state';
 
 /**
  * The `/loans` page container (TICKET-LOAN-02/03/06) — a card per active loan (type badge, payoff

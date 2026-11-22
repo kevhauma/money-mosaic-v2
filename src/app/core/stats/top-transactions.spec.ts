@@ -1,4 +1,5 @@
-import type { Transaction } from '@/core/data-access';
+import type { Account, Category, Transaction } from '@/core/data-access';
+import type { StatsMode } from './classify-for-stats';
 import { computeTopTransactions, DEFAULT_TOP_TRANSACTIONS_LIMIT } from './top-transactions';
 
 const transaction = (overrides: Partial<Transaction> = {}): Transaction => ({
@@ -13,29 +14,82 @@ const transaction = (overrides: Partial<Transaction> = {}): Transaction => ({
   ...overrides,
 });
 
+const JOINT_ACCOUNT_ID = 2;
+const NEUTRAL_CATEGORY_ID = 7;
+
+const accountsById = new Map<number, Account>([
+  [
+    JOINT_ACCOUNT_ID,
+    {
+      id: JOINT_ACCOUNT_ID,
+      name: 'Joint',
+      type: 'joint',
+      currency: 'EUR',
+      openingBalance: 0,
+      openingBalanceDate: '2026-01-01',
+      color: '#000000',
+      icon: 'users',
+      archived: false,
+      ownershipShare: 0.5,
+    },
+  ],
+]);
+
+const categoriesById = new Map<number, Category>([
+  [
+    NEUTRAL_CATEGORY_ID,
+    {
+      id: NEUTRAL_CATEGORY_ID,
+      name: 'Reimbursable',
+      kind: 'neutral',
+      color: '#000000',
+      icon: 'scale',
+      archived: false,
+      isSystem: false,
+    },
+  ],
+]);
+
+const top = (
+  transactions: Transaction[],
+  {
+    ownSavingsIbans = new Set<string>(),
+    limit,
+    mode,
+  }: { ownSavingsIbans?: ReadonlySet<string>; limit?: number; mode?: StatsMode } = {},
+) =>
+  computeTopTransactions(
+    transactions,
+    '2026-07-01',
+    '2026-07-31',
+    ownSavingsIbans,
+    categoriesById,
+    accountsById,
+    limit,
+    mode,
+  );
+
+const ids = (entries: ReturnType<typeof top>) => entries.map(({ transaction }) => transaction.id);
+
 describe('computeTopTransactions', () => {
-  it('sorts by absolute amount descending', () => {
+  it('sorts by amount descending', () => {
     const transactions = [
       transaction({ id: 1, amount: -30 }),
       transaction({ id: 2, amount: -800 }),
       transaction({ id: 3, amount: -100 }),
     ];
 
-    const result = computeTopTransactions(transactions, '2026-07-01', '2026-07-31');
-
-    expect(result.map((t) => t.id)).toEqual([2, 3, 1]);
+    expect(ids(top(transactions))).toEqual([2, 3, 1]);
   });
 
-  it('breaks ties on equal absolute amount by booking date descending (most recent first)', () => {
+  it('breaks ties on equal amount by booking date descending (most recent first)', () => {
     const transactions = [
       transaction({ id: 1, amount: -100, bookingDate: '2026-07-05' }),
       transaction({ id: 2, amount: -100, bookingDate: '2026-07-20' }),
       transaction({ id: 3, amount: -100, bookingDate: '2026-07-12' }),
     ];
 
-    const result = computeTopTransactions(transactions, '2026-07-01', '2026-07-31');
-
-    expect(result.map((t) => t.id)).toEqual([2, 3, 1]);
+    expect(ids(top(transactions))).toEqual([2, 3, 1]);
   });
 
   it('excludes income (positive amount) transactions', () => {
@@ -44,25 +98,15 @@ describe('computeTopTransactions', () => {
       transaction({ id: 2, amount: -50 }),
     ];
 
-    const result = computeTopTransactions(transactions, '2026-07-01', '2026-07-31');
-
-    expect(result.map((t) => t.id)).toEqual([2]);
+    expect(ids(top(transactions))).toEqual([2]);
   });
 
   it('excludes a zero-amount transaction', () => {
-    const transactions = [transaction({ id: 1, amount: 0 })];
-
-    const result = computeTopTransactions(transactions, '2026-07-01', '2026-07-31');
-
-    expect(result).toEqual([]);
+    expect(top([transaction({ id: 1, amount: 0 })])).toEqual([]);
   });
 
   it('excludes transfer-linked transactions', () => {
-    const transactions = [transaction({ id: 1, amount: -500, transferId: 9 })];
-
-    const result = computeTopTransactions(transactions, '2026-07-01', '2026-07-31');
-
-    expect(result).toEqual([]);
+    expect(top([transaction({ id: 1, amount: -500, transferId: 9 })])).toEqual([]);
   });
 
   it('excludes movements to an own savings account', () => {
@@ -71,22 +115,11 @@ describe('computeTopTransactions', () => {
       transaction({ id: 2, amount: -20, counterpartyIban: 'BE00SHOP' }),
     ];
 
-    const result = computeTopTransactions(
-      transactions,
-      '2026-07-01',
-      '2026-07-31',
-      new Set(['BE00SAVINGS']),
-    );
-
-    expect(result.map((t) => t.id)).toEqual([2]);
+    expect(ids(top(transactions, { ownSavingsIbans: new Set(['BE00SAVINGS']) }))).toEqual([2]);
   });
 
   it('excludes transactions outside the date range', () => {
-    const transactions = [transaction({ id: 1, amount: -500, bookingDate: '2026-06-01' })];
-
-    const result = computeTopTransactions(transactions, '2026-07-01', '2026-07-31');
-
-    expect(result).toEqual([]);
+    expect(top([transaction({ id: 1, amount: -500, bookingDate: '2026-06-01' })])).toEqual([]);
   });
 
   it('defaults to the top 5 when no limit is given', () => {
@@ -94,10 +127,10 @@ describe('computeTopTransactions', () => {
       transaction({ id: i + 1, amount: -(i + 1) * 10 }),
     );
 
-    const result = computeTopTransactions(transactions, '2026-07-01', '2026-07-31');
+    const result = top(transactions);
 
     expect(result).toHaveLength(DEFAULT_TOP_TRANSACTIONS_LIMIT);
-    expect(result.map((t) => t.id)).toEqual([8, 7, 6, 5, 4]);
+    expect(ids(result)).toEqual([8, 7, 6, 5, 4]);
   });
 
   it('respects a custom limit', () => {
@@ -107,53 +140,70 @@ describe('computeTopTransactions', () => {
       transaction({ id: 3, amount: -80 }),
     ];
 
-    const result = computeTopTransactions(transactions, '2026-07-01', '2026-07-31', new Set(), 2);
-
-    expect(result.map((t) => t.id)).toEqual([1, 2]);
+    expect(ids(top(transactions, { limit: 2 }))).toEqual([1, 2]);
   });
 
-  it("keeps transfer legs and savings movements under 'cashflow' (TICKET-ACC-14)", () => {
+  it("ranks a joint expense at the user's share under 'share' (TICKET-STAT-55)", () => {
+    const transactions = [
+      transaction({ id: 1, accountId: JOINT_ACCOUNT_ID, amount: -1000 }),
+      transaction({ id: 2, amount: -700 }),
+    ];
+
+    expect(top(transactions)).toEqual([
+      { transaction: transactions[1], amount: 700 },
+      { transaction: transactions[0], amount: 500 },
+    ]);
+  });
+
+  it("ranks a joint expense at its full booked amount under 'raw'", () => {
+    const transactions = [
+      transaction({ id: 1, accountId: JOINT_ACCOUNT_ID, amount: -1000 }),
+      transaction({ id: 2, amount: -700 }),
+    ];
+
+    expect(top(transactions, { mode: 'raw' })).toEqual([
+      { transaction: transactions[0], amount: 1000 },
+      { transaction: transactions[1], amount: 700 },
+    ]);
+  });
+
+  it("never lists a nullified row, in any mode, 'cashflow' included (TICKET-STAT-54)", () => {
+    const transactions = [
+      transaction({ id: 1, amount: -900, nullified: true }),
+      transaction({ id: 2, amount: -20 }),
+    ];
+
+    for (const mode of ['share', 'raw', 'cashflow'] as const) {
+      expect(ids(top(transactions, { mode }))).toEqual([2]);
+    }
+  });
+
+  it('never lists a neutral-category row on the Dashboard', () => {
+    const transactions = [
+      transaction({ id: 1, amount: -900, categoryId: NEUTRAL_CATEGORY_ID }),
+      transaction({ id: 2, amount: -20 }),
+    ];
+
+    expect(ids(top(transactions))).toEqual([2]);
+    expect(ids(top(transactions, { mode: 'raw' }))).toEqual([2]);
+  });
+
+  it("keeps transfer legs, savings movements and the full joint amount under 'cashflow' (TICKET-ACC-14)", () => {
     const savingsIban = 'BE68539007547034';
     const transactions = [
       transaction({ id: 1, amount: -30 }),
       transaction({ id: 2, amount: -1200, transferId: 9 }),
       transaction({ id: 3, amount: -500, counterpartyIban: savingsIban }),
+      transaction({ id: 4, accountId: JOINT_ACCOUNT_ID, amount: -100 }),
     ];
-    const savings = new Set([savingsIban]);
+    const ownSavingsIbans = new Set([savingsIban]);
 
-    expect(
-      computeTopTransactions(transactions, '2026-07-01', '2026-07-31', savings).map((t) => t.id),
-    ).toEqual([1]);
-    expect(
-      computeTopTransactions(
-        transactions,
-        '2026-07-01',
-        '2026-07-31',
-        savings,
-        DEFAULT_TOP_TRANSACTIONS_LIMIT,
-        'cashflow',
-      ).map((t) => t.id),
-    ).toEqual([2, 3, 1]);
-  });
-
-  it("drops nullified rows in every mode, 'cashflow' included (TICKET-STAT-54)", () => {
-    const transactions = [
-      transaction({ id: 1, amount: -1200, nullified: true }),
-      transaction({ id: 2, amount: -80 }),
-    ];
-
-    expect(
-      computeTopTransactions(transactions, '2026-07-01', '2026-07-31').map((t) => t.id),
-    ).toEqual([2]);
-    expect(
-      computeTopTransactions(
-        transactions,
-        '2026-07-01',
-        '2026-07-31',
-        new Set(),
-        DEFAULT_TOP_TRANSACTIONS_LIMIT,
-        'cashflow',
-      ).map((t) => t.id),
-    ).toEqual([2]);
+    expect(ids(top(transactions, { ownSavingsIbans }))).toEqual([4, 1]);
+    expect(top(transactions, { ownSavingsIbans, mode: 'cashflow' })).toEqual([
+      { transaction: transactions[1], amount: 1200 },
+      { transaction: transactions[2], amount: 500 },
+      { transaction: transactions[3], amount: 100 },
+      { transaction: transactions[0], amount: 30 },
+    ]);
   });
 });

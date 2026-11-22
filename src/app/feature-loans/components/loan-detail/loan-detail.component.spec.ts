@@ -12,8 +12,7 @@ import {
 } from '@/core/data-access';
 import { AppErrorHandler, FailureNoticeService } from '@/core/failure-notice';
 import { ApiError, ServerUnreachableError } from '@/core/server-status';
-import { TransactionsStore } from '@/core/state';
-import { LoansStore } from '../../loans.store';
+import { LoansStore, TransactionsStore } from '@/core/state';
 import { LoanAmortizationTableComponent } from '../loan-amortization-table/loan-amortization-table.component';
 import { LoanBalanceChartComponent } from '../loan-balance-chart/loan-balance-chart.component';
 import { LoanCompositionChartComponent } from '../loan-composition-chart/loan-composition-chart.component';

@@ -10,6 +10,7 @@ import {
   ForecastSettingsStore,
   GoalsStore,
   ImportBatchesStore,
+  LoansStore,
   TransactionsStore,
   TransferSettingsStore,
   TransfersStore,
@@ -22,7 +23,6 @@ import { CategoryComparisonSettingsStore } from '@/feature-dashboard/category-co
 import { DashboardLayoutSettingsStore } from '@/feature-dashboard/dashboard-layout-settings.store';
 import { MappingProfilesStore } from '@/feature-import/mapping-profiles.store';
 import { IncomeStore } from '@/feature-income/income.store';
-import { LoansStore } from '@/feature-loans/loans.store';
 import { RecurringSeriesStore } from '@/feature-recurring/recurring-series.store';
 
 /**
@@ -59,6 +59,7 @@ const HYDRATING_STORES = {
   'core/state/forecast-settings.store.ts': ForecastSettingsStore,
   'core/state/goals.store.ts': GoalsStore,
   'core/state/import-batches.store.ts': ImportBatchesStore,
+  'core/state/loans.store.ts': LoansStore,
   'core/state/transactions.store.ts': TransactionsStore,
   'core/state/transfer-settings.store.ts': TransferSettingsStore,
   'core/state/transfers.store.ts': TransfersStore,
@@ -69,7 +70,6 @@ const HYDRATING_STORES = {
   'feature-dashboard/dashboard-layout-settings.store.ts': DashboardLayoutSettingsStore,
   'feature-import/mapping-profiles.store.ts': MappingProfilesStore,
   'feature-income/income.store.ts': IncomeStore,
-  'feature-loans/loans.store.ts': LoansStore,
   'feature-recurring/recurring-series.store.ts': RecurringSeriesStore,
 };
 

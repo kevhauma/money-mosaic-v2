@@ -10,8 +10,7 @@ import {
   type Transaction,
 } from '@/core/data-access';
 import { ApiError, ServerUnreachableError } from '@/core/server-status';
-import { TransactionsStore } from '@/core/state';
-import { LoansStore } from '../../loans.store';
+import { LoansStore, TransactionsStore } from '@/core/state';
 import { LoanFormComponent } from '../loan-form/loan-form.component';
 import { LoansOverviewComponent } from './loans-overview.component';
 

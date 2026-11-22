@@ -328,4 +328,6 @@ export type UiPreferences = {
   hasVisited: boolean | undefined;
   /** Separate from `hasVisited`: the reminder waits for an account that holds transactions. */
   backupReminderDismissed: boolean | undefined;
+  /** ISO date year wrapped was last seen; hides the Dashboard banner for that edition (TICKET-WRAP-04). */
+  wrappedLastViewed: string | undefined;
 };

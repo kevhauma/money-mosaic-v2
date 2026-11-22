@@ -42,6 +42,11 @@ describe('UiPreferencesRepository', () => {
       () => repository().setBackupReminderDismissed(true),
       { backupReminderDismissed: true },
     ],
+    [
+      'setWrappedLastViewed',
+      () => repository().setWrappedLastViewed('2026-12-05'),
+      { wrappedLastViewed: '2026-12-05' },
+    ],
   ])('%s patches only its own field', async (_name, call, body) => {
     expect(await callApi(call, { method: 'PATCH', url: PATH, body }, DEFAULT_UI_PREFERENCES)).toBe(
       1,

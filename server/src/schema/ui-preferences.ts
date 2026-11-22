@@ -32,6 +32,8 @@ export const uiPreferences = sqliteTable(
     hasVisited: integer('hasVisited', { mode: 'boolean' }),
     /** Been told where this account's data lives and who backs it up (TICKET-PUB-04). */
     backupReminderDismissed: integer('backupReminderDismissed', { mode: 'boolean' }),
+    /** ISO date `/wrapped` was last opened or its banner dismissed — hides that edition's banner (TICKET-WRAP-04). */
+    wrappedLastViewed: text('wrappedLastViewed'),
   },
   (table) => [inList('uiPreferences_themeStyle_check', table.themeStyle, THEME_STYLE_IDS)],
 );

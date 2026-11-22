@@ -249,7 +249,7 @@ const median = (values: readonly number[]): number =>
   medianOfSorted([...values].sort((a, b) => a - b));
 
 /** Lowercased, whitespace-collapsed — "SPOTIFY  AB" and "Spotify AB" are the same counterparty. */
-const normalizeText = (value: string | undefined): string =>
+export const normalizeText = (value: string | undefined): string =>
   (value ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
 
 /**

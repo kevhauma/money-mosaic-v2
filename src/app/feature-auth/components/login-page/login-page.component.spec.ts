@@ -121,7 +121,13 @@ describe('LoginPageComponent', () => {
     await submit();
     expect(navigateByUrl).not.toHaveBeenCalled();
 
-    answer({ id: 1, themeStyle: 'cyberpunk', hasVisited: true, backupReminderDismissed: true });
+    answer({
+      id: 1,
+      themeStyle: 'cyberpunk',
+      hasVisited: true,
+      backupReminderDismissed: true,
+      wrappedLastViewed: undefined,
+    });
     await vi.waitFor(() => expect(navigateByUrl).toHaveBeenCalledWith('/dashboard'));
   });
 

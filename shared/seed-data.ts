@@ -185,6 +185,7 @@ export const DEFAULT_UI_PREFERENCES: UiPreferences = {
   themeStyle: undefined,
   hasVisited: undefined,
   backupReminderDismissed: undefined,
+  wrappedLastViewed: undefined,
 };
 
 /*

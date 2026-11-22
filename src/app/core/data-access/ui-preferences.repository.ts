@@ -31,6 +31,9 @@ export class UiPreferencesRepository {
   setBackupReminderDismissed = (backupReminderDismissed: boolean): Promise<number> =>
     this.patch({ backupReminderDismissed });
 
+  setWrappedLastViewed = (wrappedLastViewed: string): Promise<number> =>
+    this.patch({ wrappedLastViewed });
+
   /** The one request every setter makes, kept private for the reason `AppSettingsRepository` gives. */
   private patch(changes: Partial<UiPreferences>): Promise<number> {
     return this.api.patch<UiPreferences>(PATH, changes).then(() => 1);

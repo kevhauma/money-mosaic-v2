@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 import { DEFAULT_APP_SETTINGS } from '@/core/data-access';
 import { AppSettingsStore } from '@/core/state';
@@ -12,7 +13,7 @@ const APP_SETTINGS_URL = '/api/settings/appSettings';
 describe('SettingsReportingSectionComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      providers: [...provideFakeApi()],
+      providers: [...provideFakeApi(), provideRouter([])],
       imports: [SettingsReportingSectionComponent],
     }).compileComponents();
   });
@@ -114,5 +115,29 @@ describe('SettingsReportingSectionComponent', () => {
 
     expect(readSpan()).not.toBe(januarySpan);
     expect(readSpan()).toMatch(/^July \d{4} – June \d{4}$/);
+  });
+
+  describe('the year-wrapped link (TICKET-WRAP-03)', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    const wrappedLink = (today: string): HTMLAnchorElement => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(`${today}T12:00:00Z`));
+      return render().querySelector('a[href="/wrapped"]') as HTMLAnchorElement;
+    };
+
+    it('names the current year in December, the partial edition', () => {
+      expect(wrappedLink('2026-12-05').textContent?.trim()).toBe('Year wrapped — 2026');
+    });
+
+    it('names the previous year in every other month, mid-summer included', () => {
+      expect(wrappedLink('2026-07-15').textContent?.trim()).toBe('Year wrapped — 2025');
+    });
+
+    it('names the previous year in January', () => {
+      expect(wrappedLink('2027-01-02').textContent?.trim()).toBe('Year wrapped — 2026');
+    });
   });
 });

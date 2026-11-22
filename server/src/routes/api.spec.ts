@@ -176,6 +176,7 @@ const ENDPOINTS: Record<string, Record<string, Endpoint>> = {
     'setThemeStyle',
     'setHasVisited',
     'setBackupReminderDismissed',
+    'setWrappedLastViewed',
   ]),
 };
 

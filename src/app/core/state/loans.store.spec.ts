@@ -7,7 +7,7 @@ import {
   type Transaction,
 } from '@/core/data-access';
 import { computeLoanProgress } from '@/core/loans';
-import { TransactionsStore } from '@/core/state';
+import { TransactionsStore } from './transactions.store';
 import { LoansStore } from './loans.store';
 import { provideFakeApi } from '@/core/data-access/fake-api.testing';
 

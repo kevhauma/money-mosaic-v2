@@ -18,7 +18,10 @@ type TopTransactionVm = {
   description: string;
   categoryName: string;
   categoryColor: string;
+  /** The amount it ranks at — the user's share of a joint row on the Dashboard. */
   formattedAmount: string;
+  /** The booked amount, only when it differs from `formattedAmount` ("€500 of €1,000", TICKET-STAT-55). */
+  formattedBookedAmount: string | null;
   queryParams: Record<string, string>;
 };
 
@@ -56,7 +59,7 @@ export class TopTransactionsPanelComponent {
   protected readonly entries = computed<TopTransactionVm[]>(() => {
     const categoriesById = this.statsStore.categoriesById();
 
-    return this.statsStore.topTransactions().map((transaction) => {
+    return this.statsStore.topTransactions().map(({ transaction, amount }) => {
       const category =
         transaction.categoryId != null ? categoriesById.get(transaction.categoryId) : undefined;
 
@@ -66,7 +69,9 @@ export class TopTransactionsPanelComponent {
         description: transaction.counterpartyName ?? transaction.rawDescription,
         categoryName: category?.name ?? 'Uncategorised',
         categoryColor: category?.color ?? UNCATEGORISED_COLOR,
-        formattedAmount: formatCurrency(transaction.amount),
+        formattedAmount: formatCurrency(-amount),
+        formattedBookedAmount:
+          amount === -transaction.amount ? null : formatCurrency(transaction.amount),
         queryParams: buildTransactionDrilldownParams({
           from: transaction.bookingDate,
           to: transaction.bookingDate,

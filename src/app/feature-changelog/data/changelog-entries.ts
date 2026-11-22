@@ -1752,4 +1752,27 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
     title: 'An empty Loans page says what to do now, with its own Add loan button',
     area: 'Loans',
   },
+  {
+    date: '2026-11-22',
+    release: 'unreleased',
+    ticketIds: ['TICKET-WRAP-01', 'TICKET-WRAP-02', 'TICKET-WRAP-03'],
+    title: 'Your year in money, wrapped up one card at a time',
+    area: 'Year Wrapped',
+    details: [
+      'Money in and out, your savings rate and how it compares with the year before',
+      'Your top categories, biggest expense, favourite merchant and busiest and quietest months',
+      'How your net worth moved and how much loan you paid off',
+      'Step through it with Next and Back or the arrow keys, or skip straight to the summary',
+      'In December it shows the year so far; from January it shows the finished year',
+      'A Dashboard banner says when it is ready, and Settings, Reporting always links to it',
+      'Privacy mode blurs every amount on it',
+    ],
+  },
+  {
+    date: '2026-11-22',
+    release: 'unreleased',
+    ticketIds: ['TICKET-STAT-55'],
+    title: 'Biggest transactions on the Dashboard count only your share of joint-account payments',
+    area: 'Dashboard',
+  },
 ];

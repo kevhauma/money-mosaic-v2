@@ -19,11 +19,21 @@
                 {{ entry.bookingDate }} · {{ entry.categoryName }}
               </mm-text>
             </span>
-            <mm-text weight="medium" color="money-negative" class="shrink-0 text-sm">
-              <mm-privacy-blur [blurred]="privacyMode()">{{
-                entry.formattedAmount
-              }}</mm-privacy-blur>
-            </mm-text>
+            <span class="flex shrink-0 flex-col items-end">
+              <mm-text weight="medium" color="money-negative" class="text-sm">
+                <mm-privacy-blur [blurred]="privacyMode()">{{
+                  entry.formattedAmount
+                }}</mm-privacy-blur>
+              </mm-text>
+              @if (entry.formattedBookedAmount) {
+                <mm-text class="text-xs text-base-content/60">
+                  of
+                  <mm-privacy-blur [blurred]="privacyMode()">{{
+                    entry.formattedBookedAmount
+                  }}</mm-privacy-blur>
+                </mm-text>
+              }
+            </span>
           </a>
         </li>
       }

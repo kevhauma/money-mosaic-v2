@@ -68,6 +68,8 @@ export class UiPreferencesService {
   readonly backupReminderDismissed = computed(
     () => this.preferences().backupReminderDismissed ?? false,
   );
+  /** ISO date year wrapped was last seen, `undefined` for never (TICKET-WRAP-04). */
+  readonly wrappedLastViewed = computed(() => this.preferences().wrappedLastViewed);
 
   constructor() {
     inject(StoreResetService).register(
@@ -105,6 +107,13 @@ export class UiPreferencesService {
   dismissBackupReminder(): Promise<void> {
     return this.write({ backupReminderDismissed: true }, () =>
       this.repository.setBackupReminderDismissed(true),
+    );
+  }
+
+  /** Stamps the day `/wrapped` was seen — what hides the Dashboard banner for that edition. */
+  markWrappedViewed(today: string): Promise<void> {
+    return this.write({ wrappedLastViewed: today }, () =>
+      this.repository.setWrappedLastViewed(today),
     );
   }
 

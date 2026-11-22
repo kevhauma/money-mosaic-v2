@@ -21,6 +21,7 @@ export const fakeUiPreferences = (stored: Partial<UiPreferences> = {}) => {
     setThemeStyle: vi.fn(() => Promise.resolve(1)),
     setHasVisited: vi.fn(() => Promise.resolve(1)),
     setBackupReminderDismissed: vi.fn(() => Promise.resolve(1)),
+    setWrappedLastViewed: vi.fn(() => Promise.resolve(1)),
   };
   const session = { isAuthenticated: signal(true) };
 

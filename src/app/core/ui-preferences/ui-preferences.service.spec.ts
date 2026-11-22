@@ -31,6 +31,7 @@ describe('UiPreferencesService: the account’s interface state', () => {
     expect(service.themeStyle()).toBeUndefined();
     expect(service.hasVisited()).toBe(false);
     expect(service.backupReminderDismissed()).toBe(false);
+    expect(service.wrappedLastViewed()).toBeUndefined();
   });
 
   it('restore() loads what this account has stored', async () => {
@@ -38,6 +39,7 @@ describe('UiPreferencesService: the account’s interface state', () => {
       themeStyle: 'cyberpunk',
       hasVisited: true,
       backupReminderDismissed: true,
+      wrappedLastViewed: '2026-12-05',
     });
 
     await service.restore();
@@ -45,6 +47,7 @@ describe('UiPreferencesService: the account’s interface state', () => {
     expect(service.themeStyle()).toBe('cyberpunk');
     expect(service.hasVisited()).toBe(true);
     expect(service.backupReminderDismissed()).toBe(true);
+    expect(service.wrappedLastViewed()).toBe('2026-12-05');
   });
 
   /**
@@ -103,6 +106,13 @@ describe('UiPreferencesService: the account’s interface state', () => {
       read: (service: UiPreferencesService) => service.backupReminderDismissed(),
       expected: true,
     },
+    {
+      name: 'markWrappedViewed',
+      method: 'setWrappedLastViewed',
+      write: (service: UiPreferencesService) => service.markWrappedViewed('2026-12-05'),
+      read: (service: UiPreferencesService) => service.wrappedLastViewed(),
+      expected: '2026-12-05',
+    },
   ] as const)('$name persists through the repository, then adopts it', async (testCase) => {
     const { service, repository } = setup();
 
@@ -142,6 +152,7 @@ describe('UiPreferencesService: the account’s interface state', () => {
       themeStyle: 'skeuomorphism',
       hasVisited: true,
       backupReminderDismissed: undefined,
+      wrappedLastViewed: undefined,
     });
 
     await TestBed.inject(StoreResetService).rehydrateAll();
@@ -161,6 +172,7 @@ describe('UiPreferencesService: the account’s interface state', () => {
       themeStyle: 'cyberpunk',
       hasVisited: true,
       backupReminderDismissed: true,
+      wrappedLastViewed: undefined,
     });
     await restoring;
 
@@ -183,6 +195,7 @@ describe('UiPreferencesService: the account’s interface state', () => {
       themeStyle: 'memphis',
       hasVisited: false,
       backupReminderDismissed: false,
+      wrappedLastViewed: undefined,
     });
     await restoring;
 

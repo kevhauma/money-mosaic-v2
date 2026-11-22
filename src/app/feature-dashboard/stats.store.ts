@@ -151,6 +151,8 @@ export const StatsStore = signalStore(
         from(),
         to(),
         ownSavingsIbans(),
+        categoriesById(),
+        accountsStore.accountsById(),
         undefined,
         scope.mode,
       ),

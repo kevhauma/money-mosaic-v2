@@ -44,3 +44,4 @@ export * from './saving-velocity';
 export * from './goal-affordability';
 export * from './net-worth-projection';
 export * from './required-saving-rate';
+export * from './year-wrapped';

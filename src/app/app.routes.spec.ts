@@ -96,6 +96,16 @@ describe('app routes: unmatched URLs', () => {
   );
 
   it(
+    'resolves /wrapped, the year-wrapped recap that has no nav-bar item (TICKET-WRAP-02)',
+    async () => {
+      const { resolved } = await navigate('/wrapped');
+
+      expect(resolved).toBe(true);
+    },
+    ROUTE_RESOLUTION_TIMEOUT_MS,
+  );
+
+  it(
     'resolves /recurring, the routed home for the recurring payments panel and bills calendar',
     async () => {
       const { resolved } = await navigate('/recurring');

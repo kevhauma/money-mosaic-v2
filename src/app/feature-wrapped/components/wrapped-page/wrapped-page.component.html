@@ -1,0 +1,92 @@
+<mm-page-header [title]="title">
+  <mm-privacy-toggle actions-end />
+</mm-page-header>
+
+<!-- One card's body, shared by the stepper and the summary so the two can never disagree. Amounts
+     go through mm-privacy-blur; percentages, ranks, counts and names stay legible (spec §7). -->
+<ng-template #cardBody let-card>
+  <mm-text as="h2" variant="label">{{ card.title }}</mm-text>
+  <mm-text as="p" variant="subheading" class="mt-1 block">{{ card.copy }}</mm-text>
+  <dl class="mt-4 grid grid-cols-2 gap-x-6 gap-y-3">
+    @for (figure of card.figures; track figure.label) {
+      <div>
+        <dt>
+          <mm-text variant="caption">{{ figure.label }}</mm-text>
+        </dt>
+        <dd>
+          <mm-privacy-blur [blurred]="figure.amount && privacy()">
+            <mm-text variant="heading" [numeric]="true">{{ figure.value }}</mm-text>
+          </mm-privacy-blur>
+        </dd>
+      </div>
+    }
+  </dl>
+</ng-template>
+
+@if (!loading()) {
+  @if (cards().length === 0) {
+    <mm-empty-state
+      [title]="emptyTitle"
+      message="Import some transactions and your recap fills in."
+    >
+      <mm-button action color="primary" class="mt-2" link="/import">Import transactions</mm-button>
+    </mm-empty-state>
+  } @else {
+    @if (partialLabel) {
+      <mm-text as="p" variant="caption" class="block">{{ partialLabel }}</mm-text>
+    }
+    @if (dataFromNote(); as note) {
+      <mm-text as="p" variant="caption" class="block">{{ note }}</mm-text>
+    }
+
+    <div class="mt-4 flex flex-wrap items-center gap-2">
+      <mm-button
+        variant="outline"
+        ariaLabel="Previous card"
+        [disabled]="index() === 0"
+        (click)="back()"
+      >
+        Back
+      </mm-button>
+      <mm-button color="primary" ariaLabel="Next card" [disabled]="onSummary()" (click)="next()">
+        Next
+      </mm-button>
+      <mm-button variant="ghost" class="ml-auto" (click)="skipToSummary()"
+        >Skip to summary</mm-button
+      >
+    </div>
+
+    <!-- The live region announces each card as the stepper moves (spec §4). Re-keying the @for on
+         the card recreates its element, so `starting:` fades it in; the transition is motion-safe
+         only, so under prefers-reduced-motion the card simply appears. -->
+    <section class="mt-4" aria-live="polite" aria-atomic="true">
+      @if (onSummary()) {
+        <mm-text as="h2" variant="heading" class="block">Summary</mm-text>
+        <div class="mt-3 grid gap-4 md:grid-cols-2">
+          @for (card of cards(); track card.kind) {
+            <mm-paper>
+              <ng-container
+                [ngTemplateOutlet]="cardBody"
+                [ngTemplateOutletContext]="{ $implicit: card }"
+              />
+            </mm-paper>
+          }
+        </div>
+      } @else {
+        @for (card of [current()]; track card?.kind) {
+          @if (card) {
+            <mm-paper
+              class="motion-safe:transition-opacity motion-safe:duration-500 starting:opacity-0"
+            >
+              <mm-text variant="caption" class="sr-only">{{ position() }}</mm-text>
+              <ng-container
+                [ngTemplateOutlet]="cardBody"
+                [ngTemplateOutletContext]="{ $implicit: card }"
+              />
+            </mm-paper>
+          }
+        }
+      }
+    </section>
+  }
+}

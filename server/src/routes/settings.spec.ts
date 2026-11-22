@@ -106,6 +106,49 @@ describe('/api/settings/uiPreferences', () => {
     expect(response.status).toBe(400);
     expect(response.body.error).toContain('themeStyle');
   });
+
+  /** TICKET-WRAP-04: year wrapped's "already seen" date is per account, like the rest of the row. */
+  describe('wrappedLastViewed', () => {
+    const path = '/api/settings/uiPreferences';
+
+    it('reads as never seen, both with no row and with a row that never set it', async () => {
+      const { app, alice } = await startTwoUserApp();
+
+      const unwritten = await apiJson<Settings>(app, path, { as: alice.session });
+      expect(unwritten.body['wrappedLastViewed'] ?? null).toBeNull();
+
+      await apiFetch(app, path, { as: alice.session, method: 'PATCH', body: { hasVisited: true } });
+      const stored = await apiJson<Settings>(app, path, { as: alice.session });
+      expect(stored.body['wrappedLastViewed'] ?? null).toBeNull();
+    });
+
+    it('stores the date it is given', async () => {
+      const { app, alice } = await startTwoUserApp();
+
+      const patched = await apiJson<Settings>(app, path, {
+        as: alice.session,
+        method: 'PATCH',
+        body: { wrappedLastViewed: '2026-12-05' },
+      });
+      expect(patched.status).toBe(200);
+
+      const read = await apiJson<Settings>(app, path, { as: alice.session });
+      expect(read.body['wrappedLastViewed']).toBe('2026-12-05');
+    });
+
+    it("keeps one user's date invisible to another", async () => {
+      const { app, alice, bob } = await startTwoUserApp();
+
+      await apiFetch(app, path, {
+        as: alice.session,
+        method: 'PATCH',
+        body: { wrappedLastViewed: '2026-12-05' },
+      });
+
+      const theirs = await apiJson<Settings>(app, path, { as: bob.session });
+      expect(theirs.body['wrappedLastViewed'] ?? null).toBeNull();
+    });
+  });
 });
 
 /** Two independent fields per singleton — enough to prove a merge rather than a replace. */
