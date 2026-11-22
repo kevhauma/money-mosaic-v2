@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { AppSettingsStore } from '@/core/state';
+import { wrappedYearFor } from '@/core/stats';
 import {
+  ButtonComponent,
   FieldsetComponent,
   PaperComponent,
   SelectComponent,
@@ -29,6 +31,7 @@ type MonthOption = { value: string; label: string };
   selector: 'app-settings-reporting-section',
   imports: [
     ReactiveFormsModule,
+    ButtonComponent,
     FieldsetComponent,
     PaperComponent,
     SelectComponent,
@@ -47,6 +50,9 @@ export class SettingsReportingSectionComponent {
       return { value: String(monthNumber), label: formatMonthName(monthNumber) };
     }),
   );
+
+  /** The permanent way into `/wrapped`, March to November included (TICKET-WRAP-03, spec §3.2). */
+  protected readonly wrappedLinkLabel = `Year wrapped — ${wrappedYearFor(todayIso()).year}`;
 
   protected readonly monthControl = this.formBuilder.nonNullable.control(
     String(this.appSettingsStore.fiscalYearStartMonth() ?? DEFAULT_FISCAL_YEAR_START_MONTH),

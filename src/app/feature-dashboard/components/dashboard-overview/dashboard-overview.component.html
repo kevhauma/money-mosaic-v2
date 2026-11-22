@@ -25,6 +25,9 @@
   }
 </mm-page-header>
 
+<!-- Seasonal year-wrapped nudge (TICKET-WRAP-03); renders nothing outside Dec–Feb or once seen. -->
+<app-wrapped-banner />
+
 @if (hasNoTransactions()) {
   <mm-empty-state
     title="No transactions yet"

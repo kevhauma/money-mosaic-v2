@@ -61,12 +61,6 @@ export const ROADMAP_ENTRIES: readonly RoadmapEntry[] = [
     isTopic: true,
   },
   {
-    ticketId: 'TICKET-WRAP-03',
-    title:
-      'Year wrapped: a Dashboard nudge when your recap is ready, and a permanent link in Settings',
-    area: 'Year Wrapped',
-  },
-  {
     ticketId: 'TICKET-WRAP-04',
     title: 'Year wrapped on the self-hosted server, remembered per account',
     area: 'Year Wrapped',

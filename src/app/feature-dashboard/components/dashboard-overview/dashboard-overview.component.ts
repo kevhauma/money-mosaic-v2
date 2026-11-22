@@ -25,6 +25,7 @@ import {
   RangePickerComponent,
   StatCardComponent,
 } from '@/shared/ui';
+import { WrappedBannerComponent } from '@/feature-wrapped';
 import { DashboardLayoutSettingsStore } from '../../dashboard-layout-settings.store';
 import { visibleDashboardRows } from '../../dashboard-row-order';
 import { StatsStore } from '../../stats.store';
@@ -59,6 +60,7 @@ import { WeekdayWeekendSplitPanelComponent } from '../weekday-weekend-split-pane
     ActionQueuePanelComponent,
     AccountBalanceStripComponent,
     DashboardCustomizePanelComponent,
+    WrappedBannerComponent,
   ],
   templateUrl: './dashboard-overview.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

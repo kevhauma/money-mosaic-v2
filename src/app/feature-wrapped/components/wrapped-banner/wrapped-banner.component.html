@@ -1,0 +1,14 @@
+@if (visible()) {
+  <mm-alert status="info" variant="soft" class="mb-6 flex justify-between">
+    <mm-button variant="link" link="/wrapped">{{ label }}</mm-button>
+    <mm-button
+      variant="ghost"
+      size="sm"
+      shape="square"
+      ariaLabel="Dismiss the year wrapped banner"
+      (click)="dismiss()"
+    >
+      <ng-icon name="tablerX" size="16" aria-hidden="true" />
+    </mm-button>
+  </mm-alert>
+}
