@@ -1280,4 +1280,11 @@ export const CHANGELOG_ENTRIES: readonly ChangelogEntry[] = [
       'Privacy mode blurs every amount on it',
     ],
   },
+  {
+    date: '2026-11-22',
+    release: 'unreleased',
+    ticketIds: ['TICKET-STAT-55'],
+    title: 'Biggest transactions on the Dashboard count only your share of joint-account payments',
+    area: 'Dashboard',
+  },
 ];

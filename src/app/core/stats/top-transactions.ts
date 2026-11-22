@@ -1,52 +1,39 @@
-import type { Transaction } from '@/core/data-access';
-import { isSavingsMovement } from '@/core/transfers';
-import type { StatsMode } from './classify-for-stats';
+import type { Account, Category, Transaction } from '@/core/data-access';
+import { classifyExpenses, type ClassifiedExpense, type StatsMode } from './classify-for-stats';
 
 /** Default number of transactions surfaced by `computeTopTransactions` when the caller doesn't pass one. */
 export const DEFAULT_TOP_TRANSACTIONS_LIMIT = 5;
 
-const inRange = (transaction: Transaction, from: string, to: string): boolean =>
-  transaction.bookingDate >= from && transaction.bookingDate <= to;
-
 /**
  * The `limit` largest individual expense transactions in `[from, to]` (FR-STAT-12) — a single big
  * outlier (e.g. one €800 appliance purchase) can otherwise hide inside an otherwise-modest category
- * total. Reuses the same transfer/savings-movement exclusion predicates as `computePeriodStats`/
- * `computeCategoryBreakdown` (`transferId` check + `isSavingsMovement`) rather than re-implementing
- * them. Deliberately expense-only (`amount < 0`) — a symmetric "biggest income" view is easy to add
- * later with the same shape if requested, but isn't part of this ticket. Returns raw `Transaction`s
- * rather than a resolved view model — category name/colour are joined at the UI layer via
- * `CategoriesStore`, same as `computeCategoryBreakdown`'s `categoryId`-only entries.
+ * total. Ranks `classifyForStats`'s `expense` results (TICKET-STAT-55), so it excludes exactly
+ * what every other Dashboard figure excludes (`nullified`, transfers, savings movements, `neutral`
+ * categories, a co-owner's joint leg) and weighs joint rows the same way. Each entry carries the
+ * row and the `amount` it counts for under `mode`: at the user's share under `'share'` (a €1,000
+ * joint expense at 50% ranks as €500), the full booked amount under `'raw'`. Under `'cashflow'`
+ * (TICKET-ACC-14, one account's page) every negative row counts at its full amount, transfers and
+ * savings movements included — a €1,200 move to savings is that account's biggest outgoing.
+ * Refunds that net a bucket down (a negative `amount`) are not expenses and never rank.
+ * Category name/colour are joined at the UI layer via `CategoriesStore`.
  *
- * Under `'cashflow'` (TICKET-ACC-14, one account's page) the transfer and savings exclusions are
- * off — a €1,200 move to savings is that account's biggest outgoing, and hiding it would misread
- * the statement. The joint modes don't change this list: it already shows raw amounts.
- *
- * Sorted strictly by `Math.abs(amount)` descending; two transactions of equal size are ordered by
- * `bookingDate` descending (most recent first) as a stable, documented tie-break.
+ * Sorted by `amount` descending; two entries of equal size are ordered by `bookingDate`
+ * descending (most recent first) as a stable, documented tie-break.
  */
 export const computeTopTransactions = (
   transactions: Transaction[],
   from: string,
   to: string,
-  ownSavingsIbans: ReadonlySet<string> = new Set(),
+  ownSavingsIbans: ReadonlySet<string>,
+  categoriesById: ReadonlyMap<number, Category>,
+  accountsById: ReadonlyMap<number, Account>,
   limit: number = DEFAULT_TOP_TRANSACTIONS_LIMIT,
   mode: StatsMode = 'share',
-): Transaction[] => {
-  const isOwnMovement = (transaction: Transaction): boolean =>
-    transaction.transferId != null || isSavingsMovement(transaction, ownSavingsIbans);
-  const expenses = transactions.filter(
-    (transaction) =>
-      inRange(transaction, from, to) &&
-      (mode === 'cashflow' || !isOwnMovement(transaction)) &&
-      transaction.amount < 0,
-  );
-
-  expenses.sort((a, b) => {
-    const byAbsAmount = Math.abs(b.amount) - Math.abs(a.amount);
-    if (byAbsAmount !== 0) return byAbsAmount;
-    return b.bookingDate.localeCompare(a.bookingDate);
-  });
-
-  return expenses.slice(0, limit);
-};
+): ClassifiedExpense[] =>
+  classifyExpenses(transactions, from, to, ownSavingsIbans, categoriesById, accountsById, mode)
+    .filter(({ amount }) => amount > 0)
+    .sort(
+      (a, b) =>
+        b.amount - a.amount || b.transaction.bookingDate.localeCompare(a.transaction.bookingDate),
+    )
+    .slice(0, limit);

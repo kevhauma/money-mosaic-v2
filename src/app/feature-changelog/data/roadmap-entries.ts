@@ -65,9 +65,4 @@ export const ROADMAP_ENTRIES: readonly RoadmapEntry[] = [
     title: 'Year wrapped on the self-hosted server, remembered per account',
     area: 'Year Wrapped',
   },
-  {
-    ticketId: 'TICKET-STAT-55',
-    title: 'Biggest transactions count only your share of joint-account payments',
-    area: 'Dashboard',
-  },
 ];

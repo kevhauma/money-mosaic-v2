@@ -151,3 +151,33 @@ export const classifyForStats = (
   if (!contribution) return { kind: 'skip' };
   return { kind: contribution.bucket, amount: contribution.amount, categoryId };
 };
+
+/** One `expense` result of `classifyForStats`: the row and the amount it counts for under the mode — at the user's share for a joint row under `'share'`. */
+export type ClassifiedExpense = { transaction: Transaction; amount: number };
+
+/**
+ * Every `expense` classification in `[from, to]` — the shared input of the expense rankings
+ * (`computeTopTransactions`, Year wrapped's biggest expense and top merchant). `amount` can be
+ * negative where a refund nets the bucket down; rankings decide whether to keep those.
+ */
+export const classifyExpenses = (
+  transactions: Transaction[],
+  from: string,
+  to: string,
+  ownSavingsIbans: ReadonlySet<string>,
+  categoriesById: ReadonlyMap<number, Category>,
+  accountsById: ReadonlyMap<number, Account>,
+  mode: StatsMode = 'share',
+): ClassifiedExpense[] =>
+  transactions.flatMap((transaction) => {
+    const result = classifyForStats(
+      transaction,
+      from,
+      to,
+      ownSavingsIbans,
+      categoriesById,
+      accountsById,
+      mode,
+    );
+    return result.kind === 'expense' ? [{ transaction, amount: result.amount }] : [];
+  });

@@ -1,7 +1,7 @@
 import type { Account, Category, Loan, Transaction, Transfer } from '@/core/data-access';
 import { computeActualBalanceSeries } from '@/core/loans';
 import { computeCategoryBreakdown } from './category-breakdown';
-import { classifyForStats } from './classify-for-stats';
+import { classifyExpenses, type ClassifiedExpense } from './classify-for-stats';
 import {
   reimbursedTransferLegIds,
   resolveContribution,
@@ -133,8 +133,6 @@ export type YearWrappedInput = {
   /** Keyed by transaction id (either leg), as `JointLegContext.transfersById` — net worth needs it to tell an own-account top-up of a joint account from shared spending. */
   transfersByTransactionId: ReadonlyMap<number, Transfer>;
 };
-
-type ClassifiedExpense = { transaction: Transaction; amount: number };
 
 type WrappedContext = YearWrappedInput & {
   inRange: Transaction[];
@@ -326,17 +324,14 @@ export const computeYearWrapped = (input: YearWrappedInput): YearWrapped => {
   if (inRange.length === 0) return { empty: true, wrappedYear };
 
   const accountsById = new Map(accounts.map((account) => [account.id!, account]));
-  const expenses = inRange.flatMap((transaction): ClassifiedExpense[] => {
-    const result = classifyForStats(
-      transaction,
-      from,
-      to,
-      ownSavingsIbans,
-      categoriesById,
-      accountsById,
-    );
-    return result.kind === 'expense' ? [{ transaction, amount: result.amount }] : [];
-  });
+  const expenses = classifyExpenses(
+    inRange,
+    from,
+    to,
+    ownSavingsIbans,
+    categoriesById,
+    accountsById,
+  );
   const context: WrappedContext = {
     ...input,
     inRange,

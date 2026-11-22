@@ -109,7 +109,7 @@ describe('StatsStore: scoped by STATS_SCOPE (TICKET-ACC-14)', () => {
 
     expect(stats.transactions().map((t) => t.id)).toEqual([1, 2]);
     expect(stats.periodStats()).toMatchObject({ income: 2000, expense: 100, net: 1900 });
-    expect(stats.topTransactions().map((t) => t.id)).toEqual([1]);
+    expect(stats.topTransactions().map(({ transaction }) => transaction.id)).toEqual([1]);
   });
 
   it('leaves the unscoped root instance reading every account', () => {
@@ -159,7 +159,7 @@ describe('StatsStore: scoped by STATS_SCOPE (TICKET-ACC-14)', () => {
 
     expect(savings.transferFlows()).toEqual({ in: 500, out: 120 });
     expect(savings.periodStats()).toMatchObject({ income: 500, expense: 160, net: 340 });
-    expect(savings.topTransactions().map((t) => t.id)).toEqual([11, 3]);
+    expect(savings.topTransactions().map(({ transaction }) => transaction.id)).toEqual([11, 3]);
     // The Dashboard's reading of the same rows still leaves the transfer legs out.
     expect(
       scopedStatsStore({ ...accountDetailScope(2), mode: 'share' }).periodStats(),
@@ -194,7 +194,7 @@ describe('StatsStore: scoped by STATS_SCOPE (TICKET-ACC-14)', () => {
       name: 'Transfer · Savings',
       color: '#22aa22',
     });
-    expect(checking.topTransactions()[0]).toMatchObject({
+    expect(checking.topTransactions()[0]?.transaction).toMatchObject({
       id: 12,
       categoryId: toSavings.categoryId,
     });

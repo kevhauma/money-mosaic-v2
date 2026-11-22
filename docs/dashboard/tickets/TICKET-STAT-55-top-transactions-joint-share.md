@@ -29,14 +29,14 @@ The "Biggest transactions" panel uses its own filter instead of the shared stats
 
 ## Acceptance criteria
 
-- [ ] Ranking uses the classifier's amount: a €1,000 joint expense at 50% ranks as €500 under `share`.
-- [ ] Nullified rows and `neutral`-category rows never appear.
-- [ ] `raw` mode ranks by the full booked amount; `cashflow` keeps TICKET-ACC-14's behaviour (transfers and savings movements included).
-- [ ] When the share differs from the booked amount, the panel shows both.
-- [ ] The docblock no longer claims the joint modes don't affect the list.
-- [ ] Unit tests cover: joint share vs. full value, nullified excluded, neutral excluded, `raw` and `cashflow` modes, the existing tie-break.
-- [ ] Live browser check (ask the user first, per CLAUDE.md).
-- [ ] Verified via the fallow skill and coding-conventions skill.
+- [x] Ranking uses the classifier's amount: a €1,000 joint expense at 50% ranks as €500 under `share`. (`computeTopTransactions` in `src/app/core/stats/top-transactions.ts` now ranks `classifyExpenses` — a new helper in `classify-for-stats.ts`, also used by Year wrapped — and returns `{ transaction, amount }`; spec `top-transactions.spec.ts` "ranks a joint expense at the user's share under 'share'" expects €700 own then €500 joint)
+- [x] Nullified rows and `neutral`-category rows never appear. (specs "never lists a nullified row, in any mode" and "never lists a neutral-category row on the Dashboard" in `top-transactions.spec.ts`)
+- [x] `raw` mode ranks by the full booked amount; `cashflow` keeps TICKET-ACC-14's behaviour (transfers and savings movements included). (specs "ranks a joint expense at its full booked amount under 'raw'" and "keeps transfer legs, savings movements and the full joint amount under 'cashflow'"; `stats-scope.spec.ts` account-detail cases still pass on the new shape)
+- [x] When the share differs from the booked amount, the panel shows both. (`top-transactions-panel` VM gains `formattedBookedAmount`, rendered as a muted "of €1.000,00" line under the share, both through `mm-privacy-blur`; panel spec "ranks a joint expense at the user's share and shows the booked amount beside it")
+- [x] The docblock no longer claims the joint modes don't affect the list. (`computeTopTransactions` docblock rewritten: share/raw/cashflow amounts described)
+- [x] Unit tests cover: joint share vs. full value, nullified excluded, neutral excluded, `raw` and `cashflow` modes, the existing tie-break. (`src/app/core/stats/top-transactions.spec.ts`, 14 cases incl. "breaks ties on equal amount by booking date descending"; full `ng test` 320 files / 3794 tests green)
+- [ ] Live browser check (ask the user first, per CLAUDE.md). — not ticked: browser verification pending, ran headless in ticket-worker
+- [x] Verified via the fallow skill and coding-conventions skill. (`fallow dead-code --baseline` and `fallow health --complexity` both exit 0; diff checked against coding-conventions: VM-resolved display facts, `mm-privacy-blur` on every amount, `withCleanFormatSettings` in the panel spec)
 
 ## Notes
 
