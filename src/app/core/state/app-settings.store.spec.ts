@@ -21,6 +21,7 @@ describe('AppSettingsStore', () => {
     setLocale: vi.fn(),
     setExcludedIncomeCategoryIds: vi.fn(),
     setRecentRanges: vi.fn(),
+    setWrappedLastViewed: vi.fn(),
   };
 
   beforeEach(() => {
@@ -32,6 +33,7 @@ describe('AppSettingsStore', () => {
     repository.setLocale.mockResolvedValue(1);
     repository.setExcludedIncomeCategoryIds.mockResolvedValue(1);
     repository.setRecentRanges.mockResolvedValue(1);
+    repository.setWrappedLastViewed.mockResolvedValue(1);
 
     TestBed.configureTestingModule({
       providers: [{ provide: AppSettingsRepository, useValue: repository }],
@@ -161,6 +163,15 @@ describe('AppSettingsStore', () => {
     const store = TestBed.inject(AppSettingsStore);
 
     expect(store.excludedIncomeCategoryIds()).toBeUndefined();
+  });
+
+  it('setWrappedLastViewed persists through the repository and updates local state (TICKET-WRAP-02)', async () => {
+    const store = TestBed.inject(AppSettingsStore);
+
+    await store.setWrappedLastViewed('2026-01-04');
+
+    expect(repository.setWrappedLastViewed).toHaveBeenCalledExactlyOnceWith('2026-01-04');
+    expect(store.wrappedLastViewed()).toBe('2026-01-04');
   });
 
   it('recordRecentRange persists through the repository and updates local state (TICKET-STAT-40)', async () => {

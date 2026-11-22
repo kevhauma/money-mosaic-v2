@@ -278,4 +278,16 @@ describe('AppSettingsRepository', () => {
     });
     expect(await appDb.appSettings.count()).toBe(1);
   });
+
+  it('setWrappedLastViewed preserves the rest of the row (TICKET-WRAP-02)', async () => {
+    await repository.setLocale('en-GB');
+
+    await repository.setWrappedLastViewed('2026-01-04');
+
+    expect(await repository.get()).toEqual({
+      id: 1,
+      locale: 'en-GB',
+      wrappedLastViewed: '2026-01-04',
+    });
+  });
 });

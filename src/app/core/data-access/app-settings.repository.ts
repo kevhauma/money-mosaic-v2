@@ -88,4 +88,9 @@ export class AppSettingsRepository {
     const current = await this.get();
     return appDb.appSettings.put({ ...current, id: 1, recentRanges });
   };
+
+  setWrappedLastViewed = async (wrappedLastViewed: string): Promise<number> => {
+    const current = await this.get();
+    return appDb.appSettings.put({ ...current, id: 1, wrappedLastViewed });
+  };
 }

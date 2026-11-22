@@ -6,7 +6,7 @@ import {
   type Loan,
   type Transaction,
 } from '@/core/data-access';
-import { TransactionsStore } from '@/core/state';
+import { TransactionsStore } from './transactions.store';
 import { LoansStore } from './loans.store';
 
 const loan = (overrides: Partial<Loan> = {}): Loan => ({

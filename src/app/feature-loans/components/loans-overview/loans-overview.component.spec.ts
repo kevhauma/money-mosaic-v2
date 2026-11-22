@@ -8,7 +8,7 @@ import {
   type Loan,
   type Transaction,
 } from '@/core/data-access';
-import { LoansStore } from '../../loans.store';
+import { LoansStore } from '@/core/state';
 import { LoansOverviewComponent } from './loans-overview.component';
 
 const loansRepository = {

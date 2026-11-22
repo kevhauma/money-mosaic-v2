@@ -13,7 +13,7 @@ import {
   TypographyComponent,
   type TabDefinition,
 } from '@/shared/ui';
-import { TransactionsStore } from '@/core/state';
+import { LoansStore, TransactionsStore } from '@/core/state';
 import { computeAmortizationSchedule, computeScheduleComparison } from '@/core/loans';
 import { LoanAmortizationTableComponent } from '../loan-amortization-table/loan-amortization-table.component';
 import { LoanBalanceChartComponent } from '../loan-balance-chart/loan-balance-chart.component';
@@ -21,7 +21,6 @@ import { LoanFormComponent, type LoanFormValue } from '../loan-form/loan-form.co
 import { LoanPaymentsListComponent } from '../loan-payments-list/loan-payments-list.component';
 import { LoanWhatIfComponent } from '../loan-what-if/loan-what-if.component';
 import { loanScheduleStatusFor } from '../../loan-schedule-status';
-import { LoansStore } from '../../loans.store';
 
 /** The two views of a loan (TICKET-LOAN-13) — everything the page showed before, plus the simulator. */
 type LoanDetailTab = 'overview' | 'what-if';

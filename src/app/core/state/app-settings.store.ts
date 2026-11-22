@@ -136,6 +136,12 @@ export const AppSettingsStore = signalStore(
         await appSettingsRepository.setRecentRanges(recentRanges);
         patchState(store, { recentRanges });
       },
+
+      /** Stamps the day `/wrapped` was seen (TICKET-WRAP-02) — what hides the Dashboard banner for this edition (spec §3.1). */
+      setWrappedLastViewed: async (wrappedLastViewed: string): Promise<void> => {
+        await appSettingsRepository.setWrappedLastViewed(wrappedLastViewed);
+        patchState(store, { wrappedLastViewed });
+      },
     };
   }),
   withHooks({

@@ -18,7 +18,7 @@ import {
 } from '@ngrx/signals/entities';
 import { LoansRepository, type Loan } from '@/core/data-access';
 import { computeLoanProgress, type LoanProgress } from '@/core/loans';
-import { TransactionsStore } from '@/core/state';
+import { TransactionsStore } from './transactions.store';
 import { sortedBySortOrder, withArchivable } from '@/shared/utils';
 
 const loanConfig = entityConfig({

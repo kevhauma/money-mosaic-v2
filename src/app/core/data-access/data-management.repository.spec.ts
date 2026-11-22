@@ -135,6 +135,7 @@ describe('DataManagementRepository', () => {
         privacyMode: true,
         fiscalYearStartMonth: 4,
         recentRanges: [{ fromExpr: 'now-30d', toExpr: 'now' }],
+        wrappedLastViewed: '2026-01-04',
       });
 
       const exported = await repository.exportAll();
@@ -152,6 +153,7 @@ describe('DataManagementRepository', () => {
       expect(restored?.privacyMode).toBe(true);
       expect(restored?.fiscalYearStartMonth).toBe(4);
       expect(restored?.recentRanges).toEqual([{ fromExpr: 'now-30d', toExpr: 'now' }]);
+      expect(restored?.wrappedLastViewed).toBe('2026-01-04');
     });
   });
 

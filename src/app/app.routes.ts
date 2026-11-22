@@ -44,6 +44,12 @@ export const routes: Routes = [
         loadChildren: () => import('@/feature-future').then((m) => m.FUTURE_ROUTES),
       },
       {
+        // Year wrapped (TICKET-WRAP-02): reachable by URL all year, deliberately no nav-bar item —
+        // the Dashboard banner and the Settings link are its entry points (docs/wrapped/spec.md §3).
+        path: 'wrapped',
+        loadChildren: () => import('@/feature-wrapped').then((m) => m.WRAPPED_ROUTES),
+      },
+      {
         path: 'accounts',
         loadChildren: () => import('@/feature-accounts').then((m) => m.ACCOUNTS_ROUTES),
       },

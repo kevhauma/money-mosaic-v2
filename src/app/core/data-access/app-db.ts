@@ -710,6 +710,15 @@ export type AppSettings = {
    * Required-but-possibly-`undefined`, same `withState` accessor-optionality pitfall.
    */
   recentRanges: RecentRange[] | undefined;
+  /**
+   * Additive field (TICKET-WRAP-02) — the `YYYY-MM-DD` day the user last opened `/wrapped` (or, from
+   * TICKET-WRAP-03, dismissed its Dashboard banner). `undefined` = never. Read by
+   * `isWrappedBannerVisible` (docs/wrapped/spec.md §3.1).
+   *
+   * Same "additive optional field, no version bump" reasoning as the fields above.
+   * Required-but-possibly-`undefined`, same `withState` accessor-optionality pitfall.
+   */
+  wrappedLastViewed: string | undefined;
 };
 
 /** One entry in `AppSettings.recentRanges` (TICKET-STAT-40) — see that field's doc comment. */
@@ -735,6 +744,7 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   privacyMode: undefined,
   fiscalYearStartMonth: undefined,
   recentRanges: undefined,
+  wrappedLastViewed: undefined,
 };
 
 /**
