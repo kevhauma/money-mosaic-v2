@@ -60,4 +60,31 @@ export const ROADMAP_ENTRIES: readonly RoadmapEntry[] = [
     area: 'Ideas',
     isTopic: true,
   },
+  {
+    ticketId: 'TICKET-WRAP-01',
+    title: "Year wrapped: your year's money summed up in a handful of highlights",
+    area: 'Year Wrapped',
+  },
+  {
+    ticketId: 'TICKET-WRAP-02',
+    title:
+      "Year wrapped: step through your year's highlights one card at a time, then see them all together",
+    area: 'Year Wrapped',
+  },
+  {
+    ticketId: 'TICKET-WRAP-03',
+    title:
+      'Year wrapped: a Dashboard nudge when your recap is ready, and a permanent link in Settings',
+    area: 'Year Wrapped',
+  },
+  {
+    ticketId: 'TICKET-WRAP-04',
+    title: 'Year wrapped on the self-hosted server, remembered per account',
+    area: 'Year Wrapped',
+  },
+  {
+    ticketId: 'TICKET-STAT-55',
+    title: 'Biggest transactions count only your share of joint-account payments',
+    area: 'Dashboard',
+  },
 ];
