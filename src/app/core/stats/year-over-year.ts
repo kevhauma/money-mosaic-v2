@@ -50,7 +50,7 @@ export const shiftRangeByYears = (
 });
 
 /** `null` when `prior` is zero, so a metric that only started this year never renders a misleading "+∞%". */
-const percentDelta = (current: number, prior: number): number | null =>
+export const percentDelta = (current: number, prior: number): number | null =>
   prior === 0 ? null : (current - prior) / Math.abs(prior);
 
 const earliestBookingDate = (transactions: Transaction[]): string | null => {

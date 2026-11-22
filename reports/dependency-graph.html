@@ -300,9 +300,9 @@
     </p>
     <div class="stats">
       <!-- GENERATED:STATS:START -->
-      <div class="stat"><span class="value">35</span><span class="label">Nodes</span></div>
-      <div class="stat"><span class="value">133</span><span class="label">Edges</span></div>
-      <div class="stat"><span class="value">16</span><span class="label">Features</span></div>
+      <div class="stat"><span class="value">36</span><span class="label">Nodes</span></div>
+      <div class="stat"><span class="value">142</span><span class="label">Edges</span></div>
+      <div class="stat"><span class="value">17</span><span class="label">Features</span></div>
       <div class="stat"><span class="value">16</span><span class="label">Core modules</span></div>
       <div class="stat"><span class="value">3</span><span class="label">Shared modules</span></div>
       <!-- GENERATED:STATS:END -->
@@ -412,29 +412,30 @@ V["feature-loans"]
 W["feature-recurring"]
 X["feature-settings"]
 Y["feature-transactions"]
+Z["feature-wrapped"]
 end
-subgraph Z["shared"]
-10["echarts"]
-11["ui"]
-12["utils"]
+subgraph 10["shared"]
+11["echarts"]
+12["ui"]
+13["utils"]
 end
 end
 end
 3-->5
 3-->I
-3-->12
+3-->13
 4-->5
 4-->3
 5-->A
 5-->E
 5-->G
-5-->12
+5-->13
 6-->5
-6-->12
+6-->13
 6-->I
 7-->D
-7-->11
-9-->12
+7-->12
+9-->13
 9-->5
 A-->4
 A-->5
@@ -443,125 +444,134 @@ D-->3
 D-->5
 D-->E
 D-->I
-D-->12
+D-->13
 D-->H
 D-->G
-D-->10
+D-->11
 D-->4
 D-->6
+D-->9
 E-->5
-E-->12
+E-->13
 E-->I
 E-->3
 E-->4
+E-->9
 H-->5
 H-->I
 I-->5
-I-->12
+I-->13
 I-->3
 J-->5
-J-->12
-J-->10
+J-->13
+J-->11
 J-->D
 J-->M
-J-->11
+J-->12
 J-->E
 K-->4
 K-->5
 K-->D
-K-->11
 K-->12
+K-->13
 K-->A
-L-->11
+L-->12
 M-->D
-M-->11
 M-->12
+M-->13
 M-->I
 M-->E
-M-->10
+M-->11
 M-->5
+M-->Z
 N-->5
 N-->C
 N-->F
-N-->11
 N-->12
+N-->13
 O-->D
-O-->11
-O-->E
-O-->10
 O-->12
+O-->E
+O-->11
+O-->13
 O-->5
 O-->I
 P-->5
 P-->D
 P-->E
-P-->11
 P-->12
+P-->13
 P-->I
-P-->10
-Q-->11
+P-->11
+Q-->12
 R-->8
-R-->11
+R-->12
 S-->5
 S-->J
-S-->11
+S-->12
 S-->6
 S-->D
-S-->12
+S-->13
 T-->E
-T-->11
 T-->12
+T-->13
 T-->5
 T-->D
 T-->G
 T-->I
-T-->10
-U-->11
+T-->11
+U-->12
 U-->K
 U-->A
 U-->D
 U-->5
-U-->12
+U-->13
 V-->5
 V-->9
-V-->11
 V-->12
-V-->10
+V-->13
+V-->11
 V-->D
-W-->11
+W-->12
 W-->D
 W-->E
-W-->12
+W-->13
 W-->5
 W-->I
-W-->10
-X-->11
+W-->11
+X-->12
 X-->8
 X-->D
-X-->12
+X-->13
 X-->N
+X-->E
 X-->G
 Y-->5
 Y-->D
 Y-->H
-Y-->11
 Y-->12
+Y-->13
 Y-->4
 Y-->K
 Y-->I
-10-->12
-11-->12
-11-->5
-11-->D
+Z-->D
+Z-->E
+Z-->12
+Z-->I
+Z-->13
+11-->13
+12-->13
+12-->5
+12-->D
 
 classDef core fill:#E4F3F1,stroke:#2C7A73,color:#173F3B,stroke-width:1.5px;
 classDef shared fill:#EFEBFA,stroke:#6C5B9E,color:#332B54,stroke-width:1.5px;
 classDef feature fill:#FBEADC,stroke:#C2703A,color:#5C3111,stroke-width:1.5px;
 class 3,4,5,6,7,8,9,A,B,C,D,E,F,G,H,I core
-class 10,11,12 shared
-class J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,Y feature
+class 11,12,13 shared
+class J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,Y,Z feature
 style 2 fill:#F5FBFA,stroke:#2C7A73,stroke-width:1px
-style Z fill:#F8F6FC,stroke:#6C5B9E,stroke-width:1px
+style 10 fill:#F8F6FC,stroke:#6C5B9E,stroke-width:1px
 style FEAT fill:#FDF6F0,stroke:#C2703A,stroke-width:1px
 </pre>
       </div>
