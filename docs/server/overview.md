@@ -11,7 +11,7 @@ The backend itself — Express, SQLite, Drizzle — and the move of the app's da
 > every `SRV` ticket — decided with the user on 2026-09-23. Don't add them back, and don't
 > treat their absence as an oversight to repair.
 
-**23 tickets** — 13 done.
+**24 tickets** — 13 done.
 
 - [x] [TICKET-SRV-01](./tickets/TICKET-SRV-01-express-sqlite-drizzle-skeleton.md) — Express + SQLite + Drizzle backend skeleton (new — introduces a backend, superseding the "no backend" premise in `CLAUDE.md`) — nothing depends on it yet, but everything in v3 does; build it first · _unreleased_
 - [x] [TICKET-SRV-02](./tickets/TICKET-SRV-02-drizzle-schema-per-user.md) — Every Dexie table as a Drizzle table, owned by a user (ports the data model in `data-model/SKILL.md`) — needs TICKET-SRV-01 and TICKET-AUTH-01 · _unreleased_
@@ -36,3 +36,4 @@ The backend itself — Express, SQLite, Drizzle — and the move of the app's da
 - [x] [TICKET-SRV-21](./tickets/TICKET-SRV-21-import-commit-skips-duplicate-fingerprints.md) — The server skips already-present fingerprints on import commit (bug fix, FR-IMP-6 — `/import/commit` inserts every row it is sent and the fingerprint index isn't unique, so two overlapping commits insert twice) — after IMP-24 · _unreleased_
 - [x] [TICKET-SRV-22](./tickets/TICKET-SRV-22-restore-remap-covers-every-id-field.md) — A spec fails when an id-bearing field has no restore remap (refactor, FR-DAT-2 — CR6-A5, `EMBEDDED` is hand-kept and unchecked) — after SRV-16 · _unreleased_
 - [x] [TICKET-SRV-23](./tickets/TICKET-SRV-23-restore-handles-orphan-loans.md) — Restore handles a loan whose category is gone (bug fix, FR-DAT-2 / FR-LOAN-1 — a pre-v3 loan whose category was deleted fails the generic reference check, and the refusal doesn't name the loan) — after SRV-15 · _unreleased_
+- [ ] [TICKET-SRV-24](./tickets/TICKET-SRV-24-jacket-usage-tracking.md) — Usage tracking with jacket: script tag and Express middleware, route templates only (jacket DESIGN.md § Integration, jacket INT-3) — needs jacket deployed · _unreleased_

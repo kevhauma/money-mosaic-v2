@@ -55,6 +55,7 @@
    User=$USER
    Environment=NODE_ENV=production
    Environment=PORT=4300
+   EnvironmentFile=-/etc/money-mosaic-server.env
    WorkingDirectory=/opt/money-mosaic-server/server
    ExecStart=/usr/bin/node node_modules/tsx/dist/cli.mjs src/index.ts
    Restart=on-failure
@@ -73,6 +74,18 @@
    ```
 
    Stop any copy you started by hand first — it holds port 4300 (`sudo ss -ltnp | grep 4300`).
+
+   Usage tracking with jacket (optional, TICKET-SRV-24): add a `money-mosaic` entry to jacket's
+   `sites.json` with origin `http://<server>:4300` and a token, then put both here. Without this file
+   nothing is sent.
+
+   ```bash
+   sudo tee /etc/money-mosaic-server.env >/dev/null <<EOF
+   JACKET_URL=https://jacket.domain.com
+   JACKET_TOKEN=<the token from jacket's sites.json>
+   EOF
+   sudo chmod 600 /etc/money-mosaic-server.env
+   ```
 
 4. Build and start it: `bash /opt/money-mosaic-server/deploy/deploy.sh && sudo systemctl start money-mosaic-server`.
 

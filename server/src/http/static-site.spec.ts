@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { startTestAppWithDb, type TestApp } from '../app.testing.js';
 import {
@@ -19,7 +19,7 @@ import {
  * file copied out of `public/`. Built rather than pointed at the real `dist/`, because a spec that
  * needs `ng build` to have run is a spec that fails for reasons of its own.
  */
-const INDEX_HTML = '<!doctype html><html><body>money mosaic</body></html>';
+const INDEX_HTML = '<!doctype html><html><head></head><body>money mosaic</body></html>';
 
 let webRoot: string;
 
@@ -184,6 +184,22 @@ describe('static-site: serving the built app beside /api', () => {
       expect(response.status).toBe(404);
       expect(response.headers.get('content-type')).toMatch(/application\/json/);
     }
+  });
+});
+
+describe('static-site: the jacket script tag (TICKET-SRV-24)', () => {
+  /** Unset, the document is served byte for byte: every test above compares it to INDEX_HTML. */
+  it('adds the page-view script to the document when JACKET_URL is set', async () => {
+    vi.stubEnv('JACKET_URL', 'https://jacket.example');
+    const app = await startTestAppWithDb({ webRoot }); // read once, when the site is mounted
+    vi.unstubAllEnvs();
+    const response = await fetch(`${app.baseUrl}/transactions/482`);
+
+    expect(response.headers.get('cache-control')).toBe(NO_STORE_CACHE_CONTROL);
+    expect(await response.text()).toBe(
+      '<!doctype html><html><head><script defer src="https://jacket.example/s.js"></script></head>' +
+        '<body>money mosaic</body></html>',
+    );
   });
 });
 

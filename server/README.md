@@ -31,6 +31,8 @@ npm run test:server          # backend tests (in-memory SQLite)
 | `WEB_ROOT`| `../dist/money-mosaic-vibe/browser` | The built app to serve (the repo-root `dist/`); relative paths resolve against `server/`. |
 | `STAGED_IMPORT_DIR` | `server/data/staged-imports` | Scratch space for a database import's bytes before they are applied (TICKET-SRV-11); relative paths resolve against `server/`. Nothing here is worth backing up — a file lives for the seconds between the two requests of one import, and anything left over is swept after an hour. |
 | `NODE_ENV`| unset (dev)                   | `production` turns the request logger off **and serves the built app** (TICKET-SRV-09). |
+| `JACKET_URL` | unset | The owner's jacket usage tracker, e.g. `https://jacket.domain.com` (TICKET-SRV-24). Set: the served `index.html` loads its `s.js`, and each `/api` and `/mcp` call is reported as its route template (`/api/accounts/:id`, never the path). Unset: nothing is sent. |
+| `JACKET_TOKEN` | unset | This site's token from jacket's `sites.json`, for those reports. |
 
 ## Serving the app too (TICKET-SRV-09)
 

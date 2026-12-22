@@ -4,6 +4,7 @@ import type { DatabaseHandle } from './db.js';
 import { mountStaticSite } from './http/static-site.js';
 import { createMcpRouter } from './mcp/mcp-router.js';
 import { createErrorHandler, notFoundHandler } from './middleware/error-handler.js';
+import { jacket } from './middleware/jacket.js';
 import { requestLogger } from './middleware/request-logger.js';
 import { createRequireAuth } from './middleware/require-auth.js';
 import { createApiRouters } from './routes/api.js';
@@ -46,6 +47,10 @@ export const createApp = ({
 
   // Nothing gains from announcing the server framework on every response.
   app.disable('x-powered-by');
+
+  // Usage tracking (TICKET-SRV-24): each `/api` and `/mcp` call as its route template, never its path.
+  // First, so a body the parser below refuses is counted too. Does nothing while JACKET_URL is unset.
+  app.use(['/api', '/mcp'], jacket);
 
   // Express' 100kB default is generous for a single entity but not for the bulk writes
   // TICKET-SRV-04 carries (a CSV import's worth of transactions in one transactional request),

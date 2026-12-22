@@ -79,6 +79,8 @@ export const mountStaticSite = (app: Express, webRoot: string): void => {
   // keeps a relative `webRoot` from producing a working asset layer and a 500 on every deep link.
   const root = path.resolve(webRoot);
   const indexHtml = indexHtmlIn(root);
+  // jacket's page-view script (TICKET-SRV-24): only where JACKET_URL is set, i.e. the deployed server.
+  const jacketUrl = process.env['JACKET_URL'];
 
   const serveAsset = express.static(root, {
     // The fallback below answers `/` too, so `index.html` has one code path and one place its
@@ -97,6 +99,13 @@ export const mountStaticSite = (app: Express, webRoot: string): void => {
     if (isApiPath(req.path) || !isAppRoute(req.path)) return next();
 
     res.setHeader('Cache-Control', NO_STORE_CACHE_CONTROL);
+    if (jacketUrl) {
+      const tag = `<script defer src="${jacketUrl}/s.js"></script></head>`;
+      fs.promises
+        .readFile(indexHtml, 'utf8')
+        .then((html) => res.send(html.replace('</head>', tag)), next);
+      return;
+    }
     res.sendFile(indexHtml, (error: unknown) => {
       // A client that navigated away mid-send leaves the headers already written, and handing that
       // to the error handler only produces ERR_HTTP_HEADERS_SENT noise in the operator's log.
