@@ -52,6 +52,11 @@ Assumes Caddy is already installed and serving at least one other site (per your
    workflow knows where to copy to: repo → Settings → Secrets and variables → Actions →
    Variables → New repository variable → `DEPLOY_PATH` = `/your/actual/path`.
 
+6. *(Optional)* Page views with the jacket tracker: add this site's origin to jacket's `sites.json`
+   (no token needed), restart jacket, then set a repo variable `JACKET_URL` =
+   `https://jacket.domain.com`. The deploy then adds jacket's `s.js` tag to the built `index.html`;
+   unset, nothing is added and nothing is sent.
+
 ## What happens on every push to `main`
 
 `.github/workflows/deploy.yml` runs on the self-hosted runner:

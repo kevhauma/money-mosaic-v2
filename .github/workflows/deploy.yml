@@ -81,6 +81,17 @@ jobs:
       - name: Build (production)
         run: npm run build -- --configuration production
 
+      # Page views go to the jacket tracker; unset repo variable, no tag
+      - name: Add the jacket tracker
+        if: vars.JACKET_URL != ''
+        env:
+          JACKET_URL: ${{ vars.JACKET_URL }}
+        run: |
+          set -euo pipefail
+          index=dist/money-mosaic-vibe/browser/index.html
+          sed -i "s#</head>#<script defer src=\"$JACKET_URL/s.js\"></script></head>#" "$index"
+          grep -qF "$JACKET_URL/s.js" "$index"
+
       - name: Deploy to Caddy webroot
         env:
           DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
